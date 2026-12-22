@@ -18,15 +18,10 @@ import 'library_providers.dart';
 /// server address and the administrator's id both come from it, and both change
 /// when the account does. Keying on the session means switching accounts cannot
 /// leave a repository pointed at the previous one.
-final kidsRepositoryProvider =
-    Provider.autoDispose.family<KidsRepository, AuthSession>((ref, session) {
+final kidsRepositoryProvider = Provider.autoDispose.family<KidsRepository, AuthSession>((ref, session) {
   ref.keepAlive(); // released when the session ends
   final api = ref.watch(libraryApiProvider(session));
-  return KidsRepository(
-    api: api,
-    birthYears: ref.watch(birthYearStoreProvider),
-    serverUrl: session.serverUrl,
-  );
+  return KidsRepository(api: api, birthYears: ref.watch(birthYearStoreProvider), serverUrl: session.serverUrl);
 });
 
 /// The Kids screen's data.
@@ -34,8 +29,7 @@ final kidsRepositoryProvider =
 /// A `FutureProvider` so the screen gets loading, data and error as one value
 /// and cannot forget the third — the definition of done requires a clear error
 /// rather than a blank screen.
-final kidsOverviewProvider =
-    FutureProvider.autoDispose.family<KidsOverview, AuthSession>((ref, session) async {
+final kidsOverviewProvider = FutureProvider.autoDispose.family<KidsOverview, AuthSession>((ref, session) async {
   ref.keepAlive(); // released when the session ends
   // Built on the roster rather than beside it, so listing the users happens
   // once and this provider's wait is the counts alone.
@@ -50,12 +44,10 @@ final kidsOverviewProvider =
 /// swaps to the counted cards when [kidsOverviewProvider] finishes — which on
 /// a large library is seconds later, and used to be seconds of spinner on the
 /// first screen anyone sees.
-final kidsRosterProvider =
-    FutureProvider.autoDispose.family<KidsRoster, AuthSession>((ref, session) {
+final kidsRosterProvider = FutureProvider.autoDispose.family<KidsRoster, AuthSession>((ref, session) {
   ref.keepAlive(); // released when the session ends
   return ref.watch(kidsRepositoryProvider(session)).roster();
 });
-
 
 /// Which child's per-library breakdown is wanted.
 ///
@@ -70,9 +62,7 @@ class ChildLibrariesRequest {
 
   @override
   bool operator ==(Object other) =>
-      other is ChildLibrariesRequest &&
-      other.session == session &&
-      other.childId == childId;
+      other is ChildLibrariesRequest && other.session == session && other.childId == childId;
 
   @override
   int get hashCode => Object.hash(session, childId);
@@ -90,9 +80,10 @@ class ChildLibrariesRequest {
 /// Per child rather than shared once, therefore. The saving that bought is not
 /// worth having: the alternative shows a parent libraries that are not their
 /// child's, and every count in one of them fails outright.
-final childLibrariesProvider =
-    FutureProvider.autoDispose.family<List<MediaLibrary>, ChildLibrariesRequest>(
-        (ref, request) {
+final childLibrariesProvider = FutureProvider.autoDispose.family<List<MediaLibrary>, ChildLibrariesRequest>((
+  ref,
+  request,
+) {
   ref.keepAlive(); // released when the session ends
   final api = ref.watch(libraryApiProvider(request.session));
   return api.libraries(userId: request.childId);
@@ -122,8 +113,10 @@ final childLibrariesProvider =
 /// Fanned out with [mapBounded] at the house limit of four, the same as every
 /// other batch here: one library at a time would be needlessly slow, and all of
 /// them at once is what the limit exists to prevent.
-final childLibraryCountsProvider = FutureProvider.autoDispose.family<
-    List<LibraryVisibleCount>, ChildLibrariesRequest>((ref, request) async {
+final childLibraryCountsProvider = FutureProvider.autoDispose.family<List<LibraryVisibleCount>, ChildLibrariesRequest>((
+  ref,
+  request,
+) async {
   ref.keepAlive(); // released when the session ends
   final libraries = await ref.watch(childLibrariesProvider(request).future);
   final api = ref.watch(libraryApiProvider(request.session));

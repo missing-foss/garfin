@@ -113,7 +113,8 @@ Then build and sign locally — the signing key never exists in CI:
 
 ```bash
 flutter build apk --release --split-per-abi
-gh release upload vX.Y.Z build/app/outputs/flutter-apk/*.apk
+for apk in build/app/outputs/flutter-apk/app-*-release.apk; do tool/sbom/apk.sh "$apk"; done
+gh release upload vX.Y.Z build/app/outputs/flutter-apk/*.apk build/app/outputs/flutter-apk/*.apk.cdx.json
 gh release edit vX.Y.Z --draft=false
 ```
 

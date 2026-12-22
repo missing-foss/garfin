@@ -22,13 +22,11 @@ class UnlockSettingsScreen extends ConsumerStatefulWidget {
   const UnlockSettingsScreen({super.key});
 
   @override
-  ConsumerState<UnlockSettingsScreen> createState() =>
-      _UnlockSettingsScreenState();
+  ConsumerState<UnlockSettingsScreen> createState() => _UnlockSettingsScreenState();
 }
 
 class _UnlockSettingsScreenState extends ConsumerState<UnlockSettingsScreen> {
-  LockController get _controller =>
-      ref.read(lockControllerProvider.notifier);
+  LockController get _controller => ref.read(lockControllerProvider.notifier);
 
   @override
   Widget build(BuildContext context) {
@@ -61,8 +59,7 @@ class _UnlockSettingsScreenState extends ConsumerState<UnlockSettingsScreen> {
               // cannot infer from "screenshots are blocked". Unknown counts as
               // uncovered: a warning shown where it was not needed is the
               // cheaper mistake.
-              final covered =
-                  ref.watch(recentsCoveredProvider).asData?.value ?? false;
+              final covered = ref.watch(recentsCoveredProvider).asData?.value ?? false;
               return SwitchListTile(
                 value: ref.watch(settingsProvider).allowScreenshots,
                 isThreeLine: !covered,
@@ -71,10 +68,9 @@ class _UnlockSettingsScreenState extends ConsumerState<UnlockSettingsScreen> {
                   covered
                       ? l10n.settingsAllowScreenshotsSubtitle
                       : '${l10n.settingsAllowScreenshotsSubtitle}\n'
-                          '${l10n.settingsAllowScreenshotsCost}',
+                            '${l10n.settingsAllowScreenshotsCost}',
                 ),
-                onChanged:
-                    ref.read(settingsProvider.notifier).setAllowScreenshots,
+                onChanged: ref.read(settingsProvider.notifier).setAllowScreenshots,
               );
             },
           ),
@@ -98,11 +94,7 @@ class _UnlockSettingsScreenState extends ConsumerState<UnlockSettingsScreen> {
             child: Column(
               children: [
                 for (final choice in UnlockSettingsStore.idleTimeoutChoices)
-                  RadioListTile<Duration>(
-                    value: choice,
-                    enabled: required,
-                    title: Text(_timeoutLabel(l10n, choice)),
-                  ),
+                  RadioListTile<Duration>(value: choice, enabled: required, title: Text(_timeoutLabel(l10n, choice))),
               ],
             ),
           ),
@@ -113,6 +105,4 @@ class _UnlockSettingsScreenState extends ConsumerState<UnlockSettingsScreen> {
 }
 
 String _timeoutLabel(AppLocalizations l10n, Duration value) =>
-    value == Duration.zero
-        ? l10n.unlockTimeoutImmediate
-        : l10n.unlockTimeoutMinutes(value.inMinutes);
+    value == Duration.zero ? l10n.unlockTimeoutImmediate : l10n.unlockTimeoutMinutes(value.inMinutes);

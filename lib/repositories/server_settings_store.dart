@@ -25,8 +25,7 @@ class ServerSettingsStore {
   /// session.
   String? get serverUrl => _emptyToNull(_prefs.getString(_serverUrlKey));
 
-  Future<void> setServerUrl(String url) =>
-      _prefs.setString(_serverUrlKey, url);
+  Future<void> setServerUrl(String url) => _prefs.setString(_serverUrlKey, url);
 
   /// The signed-in account, cached so a cold start with no network can still
   /// name who it is showing rather than a blank screen (definition of done).
@@ -44,8 +43,7 @@ class ServerSettingsStore {
     await _prefs.remove(_userNameKey);
   }
 
-  static String? _emptyToNull(String? value) =>
-      (value == null || value.isEmpty) ? null : value;
+  static String? _emptyToNull(String? value) => (value == null || value.isEmpty) ? null : value;
 }
 
 /// Turns what a user typed into a base URL dio can use, or null if it cannot.

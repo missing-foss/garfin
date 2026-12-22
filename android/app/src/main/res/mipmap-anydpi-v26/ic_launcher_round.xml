@@ -11,9 +11,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
      Background is a colour rather than a drawable — the brand background is a
      flat #2B2035, and a colour cannot be blurred or scaled wrongly by a
      launcher's parallax. Both come from brand/svg/ via
-     brand/make-android-icons.sh; regenerate rather than editing the PNGs. -->
+     brand/make-android-icons.sh; regenerate rather than editing the PNGs.
+
+     Monochrome is what Android 13+ tints for themed icons, from its alpha
+     alone, and what some launchers show when an icon pack has no Garfin
+     icon. It is line art drawn by brand/make-line-icon.py: the full-colour
+     foreground here would turn into a solid silhouette. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-    <monochrome android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>

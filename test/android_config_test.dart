@@ -21,18 +21,14 @@ void main() {
   // For `instantiateImageCodec` in the pixel assertions below.
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final manifest =
-      File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+  final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
 
   /// The manifest with `<!-- … -->` removed.
   ///
   /// Needed for the negative assertions: the comments here deliberately *name*
   /// the attributes that must not be set, to warn the next person off them, and
   /// a bare `isNot(contains(…))` matches the warning as readily as the mistake.
-  final effective = manifest.replaceAll(
-    RegExp(r'<!--.*?-->', dotAll: true),
-    '',
-  );
+  final effective = manifest.replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
 
   /// `MainActivity.kt` with its comments removed, for the same reason.
   ///
@@ -59,10 +55,9 @@ void main() {
   /// Both measured. A single left-to-right alternation has neither problem:
   /// whichever form opens first consumes its own contents, so a `/*` inside a
   /// line comment and a `//` inside a block comment are both inert.
-  final activity =
-      File('android/app/src/main/kotlin/org/missing_foss/garfin/MainActivity.kt')
-          .readAsStringSync()
-          .replaceAll(RegExp(r'//[^\n]*|/\*.*?\*/', dotAll: true), '');
+  final activity = File(
+    'android/app/src/main/kotlin/org/missing_foss/garfin/MainActivity.kt',
+  ).readAsStringSync().replaceAll(RegExp(r'//[^\n]*|/\*.*?\*/', dotAll: true), '');
 
   /// The data-extraction rules with `<!-- … -->` removed.
   ///
@@ -71,10 +66,9 @@ void main() {
   /// contains the literal strings `<device-transfer>`, `exclude`, `root` and
   /// `device_root` in prose. Unstripped, every assertion below would pass on a
   /// file whose rules had been deleted entirely.
-  final extractionRules =
-      File('android/app/src/main/res/xml/data_extraction_rules.xml')
-          .readAsStringSync()
-          .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
+  final extractionRules = File(
+    'android/app/src/main/res/xml/data_extraction_rules.xml',
+  ).readAsStringSync().replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
 
   test('no cleartext exemption is granted', () {
     // Measured on GrapheneOS / Android 17 with a control build: plain HTTP to a
@@ -118,17 +112,11 @@ void main() {
     // when imported as `io.flutter.embedding.android.FlutterActivity`, and
     // missed entirely when imported as `io.flutter.embedding.android.*`.
     // Matching the declaration closes that without depending on import style.
-    expect(
-      activity,
-      matches(RegExp(r'class\s+MainActivity\s*:\s*FlutterFragmentActivity\b')),
-    );
+    expect(activity, matches(RegExp(r'class\s+MainActivity\s*:\s*FlutterFragmentActivity\b')));
 
     // Kept as a second line of defence: it catches a fully-qualified import of
     // the wrong class even if the declaration were somehow satisfied.
-    expect(
-      activity,
-      isNot(contains('io.flutter.embedding.android.FlutterActivity')),
-    );
+    expect(activity, isNot(contains('io.flutter.embedding.android.FlutterActivity')));
   });
 
   test('MainActivity sets FLAG_SECURE', () {
@@ -164,6 +152,18 @@ void main() {
     expect(activity, matches(RegExp(r'addFlags\([^)]*\bFLAG_SECURE\b')));
   });
 
+  test('MainActivity is singleTask, keeping its empty task affinity', () {
+    // A file, share or link opened from another app reaches the running
+    // Garfin instead of starting a second one in that app's task.
+    final activity = RegExp(
+      r'<activity\b[^>]*android:name="\.MainActivity"[^>]*>',
+      dotAll: true,
+    ).firstMatch(effective)?.group(0);
+    expect(activity, isNotNull, reason: 'MainActivity is declared');
+    expect(activity, contains('android:launchMode="singleTask"'));
+    expect(activity, contains('android:taskAffinity=""'));
+  });
+
   test('backup and device-to-device transfer are both off', () {
     // Issue #35. Nothing Garfin stores syncs to a cloud account — the standing
     // principle, not just this attribute. See docs/DECISIONS.md.
@@ -174,10 +174,7 @@ void main() {
     // device-to-device transfers for the app" — so a build checked on one
     // handset can be wrong on another. Both attributes, or neither works.
     expect(effective, contains('android:allowBackup="false"'));
-    expect(
-      effective,
-      contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
-    );
+    expect(effective, contains('android:dataExtractionRules="@xml/data_extraction_rules"'));
 
     // And the rules file has to actually exclude things. An EMPTY section is
     // not "off", it is fully ON: "If there are no rules for a particular
@@ -191,16 +188,9 @@ void main() {
     // leaving <device-transfer> empty is the plausible half-fix, and a
     // whole-file `contains` would pass it.
     for (final section in ['cloud-backup', 'device-transfer']) {
-      final body = RegExp(
-        '<$section>(.*?)</$section>',
-        dotAll: true,
-      ).firstMatch(extractionRules)?.group(1);
+      final body = RegExp('<$section>(.*?)</$section>', dotAll: true).firstMatch(extractionRules)?.group(1);
 
-      expect(
-        body,
-        isNotNull,
-        reason: '<$section> is missing, which enables that mode entirely',
-      );
+      expect(body, isNotNull, reason: '<$section> is missing, which enables that mode entirely');
       // `path` is required on every rule; one without it is invalid rather
       // than broader. `root` covers credential-protected storage, where
       // shared_preferences lives; `device_root` is a separate location that
@@ -216,7 +206,6 @@ void main() {
         reason: '<$section> does not exclude device-protected storage',
       );
     }
-
   });
 
   group('the launcher, which is the first thing anyone sees (#67)', () {
@@ -236,11 +225,8 @@ void main() {
       // minSdk is 26 and adaptive icons are universal from 26, so this is what
       // every device actually renders. Its absence is what left the stock icon
       // in place.
-      final adaptive = File(
-        'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
-      );
-      expect(adaptive.existsSync(), isTrue,
-          reason: 'no adaptive icon means the legacy PNG is all there is');
+      final adaptive = File('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');
+      expect(adaptive.existsSync(), isTrue, reason: 'no adaptive icon means the legacy PNG is all there is');
 
       final xml = adaptive.readAsStringSync();
       expect(xml, contains('<adaptive-icon'));
@@ -249,16 +235,11 @@ void main() {
       // substring check passes even when the foreground has been repointed at
       // something else. Mutation-tested; that is exactly what slipped through.
       expect(
-        RegExp(r'<foreground[^>]*android:drawable="@mipmap/ic_launcher_foreground"')
-            .hasMatch(xml),
+        RegExp(r'<foreground[^>]*android:drawable="@mipmap/ic_launcher_foreground"').hasMatch(xml),
         isTrue,
         reason: 'the foreground must be the brand mark',
       );
-      expect(
-        RegExp(r'<background[^>]*android:drawable="@color/ic_launcher_background"')
-            .hasMatch(xml),
-        isTrue,
-      );
+      expect(RegExp(r'<background[^>]*android:drawable="@color/ic_launcher_background"').hasMatch(xml), isTrue);
 
       expect(effective, contains('android:icon="@mipmap/ic_launcher"'));
       expect(effective, contains('android:roundIcon="@mipmap/ic_launcher_round"'));
@@ -266,16 +247,12 @@ void main() {
       // minSdk 26 every device resolves the XML, so a round bitmap would be
       // five files nothing reads. Written down because its absence looks like
       // an oversight to anyone auditing the mipmap folders.
+      expect(File('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml').existsSync(), isTrue);
       expect(
-        File('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml')
-            .existsSync(),
-        isTrue,
-      );
-      expect(
-        File('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png')
-            .existsSync(),
+        File('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png').existsSync(),
         isFalse,
-        reason: 'a legacy round PNG is unreachable at minSdk 26 — if one is '
+        reason:
+            'a legacy round PNG is unreachable at minSdk 26 — if one is '
             'wanted, the XML and the manifest are what decide, not this file',
       );
     });
@@ -285,16 +262,14 @@ void main() {
       // phone, fall back to a scaled-up smaller asset.
       for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
         for (final name in ['ic_launcher.png', 'ic_launcher_foreground.png']) {
-          final file =
-              File('android/app/src/main/res/mipmap-$density/$name');
+          final file = File('android/app/src/main/res/mipmap-$density/$name');
           expect(file.existsSync(), isTrue, reason: 'missing $density/$name');
           expect(file.lengthSync(), greaterThan(0));
         }
       }
     });
 
-    test('the launcher icon is the mark, not whatever was there before',
-        () async {
+    test('the launcher icon is the mark, not whatever was there before', () async {
       // **The one assertion that would have caught #67.** Every other check in
       // this group locks the *wiring* — the manifest points at the adaptive
       // XML, the XML points at the right drawables, the files exist and are
@@ -309,30 +284,33 @@ void main() {
       // has it. Measured on the committed PNGs: #2B2035 is 76.6% at mdpi and
       // 78.6% at xxxhdpi; the stock icon's dominant colour is #000000.
       for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
-        final histogram = await _colours(
-          'android/app/src/main/res/mipmap-$density/ic_launcher.png',
-        );
+        final histogram = await _colours('android/app/src/main/res/mipmap-$density/ic_launcher.png');
         final total = histogram.values.reduce((a, b) => a + b);
-        final dominant = histogram.entries
-            .reduce((a, b) => a.value >= b.value ? a : b);
+        final dominant = histogram.entries.reduce((a, b) => a.value >= b.value ? a : b);
 
-        expect(dominant.key, _brandDeep,
-            reason: '$density/ic_launcher.png is not on the brand field — '
-                'found ${_hex(dominant.key)}');
-        expect(dominant.value / total, greaterThan(0.5),
-            reason: 'the brand field should dominate $density');
+        expect(
+          dominant.key,
+          _brandDeep,
+          reason:
+              '$density/ic_launcher.png is not on the brand field — '
+              'found ${_hex(dominant.key)}',
+        );
+        expect(dominant.value / total, greaterThan(0.5), reason: 'the brand field should dominate $density');
 
         // And the mark is actually on it. The field alone would pass on a
         // plain #2B2035 square, which is a wrong icon that happens to be the
         // right colour.
-        expect(histogram[_brandLilac] ?? 0, greaterThan(0),
-            reason: 'no brand lilac in $density/ic_launcher.png — '
-                'the field is there but the fish is not');
+        expect(
+          histogram[_brandLilac] ?? 0,
+          greaterThan(0),
+          reason:
+              'no brand lilac in $density/ic_launcher.png — '
+              'the field is there but the fish is not',
+        );
       }
     });
 
-    test('the adaptive foreground is a mark with padding, not a full square',
-        () async {
+    test('the adaptive foreground is a mark with padding, not a full square', () async {
       // The failure this catches is the plausible fix for the one above:
       // dropping the legacy icon into the foreground slot. It is the right
       // picture and the wrong asset — an opaque square on top of the adaptive
@@ -342,19 +320,22 @@ void main() {
       // Measured on the committed PNGs: 88.8% fully transparent at mdpi, 89.5%
       // at xxxhdpi. That padding *is* the safe zone.
       for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
-        final histogram = await _colours(
-          'android/app/src/main/res/mipmap-$density/ic_launcher_foreground.png',
-        );
+        final histogram = await _colours('android/app/src/main/res/mipmap-$density/ic_launcher_foreground.png');
         final total = histogram.values.reduce((a, b) => a + b);
-        final transparent = histogram.entries
-            .where((e) => e.key & 0xFF == 0)
-            .fold<int>(0, (sum, e) => sum + e.value);
+        final transparent = histogram.entries.where((e) => e.key & 0xFF == 0).fold<int>(0, (sum, e) => sum + e.value);
 
-        expect(transparent / total, greaterThan(0.5),
-            reason: '$density/ic_launcher_foreground.png is mostly opaque — '
-                'a foreground must be a mark with room around it');
-        expect(histogram[_brandLilac] ?? 0, greaterThan(0),
-            reason: 'no brand lilac in $density/ic_launcher_foreground.png');
+        expect(
+          transparent / total,
+          greaterThan(0.5),
+          reason:
+              '$density/ic_launcher_foreground.png is mostly opaque — '
+              'a foreground must be a mark with room around it',
+        );
+        expect(
+          histogram[_brandLilac] ?? 0,
+          greaterThan(0),
+          reason: 'no brand lilac in $density/ic_launcher_foreground.png',
+        );
       }
     });
 
@@ -362,8 +343,7 @@ void main() {
       // BRANDING.md's flat #2B2035, which garfin-icon-background.svg also
       // paints. A colour resource rather than a drawable, so a launcher's
       // parallax cannot scale or blur it.
-      final colors =
-          File('android/app/src/main/res/values/colors.xml').readAsStringSync();
+      final colors = File('android/app/src/main/res/values/colors.xml').readAsStringSync();
       expect(colors, contains('ic_launcher_background'));
       expect(colors.toUpperCase(), contains('#2B2035'));
     });
@@ -391,10 +371,10 @@ void main() {
     // explanation of the thing while the thing itself is missing.
     expect(effective, contains('<queries>'));
     expect(
-      RegExp(r'<intent>\s*<action android:name="android.intent.action.VIEW"'
-              r'\s*/>\s*<data android:scheme="https"\s*/>\s*</intent>')
-          .hasMatch(effective.replaceAll(RegExp(r'\s+'), ' ')
-              .replaceAll('> <', '><')),
+      RegExp(
+        r'<intent>\s*<action android:name="android.intent.action.VIEW"'
+        r'\s*/>\s*<data android:scheme="https"\s*/>\s*</intent>',
+      ).hasMatch(effective.replaceAll(RegExp(r'\s+'), ' ').replaceAll('> <', '><')),
       isTrue,
       reason: 'the About screen links need an https VIEW query',
     );
@@ -405,8 +385,7 @@ void main() {
 const _brandDeep = 0x2B2035FF;
 const _brandLilac = 0xB69DF8FF;
 
-String _hex(int colour) =>
-    '#${(colour >> 8).toRadixString(16).toUpperCase().padLeft(6, '0')}';
+String _hex(int colour) => '#${(colour >> 8).toRadixString(16).toUpperCase().padLeft(6, '0')}';
 
 /// Every distinct pixel of a PNG, counted.
 ///
@@ -418,12 +397,9 @@ Future<Map<int, int>> _colours(String path) async {
   final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
   final counts = <int, int>{};
   for (var i = 0; i < data!.lengthInBytes; i += 4) {
-    final colour = (data.getUint8(i) << 24) |
-        (data.getUint8(i + 1) << 16) |
-        (data.getUint8(i + 2) << 8) |
-        data.getUint8(i + 3);
+    final colour =
+        (data.getUint8(i) << 24) | (data.getUint8(i + 1) << 16) | (data.getUint8(i + 2) << 8) | data.getUint8(i + 3);
     counts[colour] = (counts[colour] ?? 0) + 1;
   }
   return counts;
-
 }

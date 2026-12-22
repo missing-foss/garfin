@@ -33,19 +33,17 @@ void main() {
     userName: 'Parent',
   );
 
-  ActiveSession parse(Map<String, dynamic> nowPlaying) => ActiveSession.fromJson(
-        <String, dynamic>{
-          'Id': 'session-1',
-          'UserId': 'kid-1',
-          'UserName': 'Emma',
-          'DeviceId': 'emma-tablet',
-          'DeviceName': 'emma-tablet',
-          'Client': 'Jellyfin Android',
-          'SupportsRemoteControl': true,
-          'NowPlayingItem': nowPlaying,
-          'PlayState': <String, dynamic>{'IsPaused': false},
-        },
-      )!;
+  ActiveSession parse(Map<String, dynamic> nowPlaying) => ActiveSession.fromJson(<String, dynamic>{
+    'Id': 'session-1',
+    'UserId': 'kid-1',
+    'UserName': 'Emma',
+    'DeviceId': 'emma-tablet',
+    'DeviceName': 'emma-tablet',
+    'Client': 'Jellyfin Android',
+    'SupportsRemoteControl': true,
+    'NowPlayingItem': nowPlaying,
+    'PlayState': <String, dynamic>{'IsPaused': false},
+  })!;
 
   Map<String, dynamic> episode({
     String name = 'Sleepytime',
@@ -53,23 +51,22 @@ void main() {
     String? seriesId = 'series-9',
     String? seriesTag = 'show-art',
     String? ownTag = 'episode-still',
-  }) =>
-      <String, dynamic>{
-        'Id': 'episode-3',
-        'Name': name,
-        'Type': 'Episode',
-        'SeriesName': ?seriesName,
-        'SeriesId': ?seriesId,
-        'SeriesPrimaryImageTag': ?seriesTag,
-        if (ownTag != null) 'ImageTags': <String, dynamic>{'Primary': ownTag},
-      };
+  }) => <String, dynamic>{
+    'Id': 'episode-3',
+    'Name': name,
+    'Type': 'Episode',
+    'SeriesName': ?seriesName,
+    'SeriesId': ?seriesId,
+    'SeriesPrimaryImageTag': ?seriesTag,
+    if (ownTag != null) 'ImageTags': <String, dynamic>{'Primary': ownTag},
+  };
 
   Map<String, dynamic> movie({String? tag = 'poster-1'}) => <String, dynamic>{
-        'Id': 'movie-7',
-        'Name': 'Paddington',
-        'Type': 'Movie',
-        if (tag != null) 'ImageTags': <String, dynamic>{'Primary': tag},
-      };
+    'Id': 'movie-7',
+    'Name': 'Paddington',
+    'Type': 'Movie',
+    if (tag != null) 'ImageTags': <String, dynamic>{'Primary': tag},
+  };
 
   group('what the model makes of NowPlayingItem', () {
     test('an episode keeps its own name and gains the show it belongs to', () {
@@ -79,8 +76,7 @@ void main() {
       expect(active.showName, 'Bluey');
     });
 
-    test("an episode's artwork is the show's poster, not the episode's still",
-        () {
+    test("an episode's artwork is the show's poster, not the episode's still", () {
       // The decision this pins: the episode carries an image of its own and it
       // is deliberately not used. It is a 16:9 frame from the episode and the
       // card's box is a 2:3 poster, so cropping one into the other gives a
@@ -142,21 +138,16 @@ void main() {
       );
     });
 
-    test('an empty series name says nothing rather than drawing a blank line',
-        () {
+    test('an empty series name says nothing rather than drawing a blank line', () {
       expect(parse(episode(seriesName: '')).showName, isNull);
     });
 
-    test('the shape the docs actually measured still parses, and gains nothing',
-        () {
+    test('the shape the docs actually measured still parses, and gains nothing', () {
       // `docs/JELLYFIN-API.md` records `Name` and `RunTimeTicks` on
       // `NowPlayingItem` and nothing else. That is the shape this feature must
       // degrade into: everything it added is absent and the card is what it
       // was.
-      final active = parse(<String, dynamic>{
-        'Name': 'Paddington',
-        'RunTimeTicks': 1000,
-      });
+      final active = parse(<String, dynamic>{'Name': 'Paddington', 'RunTimeTicks': 1000});
 
       expect(active.isPlaying, isTrue);
       expect(active.nowPlayingName, 'Paddington');
@@ -164,8 +155,7 @@ void main() {
       expect(active.artwork, isNull);
     });
 
-    test('the kind decides the poster, not which fields happen to be present',
-        () {
+    test('the kind decides the poster, not which fields happen to be present', () {
       // Measured: the series fields are absent on a film rather than empty, so
       // probing for `SeriesId` gets the right answer for the two kinds that
       // were measured — and is not what was measured. Anything else carrying a
@@ -184,8 +174,7 @@ void main() {
       expect(notAnEpisode.artwork?.imageTag, 'its-own');
     });
 
-    test('an episode with no show poster draws nothing, whatever else it has',
-        () {
+    test('an episode with no show poster draws nothing, whatever else it has', () {
       // The episode branch does not fall through to the generic one: its own
       // primary image is the 16:9 still, and there is no third option.
       final active = parse(episode(seriesTag: null, ownTag: 'episode-still'));
@@ -225,8 +214,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('an episode names the show, with the episode underneath it',
-        (tester) async {
+    testWidgets('an episode names the show, with the episode underneath it', (tester) async {
       // The reported bug: "Sleepytime" on its own told a parent nothing.
       await pump(tester, parse(episode()));
 
@@ -258,32 +246,30 @@ void main() {
       expect(find.text('Watching Paddington'), findsOneWidget);
     });
 
-    testWidgets("the poster asked for is the show's, at the show's id",
-        (tester) async {
+    testWidgets("the poster asked for is the show's, at the show's id", (tester) async {
       // Where a wrong id would be passed: the episode carries two of them and
       // only one is the show.
       await pump(tester, parse(episode()));
 
-      final image =
-          tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
+      final image = tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
       // Sized for its slot: 44dp at the test's 3.0 ratio is 132px, which the
       // 120px steps round up to 240.
-      expect(image.imageUrl, 'http://host:8096/Items/series-9/Images/Primary'
-          '?tag=show-art&maxWidth=240');
+      expect(
+        image.imageUrl,
+        'http://host:8096/Items/series-9/Images/Primary'
+        '?tag=show-art&maxWidth=240',
+      );
       expect(image.imageUrl, isNot(contains('episode-3')));
     });
 
     testWidgets('a film asks for its own poster', (tester) async {
       await pump(tester, parse(movie()));
 
-      final image =
-          tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
-      expect(image.imageUrl,
-          'http://host:8096/Items/movie-7/Images/Primary?tag=poster-1&maxWidth=240');
+      final image = tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
+      expect(image.imageUrl, 'http://host:8096/Items/movie-7/Images/Primary?tag=poster-1&maxWidth=240');
     });
 
-    testWidgets('a trailing slash on the server URL does not double up',
-        (tester) async {
+    testWidgets('a trailing slash on the server URL does not double up', (tester) async {
       const trailing = AuthSession(
         serverUrl: 'http://host:8096/',
         accessToken: 'token',
@@ -303,13 +289,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final image =
-          tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
+      final image = tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
       expect(image.imageUrl, isNot(contains('8096//')));
     });
 
-    testWidgets('nothing playing is still one plain line, with no picture',
-        (tester) async {
+    testWidgets('nothing playing is still one plain line, with no picture', (tester) async {
       final idle = ActiveSession.fromJson(<String, dynamic>{
         'Id': 'session-1',
         'UserId': 'kid-1',
@@ -325,8 +309,7 @@ void main() {
       expect(find.byType(CachedNetworkImage), findsNothing);
     });
 
-    testWidgets('no artwork reserves no space for a picture that never comes',
-        (tester) async {
+    testWidgets('no artwork reserves no space for a picture that never comes', (tester) async {
       // A wrong guess about the field names lands here, and this is what it
       // must look like: the sentence, and no empty grey box beside it.
       await pump(tester, parse(movie(tag: null)));

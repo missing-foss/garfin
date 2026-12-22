@@ -17,18 +17,13 @@ import 'package:garfin/repositories/jellyfin_exception.dart';
 void main() {
   test('strips a Quick Connect secret out of a URL', () {
     expect(
-      redactSecrets(
-        'DioException: GET http://host:8096/QuickConnect/Connect?secret=abc123',
-      ),
+      redactSecrets('DioException: GET http://host:8096/QuickConnect/Connect?secret=abc123'),
       endsWith('/QuickConnect/Connect?secret=REDACTED'),
     );
   });
 
   test('strips a secret sitting in the middle of a query string', () {
-    expect(
-      redactSecrets('/Connect?secret=abc123&userId=7'),
-      '/Connect?secret=REDACTED&userId=7',
-    );
+    expect(redactSecrets('/Connect?secret=abc123&userId=7'), '/Connect?secret=REDACTED&userId=7');
   });
 
   test('strips the other things Jellyfin accepts a credential as', () {
@@ -42,9 +37,7 @@ void main() {
     // to `GET /QuickConnect/Connect` carries the live secret as JSON. A pattern
     // that only knew about `secret=` would pass this through whole.
     expect(
-      redactSecrets(
-        '{"Authenticated":false,"Secret":"DA4C1F204EB7","Code":"793600"}',
-      ),
+      redactSecrets('{"Authenticated":false,"Secret":"DA4C1F204EB7","Code":"793600"}'),
       '{"Authenticated":false,"Secret":"REDACTED","Code":"793600"}',
     );
   });
@@ -54,24 +47,17 @@ void main() {
     // token — the same argument as the Quick Connect secret above, one field
     // over, and the reason `Secret` alone was not enough.
     expect(
-      redactSecrets(
-        '{"AccessToken":"988dc435d3b64611","ServerId":"2569","User":{}}',
-      ),
+      redactSecrets('{"AccessToken":"988dc435d3b64611","ServerId":"2569","User":{}}'),
       '{"AccessToken":"REDACTED","ServerId":"2569","User":{}}',
     );
-    expect(
-      redactSecrets('{"access_token":"988dc435"}'),
-      '{"access_token":"REDACTED"}',
-    );
+    expect(redactSecrets('{"access_token":"988dc435"}'), '{"access_token":"REDACTED"}');
   });
 
   test('strips the token out of the Authorization header', () {
     // The header the interceptor builds. Nothing logs it today, but it is the
     // one string in the app guaranteed to contain the token.
     expect(
-      redactSecrets(
-        'MediaBrowser Token="abc123", Client="Garfin", DeviceId="d1"',
-      ),
+      redactSecrets('MediaBrowser Token="abc123", Client="Garfin", DeviceId="d1"'),
       'MediaBrowser Token="REDACTED", Client="Garfin", DeviceId="d1"',
     );
   });
@@ -80,10 +66,7 @@ void main() {
     // The six-digit code is not a credential — it is inert without the secret,
     // and it is meant to be read off a screen. Redacting it would make a log
     // useless for diagnosing a pairing without making anything safer.
-    expect(
-      redactSecrets('{"Code":"793600"}'),
-      '{"Code":"793600"}',
-    );
+    expect(redactSecrets('{"Code":"793600"}'), '{"Code":"793600"}');
   });
 
   test('matches whole names, not fragments of longer ones', () {
@@ -92,10 +75,7 @@ void main() {
     // pattern — the failure they guard against is a half-redacted string, which
     // reads as though redaction ran and did nothing.
     expect(redactSecrets('myapikey=keepme'), 'myapikey=keepme');
-    expect(
-      redactSecrets('{"AccessTokenExpiry":"2026-08-04"}'),
-      '{"AccessTokenExpiry":"2026-08-04"}',
-    );
+    expect(redactSecrets('{"AccessTokenExpiry":"2026-08-04"}'), '{"AccessTokenExpiry":"2026-08-04"}');
   });
 
   test('the on-screen diagnostic names the errno, and is scrubbed', () {
@@ -107,10 +87,7 @@ void main() {
       DioException(
         requestOptions: RequestOptions(path: '/QuickConnect/Enabled'),
         type: DioExceptionType.connectionError,
-        error: const SocketException(
-          'Connection failed',
-          osError: OSError('Permission denied', 13),
-        ),
+        error: const SocketException('Connection failed', osError: OSError('Permission denied', 13)),
       ),
     );
 
@@ -124,7 +101,8 @@ void main() {
     // characters of that body — measured, a proxy's HTML error page complete
     // with an internal hostname. The class promises not to show server text,
     // so only socket-level causes contribute their message.
-    const page = '<html><body><h1>502 Bad Gateway</h1>'
+    const page =
+        '<html><body><h1>502 Bad Gateway</h1>'
         '<p>nginx: upstream jellyfin.internal refused</p></body></html>';
     late final FormatException parseFailure;
     try {
@@ -154,10 +132,7 @@ void main() {
       DioException(
         requestOptions: RequestOptions(path: '/QuickConnect/Enabled'),
         type: DioExceptionType.connectionError,
-        error: const SocketException(
-          'Connection failed',
-          osError: OSError('No route to host', 113),
-        ),
+        error: const SocketException('Connection failed', osError: OSError('No route to host', 113)),
       ),
     );
 
@@ -173,9 +148,7 @@ void main() {
       DioException(
         requestOptions: RequestOptions(path: '/QuickConnect/Connect'),
         type: DioExceptionType.connectionError,
-        error: const SocketException(
-          'Connection failed on /QuickConnect/Connect?secret=DA4C1F204EB7',
-        ),
+        error: const SocketException('Connection failed on /QuickConnect/Connect?secret=DA4C1F204EB7'),
       ),
     );
 

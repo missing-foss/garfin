@@ -53,22 +53,16 @@ SnackBar assignResultToast({
   required Future<Map<String, int>> counts,
   required String undoLabel,
   required VoidCallback onUndo,
-}) =>
-    SnackBar(
-      content:
-          _FillingText(pending: pending, verified: verified, counts: counts),
-      duration: assignToastDuration,
-      // Explicit, and load-bearing: without it this toast never leaves.
-      persist: false,
-      action: SnackBarAction(label: undoLabel, onPressed: onUndo),
-    );
+}) => SnackBar(
+  content: _FillingText(pending: pending, verified: verified, counts: counts),
+  duration: assignToastDuration,
+  // Explicit, and load-bearing: without it this toast never leaves.
+  persist: false,
+  action: SnackBarAction(label: undoLabel, onPressed: onUndo),
+);
 
 class _FillingText extends StatelessWidget {
-  const _FillingText({
-    required this.pending,
-    required this.verified,
-    required this.counts,
-  });
+  const _FillingText({required this.pending, required this.verified, required this.counts});
 
   final String pending;
   final String Function(Map<String, int> counts) verified;
@@ -76,13 +70,13 @@ class _FillingText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Map<String, int>>(
-        future: counts,
-        builder: (context, snapshot) {
-          final data = snapshot.data;
-          // An empty map is the repository's "asked, could not verify", which
-          // is the same case as still waiting as far as what can be said.
-          if (data == null || data.isEmpty) return Text(pending);
-          return Text(verified(data));
-        },
-      );
+    future: counts,
+    builder: (context, snapshot) {
+      final data = snapshot.data;
+      // An empty map is the repository's "asked, could not verify", which
+      // is the same case as still waiting as far as what can be said.
+      if (data == null || data.isEmpty) return Text(pending);
+      return Text(verified(data));
+    },
+  );
 }

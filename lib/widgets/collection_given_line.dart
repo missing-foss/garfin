@@ -25,11 +25,7 @@ import '../providers/collection_providers.dart';
 ///
 /// Kept out of the models on purpose: [CollectionGiven] is the count and the
 /// direction, and it has no opinion about wording.
-String collectionGivenText(
-  AppLocalizations l10n,
-  CollectionGiven given,
-  String name,
-) {
+String collectionGivenText(AppLocalizations l10n, CollectionGiven given, String name) {
   if (given.mode == ShortlistMode.block) {
     if (given.none) return l10n.collectionKeptNone(name);
     if (given.all) return l10n.collectionKeptAll(given.total, name);
@@ -39,7 +35,6 @@ String collectionGivenText(
   if (given.all) return l10n.collectionGivenAll(given.total, name);
   return l10n.collectionGivenSome(given.labelled, given.total, name);
 }
-
 
 /// The same sentence on a **grid tile**, for one collection.
 ///
@@ -101,8 +96,7 @@ class CollectionGivenLine extends ConsumerWidget {
     if (picked == null) return _silent;
 
     final set = ref
-        .watch(collectionSetProvider(
-            CollectionRequest(session: session, collection: collection)))
+        .watch(collectionSetProvider(CollectionRequest(session: session, collection: collection)))
         .asData
         ?.value;
     if (set == null) return _silent;
@@ -163,10 +157,7 @@ class CollectionGivenLine extends ConsumerWidget {
               children: [
                 GivenRing(given: given),
                 const SizedBox(width: 4),
-                Text(
-                  '${given.labelled}/${given.total}',
-                  style: theme.textTheme.labelSmall,
-                ),
+                Text(l10n.collectionGivenFraction(given.labelled, given.total), style: theme.textTheme.labelSmall),
               ],
             ),
           ),
@@ -200,9 +191,7 @@ class GivenRing extends StatelessWidget {
         fraction: given.total == 0 ? 0 : given.labelled / given.total,
         // The same two tones the state badge uses, so a parent is not learning
         // a second colour language for the same distinction.
-        tone: given.mode == ShortlistMode.block
-            ? theme.colorScheme.error
-            : theme.colorScheme.primary,
+        tone: given.mode == ShortlistMode.block ? theme.colorScheme.error : theme.colorScheme.primary,
         track: theme.colorScheme.surfaceContainerHighest,
       ),
     );
@@ -213,11 +202,7 @@ class GivenRing extends StatelessWidget {
 /// built, rather than recomputing them from the theme — which is a test that
 /// passes whatever the widget does. The same reason [TankDrifter] is public.
 class GivenRingPainter extends CustomPainter {
-  const GivenRingPainter({
-    required this.fraction,
-    required this.tone,
-    required this.track,
-  });
+  const GivenRingPainter({required this.fraction, required this.tone, required this.track});
 
   final double fraction;
   final Color tone;
@@ -227,12 +212,7 @@ class GivenRingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(
-      _stroke / 2,
-      _stroke / 2,
-      size.width - _stroke,
-      size.height - _stroke,
-    );
+    final rect = Rect.fromLTWH(_stroke / 2, _stroke / 2, size.width - _stroke, size.height - _stroke);
     final base = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = _stroke

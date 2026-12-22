@@ -19,18 +19,12 @@ import 'package:garfin/models/library_item.dart';
 /// the shipped one was deleted — measured in review — so this file keeps to the
 /// two pieces that are genuinely shared: the member set, and the count.
 void main() {
-  LibraryItem film(String id) =>
-      LibraryItem(id: id, name: id, type: 'Movie', tags: const []);
+  LibraryItem film(String id) => LibraryItem(id: id, name: id, type: 'Movie', tags: const []);
 
   CollectionSet setOf(String id, List<String> memberIds) => CollectionSet(
-        collection: LibraryItem(
-          id: id,
-          name: id,
-          type: 'BoxSet',
-          tags: const [],
-        ),
-        members: memberIds.map(film).toList(),
-      );
+    collection: LibraryItem(id: id, name: id, type: 'BoxSet', tags: const []),
+    members: memberIds.map(film).toList(),
+  );
 
   group('which ids a collection stands for', () {
     test('every member, once, across all the sets', () {
@@ -48,8 +42,7 @@ void main() {
         setOf('set-b', ['f2', 'f3']),
       ]);
 
-      expect(index.allMemberIds, {'f1', 'f2', 'f3'},
-          reason: 'it is one row on the grid, so it is one row dropped');
+      expect(index.allMemberIds, {'f1', 'f2', 'f3'}, reason: 'it is one row on the grid, so it is one row dropped');
     });
 
     test('an empty index hides nothing', () {
@@ -59,20 +52,14 @@ void main() {
 
   group('the count line', () {
     test('subtracts the hidden members when the subtraction is exact', () {
-      expect(
-        collapsedLibraryTotal(total: 240, hiddenMembers: 40, exact: true),
-        200,
-      );
+      expect(collapsedLibraryTotal(total: 240, hiddenMembers: 40, exact: true), 200);
     });
 
     test('leaves the server count alone when it is not', () {
       // Under a genre, decade, search or cap the index cannot say how many
       // members the server would have returned, so subtracting all of them
       // would report fewer titles than the grid holds.
-      expect(
-        collapsedLibraryTotal(total: 240, hiddenMembers: 40, exact: false),
-        240,
-      );
+      expect(collapsedLibraryTotal(total: 240, hiddenMembers: 40, exact: false), 240);
     });
 
     test('never goes below zero', () {
@@ -83,8 +70,7 @@ void main() {
       );
     });
 
-    test('still subtracts tagged from the collapsed total, not the raw one',
-        () {
+    test('still subtracts tagged from the collapsed total, not the raw one', () {
       final child = JellyfinUser(
         id: 'kid-1',
         name: 'Emma',
@@ -96,8 +82,7 @@ void main() {
         ),
       );
 
-      final collapsed =
-          collapsedLibraryTotal(total: 240, hiddenMembers: 40, exact: true);
+      final collapsed = collapsedLibraryTotal(total: 240, hiddenMembers: 40, exact: true);
       final count = libraryCountFor(total: collapsed, tagged: 30, child: child);
 
       expect(count.kind, LibraryCountKind.notYetGiven);

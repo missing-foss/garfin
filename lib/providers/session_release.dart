@@ -10,7 +10,9 @@ import 'auth_providers.dart';
 import 'collection_providers.dart';
 import 'kids_providers.dart';
 import 'library_providers.dart';
+import 'rating_providers.dart';
 import 'session_providers.dart';
+import 'suggestion_providers.dart';
 
 /// Every provider family keyed on an `AuthSession`, directly or through a
 /// request object that carries one.
@@ -41,6 +43,7 @@ final List<ProviderOrFamily> perSessionFamilies = [
   childLibraryCountsProvider,
   pickedChildProvider,
   parentalRatingLadderProvider,
+  libraryRatingCountsProvider,
   countriesProvider,
   libraryApiProvider,
   libraryRepositoryProvider,
@@ -50,6 +53,11 @@ final List<ProviderOrFamily> perSessionFamilies = [
   libraryDecadesProvider,
   libraryControllerProvider,
   childSessionsProvider,
+  suggestionsRepositoryProvider,
+  suggestionKindsProvider,
+  childRatingLineProvider,
+  kidSuggestionsProvider,
+  kidSuggestionDepthProvider,
 ];
 
 /// Releases what a session cached once that session has ended.
@@ -70,5 +78,8 @@ final sessionReleaseProvider = Provider<void>((ref) {
     for (final family in perSessionFamilies) {
       ref.invalidate(family);
     }
+    // Not a family, but read from a store that sign-out clears: without this
+    // it would go on counting the last session's titles until a restart.
+    ref.invalidate(notForListsProvider);
   });
 });

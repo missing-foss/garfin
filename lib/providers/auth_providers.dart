@@ -36,12 +36,7 @@ class AuthSignedOut extends AuthState {
 /// [offlineReason], not a blank screen and not a sign-out
 /// (`docs/ENGINEERING.md` § Definition of done).
 class AuthSignedIn extends AuthState {
-  const AuthSignedIn({
-    required this.session,
-    required this.verified,
-    this.offlineReason,
-    this.justSignedIn = false,
-  });
+  const AuthSignedIn({required this.session, required this.verified, this.offlineReason, this.justSignedIn = false});
 
   final AuthSession session;
   final bool verified;
@@ -61,16 +56,11 @@ class AuthSignedIn extends AuthState {
   /// already knew"; absent with [verified] true means the server agreed.
   final JellyfinException? offlineReason;
 
-  AuthSignedIn copyWith({
-    bool? verified,
-    JellyfinException? offlineReason,
-    bool clearOfflineReason = false,
-  }) =>
+  AuthSignedIn copyWith({bool? verified, JellyfinException? offlineReason, bool clearOfflineReason = false}) =>
       AuthSignedIn(
         session: session,
         verified: verified ?? this.verified,
-        offlineReason:
-            clearOfflineReason ? null : (offlineReason ?? this.offlineReason),
+        offlineReason: clearOfflineReason ? null : (offlineReason ?? this.offlineReason),
         // Carried, not reset: `refreshSession` copies the state a moment after
         // sign-in, and dropping this would retract the right to ask the unlock
         // question before it had been asked.
@@ -78,8 +68,7 @@ class AuthSignedIn extends AuthState {
       );
 }
 
-final authControllerProvider =
-    AsyncNotifierProvider<AuthController, AuthState>(AuthController.new);
+final authControllerProvider = AsyncNotifierProvider<AuthController, AuthState>(AuthController.new);
 
 /// Owns the session for the whole app.
 class AuthController extends AsyncNotifier<AuthState> {
@@ -113,10 +102,7 @@ class AuthController extends AsyncNotifier<AuthState> {
     // Every authenticated call reports here from now on, rather than the
     // session being checked once at launch and never again.
     final signals = ref.read(sessionSignalsProvider)
-      ..attach(
-        onUnauthorized: () => unawaited(refreshSession()),
-        onReachable: _noteReachable,
-      );
+      ..attach(onUnauthorized: () => unawaited(refreshSession()), onReachable: _noteReachable);
     ref.onDispose(signals.detach);
 
     final session = await _repository.restore();
@@ -155,9 +141,7 @@ class AuthController extends AsyncNotifier<AuthState> {
     try {
       await _repository.verify(current.session);
       if (!ref.mounted) return;
-      state = AsyncData(
-        current.copyWith(verified: true, clearOfflineReason: true),
-      );
+      state = AsyncData(current.copyWith(verified: true, clearOfflineReason: true));
     } on JellyfinException catch (error) {
       if (!ref.mounted) return;
       switch (error.kind) {
@@ -166,9 +150,7 @@ class AuthController extends AsyncNotifier<AuthState> {
           log.info('stored session is no longer usable: ${error.kind.name}');
           // A demoted account's token still works, so it is revoked like any
           // other. A refused one has nothing left to revoke.
-          await _repository.signOut(
-            revoke: error.kind != JellyfinErrorKind.unauthorized,
-          );
+          await _repository.signOut(revoke: error.kind != JellyfinErrorKind.unauthorized);
           if (!ref.mounted) return;
           state = AsyncData(AuthSignedOut(reason: error));
         // Garfin's own refusal, from the Quick Connect approval path (#40).
@@ -198,8 +180,6 @@ class AuthController extends AsyncNotifier<AuthState> {
     }
   }
 
-
-
   /// A call went through, so the server is there: the banner saying it is not
   /// comes down now, on the first call that proves otherwise.
   ///
@@ -224,9 +204,7 @@ class AuthController extends AsyncNotifier<AuthState> {
   /// Adopts a session that has already passed the admin check in
   /// [AuthRepository.completeSignIn].
   void adopt(AuthSession session) {
-    state = AsyncData(
-      AuthSignedIn(session: session, verified: true, justSignedIn: true),
-    );
+    state = AsyncData(AuthSignedIn(session: session, verified: true, justSignedIn: true));
   }
 
   /// The moment has passed: this session is no longer *newly* interactive.
@@ -245,11 +223,7 @@ class AuthController extends AsyncNotifier<AuthState> {
     final current = state.value;
     if (current is! AuthSignedIn || !current.justSignedIn) return;
     state = AsyncData(
-      AuthSignedIn(
-        session: current.session,
-        verified: current.verified,
-        offlineReason: current.offlineReason,
-      ),
+      AuthSignedIn(session: current.session, verified: current.verified, offlineReason: current.offlineReason),
     );
   }
 

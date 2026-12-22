@@ -30,42 +30,27 @@ void main() {
   const identity = DeviceIdentity(deviceId: 'device-1', deviceName: 'Test');
   const serverUrl = 'http://host:8096';
 
-  JellyfinUser child(
-    String id,
-    String name, {
-    List<String> allowed = const [],
-    List<String> blocked = const [],
-  }) =>
+  JellyfinUser child(String id, String name, {List<String> allowed = const [], List<String> blocked = const []}) =>
       JellyfinUser(
         id: id,
         name: name,
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: allowed,
-          blockedTags: blocked,
-        ),
+        policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: allowed, blockedTags: blocked),
       );
 
   final emma = child('kid-1', 'Emma', allowed: const ['kids-emma']);
 
-  final give = TagDiff([
-    TagChange(child: emma, label: 'kids-emma', adding: true),
-  ]);
-  final take = TagDiff([
-    TagChange(child: emma, label: 'kids-emma', adding: false),
-  ]);
+  final give = TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]);
+  final take = TagDiff([TagChange(child: emma, label: 'kids-emma', adding: false)]);
 
   /// A full item as the single-item `GET` returns it.
-  Map<String, dynamic> fullItem(String id, {List<String>? tags}) =>
-      <String, dynamic>{
-        'Id': id,
-        'Name': id,
-        'Overview': 'Something the write must not drop.',
-        'ProviderIds': <String, dynamic>{'Tmdb': '1'},
-        'Etag': 'etag-$id',
-        'Tags': tags ?? <String>['scraper-tag'],
-      };
+  Map<String, dynamic> fullItem(String id, {List<String>? tags}) => <String, dynamic>{
+    'Id': id,
+    'Name': id,
+    'Overview': 'Something the write must not drop.',
+    'ProviderIds': <String, dynamic>{'Tmdb': '1'},
+    'Etag': 'etag-$id',
+    'Tags': tags ?? <String>['scraper-tag'],
+  };
 
   late FakeJellyfinServer server;
   late AssignRepository repository;
@@ -75,8 +60,7 @@ void main() {
   void build() {
     server = FakeJellyfinServer();
     repository = AssignRepository(
-      api: JellyfinApiFactory(identity: identity, adapter: server)
-          .create(baseUrl: serverUrl),
+      api: JellyfinApiFactory(identity: identity, adapter: server).create(baseUrl: serverUrl),
       adminUserId: 'admin-1',
     );
   }
@@ -107,20 +91,15 @@ void main() {
       .toList(growable: false);
 
   Map<String, dynamic> bodyOf(String itemId) {
-    final post = server.requests.lastWhere(
-      (r) => r.method == 'POST' && r.path == '/Items/$itemId',
-    );
+    final post = server.requests.lastWhere((r) => r.method == 'POST' && r.path == '/Items/$itemId');
     final data = post.data;
-    return data is String
-        ? jsonDecode(data) as Map<String, dynamic>
-        : Map<String, dynamic>.from(data as Map);
+    return data is String ? jsonDecode(data) as Map<String, dynamic> : Map<String, dynamic>.from(data as Map);
   }
 
   setUp(build);
 
   group('the container follows the films, per set', () {
-    test('a removal leaves the container on while a sibling still holds the label',
-        () async {
+    test('a removal leaves the container on while a sibling still holds the label', () async {
       // film-1 is being taken back; film-2 and film-3 still carry the label.
       // Taking the container off here would strand them: a set the child has
       // no label for is invisible, so those two would go loose.
@@ -134,23 +113,17 @@ void main() {
       );
 
       expect(postedTo(), contains('film-1'));
-      expect(postedTo(), isNot(contains('set-1')),
-          reason: 'the container must stay while labelled siblings remain');
+      expect(postedTo(), isNot(contains('set-1')), reason: 'the container must stay while labelled siblings remain');
       expect(outcome.setMarked, isTrue);
     });
 
-    test('a removal takes the container off once no sibling holds the label',
-        () async {
+    test('a removal takes the container off once no sibling holds the label', () async {
       // The mirror of the case above, and the one that makes it mean anything:
       // with the siblings unlabelled there is nothing left to strand.
-      server.on('/Users/admin-1/Items/set-1',
-          json: fullItem('set-1', tags: const ['kids-emma']));
-      server.on('/Users/admin-1/Items/film-1',
-          json: fullItem('film-1', tags: const ['kids-emma']));
-      server.on('/Users/admin-1/Items/film-2',
-          json: fullItem('film-2', tags: const ['scraper-tag']));
-      server.on('/Users/admin-1/Items/film-3',
-          json: fullItem('film-3', tags: const ['scraper-tag']));
+      server.on('/Users/admin-1/Items/set-1', json: fullItem('set-1', tags: const ['kids-emma']));
+      server.on('/Users/admin-1/Items/film-1', json: fullItem('film-1', tags: const ['kids-emma']));
+      server.on('/Users/admin-1/Items/film-2', json: fullItem('film-2', tags: const ['scraper-tag']));
+      server.on('/Users/admin-1/Items/film-3', json: fullItem('film-3', tags: const ['scraper-tag']));
       server.fallback(json: <String, dynamic>{'TotalRecordCount': 10});
 
       await repository.applyToCollection(
@@ -167,10 +140,8 @@ void main() {
       // The safe direction: leaving the container on costs an openable set
       // holding fewer films. Taking it off on a failed read would strand
       // whatever that sibling actually holds.
-      server.on('/Users/admin-1/Items/set-1',
-          json: fullItem('set-1', tags: const ['kids-emma']));
-      server.on('/Users/admin-1/Items/film-1',
-          json: fullItem('film-1', tags: const ['kids-emma']));
+      server.on('/Users/admin-1/Items/set-1', json: fullItem('set-1', tags: const ['kids-emma']));
+      server.on('/Users/admin-1/Items/film-1', json: fullItem('film-1', tags: const ['kids-emma']));
       server.on('/Users/admin-1/Items/film-2', status: 500);
       server.fallback(json: <String, dynamic>{'TotalRecordCount': 10});
 
@@ -181,8 +152,7 @@ void main() {
         siblingIds: const ['film-2'],
       );
 
-      expect(postedTo(), isNot(contains('set-1')),
-          reason: 'a read that failed must not decide a write destructively');
+      expect(postedTo(), isNot(contains('set-1')), reason: 'a read that failed must not decide a write destructively');
     });
 
     test('for a block-list child, giving a film takes the container label off '
@@ -194,9 +164,7 @@ void main() {
       // exactly the child being helped -- and would quietly reinstate the
       // whole-set-or-nothing rule this entry exists to remove.
       final sam = child('kid-2', 'Sam', blocked: const ['block-sam']);
-      final giveToSam = TagDiff([
-        TagChange(child: sam, label: 'block-sam', adding: false),
-      ]);
+      final giveToSam = TagDiff([TagChange(child: sam, label: 'block-sam', adding: false)]);
       scriptSet(tags: const ['block-sam']);
 
       await repository.applyToCollection(
@@ -207,13 +175,16 @@ void main() {
       );
 
       expect(postedTo(), contains('film-1'));
-      expect(postedTo(), contains('set-1'),
-          reason: 'the siblings still being blocked is not a reason to keep '
-              'the set shut to the child who was just given a film from it');
+      expect(
+        postedTo(),
+        contains('set-1'),
+        reason:
+            'the siblings still being blocked is not a reason to keep '
+            'the set shut to the child who was just given a film from it',
+      );
     });
 
-    test('giving one film from inside a set writes that film and the container',
-        () async {
+    test('giving one film from inside a set writes that film and the container', () async {
       // The defect this entry exists for. Phase 3's condition is *what this
       // write was asked to do*, not *the whole set* — so a partial give is
       // complete when its own film lands, and the container follows it.
@@ -228,13 +199,15 @@ void main() {
 
       expect(postedTo(), contains('film-1'));
       expect(postedTo(), contains('set-1'));
-      expect(postedTo(), isNot(contains('film-2')),
-          reason: 'scope is the set in front of the parent, not its siblings');
+      expect(
+        postedTo(),
+        isNot(contains('film-2')),
+        reason: 'scope is the set in front of the parent, not its siblings',
+      );
       expect(outcome.setMarked, isTrue);
     });
 
-    test('a partial give whose own film fails leaves the container off',
-        () async {
+    test('a partial give whose own film fails leaves the container off', () async {
       // The condition still bites: "everything this write was asked to do"
       // is one film here, and it did not land.
       scriptSet();
@@ -258,32 +231,22 @@ void main() {
       scriptSet(unreadable: const {'film-2'});
 
       await expectLater(
-        () => repository.applyToCollection(
-          collectionId: 'set-1',
-          memberIds: members,
-          diff: give,
-        ),
+        () => repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give),
         throwsA(isA<CollectionPreflightException>()),
       );
 
-      expect(postedTo(), isEmpty,
-          reason: 'not one write may go out once a member is unreadable');
+      expect(postedTo(), isEmpty, reason: 'not one write may go out once a member is unreadable');
     });
 
     test('it reads the container as well as the members', () async {
       scriptSet();
 
-      await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
       // Four items read before the writes started: the container and three
       // films. The container is written too, so leaving it out of the
       // pre-flight would be checking three quarters of the batch.
-      final firstPost = server.requests
-          .indexWhere((r) => r.method == 'POST' && r.path.startsWith('/Items/'));
+      final firstPost = server.requests.indexWhere((r) => r.method == 'POST' && r.path.startsWith('/Items/'));
       final readsBeforeWriting = server.requests
           .take(firstPost)
           .where((r) => r.path.startsWith('/Users/admin-1/Items/'))
@@ -300,22 +263,15 @@ void main() {
       server
         ..on('/Users/admin-1/Items/set-1', json: fullItem('set-1'))
         ..on('/Users/admin-1/Items/set-1', json: fullItem('set-1'))
-        ..on('/Users/admin-1/Items/film-1',
-            json: fullItem('film-1', tags: <String>['stale']))
-        ..on('/Users/admin-1/Items/film-1',
-            json: fullItem('film-1', tags: <String>['fresh']))
+        ..on('/Users/admin-1/Items/film-1', json: fullItem('film-1', tags: <String>['stale']))
+        ..on('/Users/admin-1/Items/film-1', json: fullItem('film-1', tags: <String>['fresh']))
         ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
 
-      await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: const ['film-1'],
-        diff: give,
-      );
+      await repository.applyToCollection(collectionId: 'set-1', memberIds: const ['film-1'], diff: give);
 
       final tags = (bodyOf('film-1')['Tags'] as List).cast<String>();
       expect(tags, contains('fresh'));
-      expect(tags, isNot(contains('stale')),
-          reason: 'a pre-flight body reused for the write would be stale');
+      expect(tags, isNot(contains('stale')), reason: 'a pre-flight body reused for the write would be stale');
     });
   });
 
@@ -324,11 +280,7 @@ void main() {
       scriptSet();
       server.on('/Items/film-2', status: 400);
 
-      final outcome = await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      final outcome = await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
       expect(outcome.written, <String>['film-1', 'film-3']);
       expect(outcome.failed, <String>['film-2']);
@@ -346,19 +298,13 @@ void main() {
       scriptSet();
       server.on('/Items/film-2', status: 400);
 
-      final outcome = await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      final outcome = await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
       expect(outcome.setMarked, isFalse);
-      expect(postedTo(), isNot(contains('set-1')),
-          reason: 'the container label means the whole set is there');
+      expect(postedTo(), isNot(contains('set-1')), reason: 'the container label means the whole set is there');
     });
 
-    test('a failed container on a removal leaves the set marked and no failures',
-        () async {
+    test('a failed container on a removal leaves the set marked and no failures', () async {
       // The state the fix-forward panel has to describe in the *other*
       // direction, and the reason it can: removals write the container first,
       // so a container that refuses while every member succeeds ends the batch
@@ -367,61 +313,39 @@ void main() {
       scriptSet(tags: <String>['scraper-tag', 'kids-emma']);
       server.on('/Items/set-1', status: 400);
 
-      final outcome = await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: take,
-      );
+      final outcome = await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: take);
 
       expect(outcome.failed, isEmpty);
       expect(outcome.written, members);
       expect(outcome.setMarked, isFalse);
-      expect(outcome.isComplete, isFalse,
-          reason: 'the films are unlabelled and the container is not');
+      expect(outcome.isComplete, isFalse, reason: 'the films are unlabelled and the container is not');
     });
 
-    test('a retry finishes the rest, and is safe over the ones already done',
-        () async {
+    test('a retry finishes the rest, and is safe over the ones already done', () async {
       scriptSet();
       server.on('/Items/film-2', status: 400);
-      await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
       // The server recovers; the same write goes out again.
       build();
       scriptSet(tags: <String>['scraper-tag', 'kids-emma']);
       server.on('/Users/admin-1/Items/film-2', json: fullItem('film-2'));
 
-      final second = await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      final second = await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
       expect(second.isComplete, isTrue);
       expect(second.failed, isEmpty);
       // Idempotent: the films that already carried the label still carry it
       // exactly once.
-      expect(
-        (bodyOf('film-1')['Tags'] as List).where((t) => t == 'kids-emma'),
-        hasLength(1),
-      );
+      expect((bodyOf('film-1')['Tags'] as List).where((t) => t == 'kids-emma'), hasLength(1));
     });
   });
 
   group('the write order, which is what the container label means', () {
-    test('an addition writes every member first and the container last',
-        () async {
+    test('an addition writes every member first and the container last', () async {
       scriptSet();
 
-      final outcome = await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      final outcome = await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
       expect(outcome.isComplete, isTrue);
       expect(outcome.setMarked, isTrue);
@@ -431,32 +355,26 @@ void main() {
       // at the end satisfies that and still marks the set before its films
       // exist. Mutation-tested — that is exactly what slipped through.
       expect(postedTo().where((id) => id == 'set-1'), hasLength(1));
-      expect(postedTo().indexOf('set-1'), postedTo().length - 1,
-          reason: 'the marker lands only after everything it claims');
+      expect(
+        postedTo().indexOf('set-1'),
+        postedTo().length - 1,
+        reason: 'the marker lands only after everything it claims',
+      );
     });
 
     test('a removal takes the container first', () async {
       scriptSet(tags: <String>['scraper-tag', 'kids-emma']);
 
-      await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: take,
-      );
+      await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: take);
 
       expect(postedTo().where((id) => id == 'set-1'), hasLength(1));
-      expect(postedTo().indexOf('set-1'), 0,
-          reason: 'the set must stop claiming films it is about to lose');
+      expect(postedTo().indexOf('set-1'), 0, reason: 'the set must stop claiming films it is about to lose');
     });
 
     test('undo across a set flips the order with the direction', () async {
       scriptSet(tags: <String>['scraper-tag', 'kids-emma']);
 
-      await repository.undoCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      await repository.undoCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
       expect(postedTo().indexOf('set-1'), 0);
       expect(postedTo().where((id) => id == 'set-1'), hasLength(1));
@@ -467,11 +385,7 @@ void main() {
     test('every member keeps the fields ground rule 2 protects', () async {
       scriptSet();
 
-      await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
       for (final id in members) {
         final posted = bodyOf(id);
@@ -500,7 +414,9 @@ void main() {
           '/Items',
           (q) => q['tags'] == 'kids-emma' && q['Limit'] != 0,
           json: <String, dynamic>{
-            'Items': [for (final id in ids) <String, dynamic>{'Id': id}],
+            'Items': [
+              for (final id in ids) <String, dynamic>{'Id': id},
+            ],
             'TotalRecordCount': ids.length,
           },
         );
@@ -509,32 +425,29 @@ void main() {
     test('fires when the set and its films are all the child has', () async {
       taggedAre(4, ['set-1', ...members]);
 
-      final warnings =
-          await repository.lastItemWarningsFor(take, touching: wholeSet);
+      final warnings = await repository.lastItemWarningsFor(take, touching: wholeSet);
 
       expect(warnings, hasLength(1));
       expect(warnings.single.child.name, 'Emma');
     });
 
-    test('stays quiet when something outside the set carries the label',
-        () async {
+    test('stays quiet when something outside the set carries the label', () async {
       // More tagged items than the write touches: one survives, whichever.
       taggedAre(5, ['set-1', ...members, 'film-elsewhere']);
 
-      final warnings =
-          await repository.lastItemWarningsFor(take, touching: wholeSet);
+      final warnings = await repository.lastItemWarningsFor(take, touching: wholeSet);
 
       expect(warnings, isEmpty);
       expect(
         server.requests.where((r) => r.queryParameters['Limit'] != 0),
         isEmpty,
-        reason: 'the count alone answers this; listing ids is for the close '
+        reason:
+            'the count alone answers this; listing ids is for the close '
             'case',
       );
     });
 
-    test('lists the carriers over the same population, as many as it touches',
-        () async {
+    test('lists the carriers over the same population, as many as it touches', () async {
       // The listing has to be about the items the count counted, and long
       // enough to hold every one of them. Narrower types would leave a
       // carrier out; a shorter list could cut the one outside the set and
@@ -544,23 +457,19 @@ void main() {
       await repository.lastItemWarningsFor(take, touching: wholeSet);
 
       Map<String, dynamic> query(bool listing) => server.requests
-          .lastWhere((r) =>
-              r.queryParameters['tags'] == 'kids-emma' &&
-              (r.queryParameters['Limit'] != 0) == listing)
+          .lastWhere((r) => r.queryParameters['tags'] == 'kids-emma' && (r.queryParameters['Limit'] != 0) == listing)
           .queryParameters;
       expect(query(true)['IncludeItemTypes'], query(false)['IncludeItemTypes']);
       expect(query(true)['IncludeItemTypes'], 'Movie,Series,BoxSet');
       expect(query(true)['Limit'], wholeSet.length);
     });
 
-    test('stays quiet when the count fits the set but one tag is elsewhere',
-        () async {
+    test('stays quiet when the count fits the set but one tag is elsewhere', () async {
       // Four tagged, four touched — but film-3 is unlabelled and a film
       // outside the set carries the label instead. Counting alone would warn.
       taggedAre(4, ['set-1', 'film-1', 'film-2', 'film-elsewhere']);
 
-      final warnings =
-          await repository.lastItemWarningsFor(take, touching: wholeSet);
+      final warnings = await repository.lastItemWarningsFor(take, touching: wholeSet);
 
       expect(warnings, isEmpty);
     });
@@ -570,20 +479,12 @@ void main() {
     LibraryItem member(String id, {List<String> tags = const []}) =>
         LibraryItem(id: id, name: id, type: 'Movie', tags: tags);
 
-    Future<bool> hasSet({
-      required List<String> containerTags,
-      required List<LibraryItem> setMembers,
-    }) async {
+    Future<bool> hasSet({required List<String> containerTags, required List<LibraryItem> setMembers}) async {
       build();
       server
-        ..on('/Users/admin-1/Items/set-1',
-            json: fullItem('set-1', tags: containerTags))
+        ..on('/Users/admin-1/Items/set-1', json: fullItem('set-1', tags: containerTags))
         ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
-      final rows = await repository.rowsFor(
-        itemId: 'set-1',
-        children: [emma],
-        members: setMembers,
-      );
+      final rows = await repository.rowsFor(itemId: 'set-1', children: [emma], members: setMembers);
       return rows.single.hasLabel;
     }
 
@@ -631,17 +532,13 @@ void main() {
     });
 
     test('an empty set is not given, however the container is tagged', () async {
-      expect(
-        await hasSet(containerTags: const ['kids-emma'], setMembers: const []),
-        isFalse,
-      );
+      expect(await hasSet(containerTags: const ['kids-emma'], setMembers: const []), isFalse);
     });
   });
 
   group('ground rule 6 — a removal never cascades', () {
     final set = CollectionSet(
-      collection: LibraryItem(
-          id: 'set-1', name: 'Back to the Future', type: 'BoxSet', tags: const []),
+      collection: LibraryItem(id: 'set-1', name: 'Back to the Future', type: 'BoxSet', tags: const []),
       members: [
         LibraryItem(id: 'film-1', name: 'One', type: 'Movie', tags: const []),
         LibraryItem(id: 'film-2', name: 'Two', type: 'Movie', tags: const []),
@@ -666,13 +563,11 @@ void main() {
   });
 
   group('a film can belong to more than one set', () {
-    LibraryItem film(String id) =>
-        LibraryItem(id: id, name: id, type: 'Movie', tags: const []);
+    LibraryItem film(String id) => LibraryItem(id: id, name: id, type: 'Movie', tags: const []);
     CollectionSet setOf(String id, List<String> ids) => CollectionSet(
-          collection:
-              LibraryItem(id: id, name: id, type: 'BoxSet', tags: const []),
-          members: ids.map(film).toList(),
-        );
+      collection: LibraryItem(id: id, name: id, type: 'BoxSet', tags: const []),
+      members: ids.map(film).toList(),
+    );
 
     final index = CollectionIndex([
       setOf('paddington', const ['p1', 'p2']),
@@ -681,10 +576,7 @@ void main() {
     ]);
 
     test('both of its sets come back, not the first one found', () {
-      expect(
-        index.setsContaining('p2').map((s) => s.collection.id),
-        <String>['paddington', 'bears'],
-      );
+      expect(index.setsContaining('p2').map((s) => s.collection.id), <String>['paddington', 'bears']);
     });
 
     test('a film in no set gets no cascade question', () {
@@ -695,23 +587,17 @@ void main() {
 
   group('refresh after write — the setting that could delete its own work', () {
     AssignRepository withRefresh() => AssignRepository(
-          api: JellyfinApiFactory(identity: identity, adapter: server)
-              .create(baseUrl: serverUrl),
-          adminUserId: 'admin-1',
-          refreshAfterWrite: true,
-        );
+      api: JellyfinApiFactory(identity: identity, adapter: server).create(baseUrl: serverUrl),
+      adminUserId: 'admin-1',
+      refreshAfterWrite: true,
+    );
 
-    List<RequestOptions> refreshes() => server.requests
-        .where((r) => r.method == 'POST' && r.path.endsWith('/Refresh'))
-        .toList(growable: false);
+    List<RequestOptions> refreshes() =>
+        server.requests.where((r) => r.method == 'POST' && r.path.endsWith('/Refresh')).toList(growable: false);
 
     test('off by default: nothing extra is asked of the server', () async {
       scriptSet();
-      await repository.applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      await repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
       expect(refreshes(), isEmpty);
     });
 
@@ -724,26 +610,24 @@ void main() {
       // the film they were given.
       scriptSet();
 
-      await withRefresh().applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      await withRefresh().applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
-      expect(refreshes().map((r) => r.path).toSet(),
-          {for (final id in [...members, 'set-1']) '/Items/$id/Refresh'});
+      expect(refreshes().map((r) => r.path).toSet(), {
+        for (final id in [...members, 'set-1']) '/Items/$id/Refresh',
+      });
       for (final request in refreshes()) {
         expect(request.queryParameters['metadataRefreshMode'], 'FullRefresh');
-        expect(request.queryParameters.containsKey('replaceAllMetadata'), isFalse,
-            reason: 'that parameter wipes every Garfin tag on the item');
+        expect(
+          request.queryParameters.containsKey('replaceAllMetadata'),
+          isFalse,
+          reason: 'that parameter wipes every Garfin tag on the item',
+        );
         // Belt and braces: not as a differently-cased or nested key either.
-        expect(request.uri.toString().toLowerCase(),
-            isNot(contains('replaceallmetadata')));
+        expect(request.uri.toString().toLowerCase(), isNot(contains('replaceallmetadata')));
       }
     });
 
-    test('a refresh that fails does not turn a written item into a failed one',
-        () async {
+    test('a refresh that fails does not turn a written item into a failed one', () async {
       // The label is on the item. Letting the refresh escape would put a
       // successful write in `failed`, and the fix-forward panel would then
       // offer to retry something that already worked — and report the set as
@@ -753,11 +637,7 @@ void main() {
         server.on('/Items/$id/Refresh', status: 500);
       }
 
-      final outcome = await withRefresh().applyToCollection(
-        collectionId: 'set-1',
-        memberIds: members,
-        diff: give,
-      );
+      final outcome = await withRefresh().applyToCollection(collectionId: 'set-1', memberIds: members, diff: give);
 
       expect(outcome.failed, isEmpty);
       expect(outcome.written, members);
@@ -772,12 +652,8 @@ void main() {
       scriptSet();
       await withRefresh().apply(itemId: 'film-1', diff: give);
 
-      final order = server.requests
-          .where((r) => r.method == 'POST')
-          .map((r) => r.path)
-          .toList(growable: false);
-      expect(order.indexOf('/Items/film-1'),
-          lessThan(order.indexOf('/Items/film-1/Refresh')));
+      final order = server.requests.where((r) => r.method == 'POST').map((r) => r.path).toList(growable: false);
+      expect(order.indexOf('/Items/film-1'), lessThan(order.indexOf('/Items/film-1/Refresh')));
     });
   });
 
@@ -788,15 +664,14 @@ void main() {
       // status would post that body — the root of the library — to
       // `/Items/000…`.
       server
-        ..on('/Users/admin-1/Items/00000000000000000000000000000000',
-            json: fullItem('e9d5075a555c1cbc394eec4cef295274'))
+        ..on(
+          '/Users/admin-1/Items/00000000000000000000000000000000',
+          json: fullItem('e9d5075a555c1cbc394eec4cef295274'),
+        )
         ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
 
       await expectLater(
-        () => repository.apply(
-          itemId: '00000000000000000000000000000000',
-          diff: give,
-        ),
+        () => repository.apply(itemId: '00000000000000000000000000000000', diff: give),
         throwsA(isA<JellyfinException>()),
       );
       expect(postedTo(), isEmpty);
@@ -808,17 +683,12 @@ void main() {
         ..on('/Users/admin-1/Items/film-1', json: fullItem('film-1'))
         // The one that answers 200 with a different item — the shape the
         // all-zero GUID takes on a real server.
-        ..on('/Users/admin-1/Items/film-2',
-            json: fullItem('somebody-elses-item'))
+        ..on('/Users/admin-1/Items/film-2', json: fullItem('somebody-elses-item'))
         ..on('/Users/admin-1/Items/film-3', json: fullItem('film-3'))
         ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
 
       await expectLater(
-        () => repository.applyToCollection(
-          collectionId: 'set-1',
-          memberIds: members,
-          diff: give,
-        ),
+        () => repository.applyToCollection(collectionId: 'set-1', memberIds: members, diff: give),
         throwsA(isA<CollectionPreflightException>()),
       );
       expect(postedTo(), isEmpty);

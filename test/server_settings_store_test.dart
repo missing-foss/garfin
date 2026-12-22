@@ -14,13 +14,11 @@ void main() {
     // there fails with a TLS error that reads like the server is down. The
     // sign-in screen writes the resolved address back into the field, so the
     // guess is visible rather than silent.
-    expect(normalizeServerUrl('jellyfin.local:8096'),
-        'http://jellyfin.local:8096');
+    expect(normalizeServerUrl('jellyfin.local:8096'), 'http://jellyfin.local:8096');
   });
 
   test('keeps an explicit scheme', () {
-    expect(normalizeServerUrl('https://jellyfin.example.org'),
-        'https://jellyfin.example.org');
+    expect(normalizeServerUrl('https://jellyfin.example.org'), 'https://jellyfin.example.org');
   });
 
   test('strips trailing slashes', () {
@@ -46,18 +44,9 @@ void main() {
       // written back into a visible text field, and interpolated into on-screen
       // error text. The access token is handled carefully everywhere else; this
       // was the one path that wasn't.
-      expect(
-        normalizeServerUrl('https://parent:hunter2@jf.example.org'),
-        'https://jf.example.org',
-      );
-      expect(
-        normalizeServerUrl('http://parent@host:8096/jellyfin/'),
-        'http://host:8096/jellyfin',
-      );
-      expect(
-        normalizeServerUrl('https://parent:hunter2@jf.example.org'),
-        isNot(contains('hunter2')),
-      );
+      expect(normalizeServerUrl('https://parent:hunter2@jf.example.org'), 'https://jf.example.org');
+      expect(normalizeServerUrl('http://parent@host:8096/jellyfin/'), 'http://host:8096/jellyfin');
+      expect(normalizeServerUrl('https://parent:hunter2@jf.example.org'), isNot(contains('hunter2')));
     });
 
     test('are reported, so the loss is not silent', () {
@@ -65,10 +54,7 @@ void main() {
       // needs the `Authorization` header for itself and 10.11.11 removed every
       // alternative. Saying so beats a parent wondering why their working
       // address stopped working.
-      expect(
-        addressCarriesCredentials('https://parent:hunter2@jf.example.org'),
-        isTrue,
-      );
+      expect(addressCarriesCredentials('https://parent:hunter2@jf.example.org'), isTrue);
       expect(addressCarriesCredentials('parent@host:8096'), isTrue);
       expect(addressCarriesCredentials('http://host:8096'), isFalse);
       expect(addressCarriesCredentials(''), isFalse);

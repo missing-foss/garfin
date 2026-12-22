@@ -60,17 +60,11 @@ void main() {
 
     expect(packages, isNotNull, reason: 'the registry stream never completed');
     for (final package in platformDependencies) {
-      expect(
-        packages!,
-        contains(package),
-        reason: '$package is linked into the APK with no licence entry',
-      );
+      expect(packages!, contains(package), reason: '$package is linked into the APK with no licence entry');
     }
   });
 
-  testWidgets('the registered entry carries the Apache-2.0 text', (
-    tester,
-  ) async {
+  testWidgets('the registered entry carries the Apache-2.0 text', (tester) async {
     // Not just *an* entry: an entry with the licence in it. An empty or
     // wrong-bodied entry produces a row that opens on nothing, which is the
     // failure this whole mechanism exists to prevent and looks identical from

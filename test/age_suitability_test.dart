@@ -28,19 +28,14 @@ void main() {
     <String, dynamic>{'Name': 'Banned', 'Value': 1001},
   ]);
 
-  LibraryItem film({String? rating}) => LibraryItem(
-        id: 'a',
-        name: 'Paddington',
-        type: 'Movie',
-        tags: const [],
-        officialRating: rating,
-      );
+  LibraryItem film({String? rating}) =>
+      LibraryItem(id: 'a', name: 'Paddington', type: 'Movie', tags: const [], officialRating: rating);
 
   AgeSuitability check({String? rating, int? age}) => suitabilityFor(
-        item: film(rating: rating),
-        ladder: ladder,
-        childAge: age,
-      );
+    item: film(rating: rating),
+    ladder: ladder,
+    childAge: age,
+  );
 
   group('the comparison itself', () {
     test('a rating at or below the age suits', () {
@@ -75,9 +70,10 @@ void main() {
       expect(check(rating: '', age: 7), AgeSuitability.unknown);
     });
 
-    test('the rating is not on the server\'s ladder', () {
+    test('the rating is neither on the server\'s ladder nor states an age', () {
       expect(check(rating: 'Rated PG', age: 7), AgeSuitability.unknown);
-      expect(check(rating: 'Tous publics', age: 7), AgeSuitability.unknown);
+      expect(check(rating: 'NR', age: 7), AgeSuitability.unknown);
+      expect(check(rating: 'CH-12/8', age: 30), AgeSuitability.unknown, reason: 'two numbers: ambiguous');
     });
 
     test('no birth year has been entered for the child', () {
@@ -108,11 +104,20 @@ void main() {
       // rating becomes unrecognisable — which is a don't-know, not a pass.
       expect(
         suitabilityFor(
-          item: film(rating: 'R'),
+          item: film(rating: 'NR'),
           ladder: const ParentalRatingLadder.empty(),
           childAge: 4,
         ),
         AgeSuitability.unknown,
+      );
+      // Garfin's own table needs no ladder: a rating it has keeps its age.
+      expect(
+        suitabilityFor(
+          item: film(rating: 'R'),
+          ladder: const ParentalRatingLadder.empty(),
+          childAge: 4,
+        ),
+        AgeSuitability.aboveAge,
       );
     });
   });
@@ -122,10 +127,7 @@ void main() {
       // Born 2013. On 2026-08-05 they are 13 only if their birthday has
       // passed; with a November one they are 12. Only the year is stored, so
       // the hint takes the lower.
-      expect(
-        guaranteedAge(birthYear: 2013, today: DateTime(2026, 8, 5)),
-        12,
-      );
+      expect(guaranteedAge(birthYear: 2013, today: DateTime(2026, 8, 5)), 12);
     });
 
     test('erring low points the residual error at aboveAge, not suitsAge', () {
@@ -146,6 +148,127 @@ void main() {
       expect(
         guaranteedAge(birthYear: 2013, today: DateTime(2026, 1, 1)),
         guaranteedAge(birthYear: 2013, today: DateTime(2026, 12, 31)),
+      );
+    });
+  });
+
+  group('a name the ladder does not know: its own age', () {
+    test('all-ages names are 0, in either case', () {
+      for (final name in ['TP', 'Tous publics', 'U', 'g', 'TV-Y', 'TV-G', '0+']) {
+        expect(ageFromRatingName(name), 0, reason: name);
+      }
+    });
+
+    test('a single number is that age, whatever surrounds it', () {
+      expect(ageFromRatingName('CH-12'), 12);
+      expect(ageFromRatingName('-12'), 12);
+      expect(ageFromRatingName('12+'), 12);
+      expect(ageFromRatingName('FSK 12'), 12);
+      expect(ageFromRatingName(' 16 '), 16);
+      expect(ageFromRatingName('CH-0'), 0);
+    });
+
+    test('two numbers, or none, say no age', () {
+      expect(ageFromRatingName('CH-12/8'), isNull);
+      expect(ageFromRatingName('R'), isNull);
+      expect(ageFromRatingName('AA'), isNull);
+      expect(ageFromRatingName(''), isNull);
+      expect(ageFromRatingName(null), isNull);
+    });
+
+    test('on a ladder that knows none of them, the hint reads them', () {
+      // The CH ladder measured on 12.4.0: eight rungs, none of these.
+      final ch = ParentalRatingLadder.fromJson(<Object>[
+        <String, dynamic>{'Name': 'Unrated'},
+        <String, dynamic>{'Name': 'Approved', 'Value': 0},
+        <String, dynamic>{'Name': '10', 'Value': 10},
+        <String, dynamic>{'Name': '13', 'Value': 13},
+        <String, dynamic>{'Name': '14', 'Value': 14},
+        <String, dynamic>{'Name': '21', 'Value': 21},
+        <String, dynamic>{'Name': 'XXX', 'Value': 1000},
+      ]);
+      AgeSuitability onCh(String rating, int age) => suitabilityFor(
+        item: film(rating: rating),
+        ladder: ch,
+        childAge: age,
+      );
+      expect(onCh('TP', 5), AgeSuitability.suitsAge);
+      expect(onCh('U', 5), AgeSuitability.suitsAge);
+      expect(onCh('CH-6', 5), AgeSuitability.aboveAge);
+      expect(onCh('CH-6', 6), AgeSuitability.suitsAge);
+      expect(onCh('CH-16', 12), AgeSuitability.aboveAge);
+      expect(onCh('1080', 30), AgeSuitability.unknown, reason: 'past 21 is not an age');
+    });
+
+    test('the ladder wins over the reading rule where it knows the name', () {
+      // Measured on 12.1: `M/12` scores 13.
+      final odd = ParentalRatingLadder.fromJson(<Object>[
+        <String, dynamic>{'Name': 'M/12', 'Value': 13},
+      ]);
+      expect(
+        suitabilityFor(
+          item: film(rating: 'M/12'),
+          ladder: odd,
+          childAge: 12,
+        ),
+        AgeSuitability.aboveAge,
+        reason: 'the server says 13, not the 12 in the name',
+      );
+    });
+  });
+
+  group("Garfin's own table comes first", () {
+    int? on(List<Map<String, dynamic>> rungs, String rating) =>
+        ratedAgeOf(film(rating: rating), ParentalRatingLadder.fromJson(rungs));
+
+    test('over a ladder that scores the same name otherwise', () {
+      // The server's built-in GB list scores a bare PG 8; the table keeps PG as the US 10.
+      expect(
+        on([
+          <String, dynamic>{'Name': 'PG', 'Value': 8},
+        ], 'PG'),
+        10,
+      );
+      // The MPA: no one 17 and under; the ladder puts NC-17 at 17.
+      expect(
+        on([
+          <String, dynamic>{'Name': 'NC-17', 'Value': 17},
+        ], 'NC-17'),
+        18,
+      );
+      expect(
+        on([
+          <String, dynamic>{'Name': '12', 'Value': 13},
+        ], '12'),
+        12,
+        reason: "the BBFC's 12",
+      );
+    });
+
+    test('a rating it lacks still takes the ladder, then the reading rule', () {
+      expect(
+        on([
+          <String, dynamic>{'Name': 'TV-Y7-FV', 'Value': 7},
+        ], 'TV-Y7-FV'),
+        7,
+      );
+      expect(on(const [], 'CH-12'), 12, reason: 'no official Swiss list: the number in the name');
+      expect(on(const [], 'Rated X'), isNull);
+    });
+
+    test('the US ratings a parent meets, with no ladder at all', () {
+      for (final (name, age) in [('TV-14', 14), ('R', 17), ('PG-13', 13), ('TV-PG', 10)]) {
+        expect(on(const [], name), age, reason: name);
+      }
+    });
+
+    test("TV-MA reads as 18, where the server first shows it at the default sub-level, not the ladder's 17", () {
+      expect(on(const [], 'TV-MA'), 18);
+      expect(
+        on([
+          <String, dynamic>{'Name': 'TV-MA', 'Value': 17},
+        ], 'TV-MA'),
+        18,
       );
     });
   });

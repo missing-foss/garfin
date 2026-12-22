@@ -36,48 +36,20 @@ void main() {
   const emma = JellyfinUser(
     id: 'kid-1',
     name: 'Emma',
-    policy: UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-emma'],
-      blockedTags: [],
-    ),
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
   );
-  const film = LibraryItem(
-    id: 'film-1',
-    name: 'Paddington',
-    type: 'Movie',
-    tags: <String>[],
-  );
-  const sequel = LibraryItem(
-    id: 'film-2',
-    name: 'Paddington 2',
-    type: 'Movie',
-    tags: <String>[],
-  );
-  const boxSet = LibraryItem(
-    id: 'set-1',
-    name: 'Paddington Collection',
-    type: 'BoxSet',
-    tags: <String>[],
-  );
-  const paddingtons =
-      CollectionSet(collection: boxSet, members: [film, sequel]);
+  const film = LibraryItem(id: 'film-1', name: 'Paddington', type: 'Movie', tags: <String>[]);
+  const sequel = LibraryItem(id: 'film-2', name: 'Paddington 2', type: 'Movie', tags: <String>[]);
+  const boxSet = LibraryItem(id: 'set-1', name: 'Paddington Collection', type: 'BoxSet', tags: <String>[]);
+  const paddingtons = CollectionSet(collection: boxSet, members: [film, sequel]);
 
   // Emma does not have it yet; the parent switches her on.
-  const row = AssignRow(
-    child: emma,
-    label: 'kids-emma',
-    hasLabel: false,
-    visibleCount: 3,
-    libraryTotal: 10,
-  );
+  const row = AssignRow(child: emma, label: 'kids-emma', hasLabel: false, visibleCount: 3, libraryTotal: 10);
 
   late FakeJellyfinServer server;
 
   setUp(() {
-    server = FakeJellyfinServer()
-      ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
+    server = FakeJellyfinServer()..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
     for (final id in ['film-1', 'film-2', 'set-1']) {
       server.onQuery(
         '/Users/admin-1/Items/$id',
@@ -87,17 +59,11 @@ void main() {
     }
   });
 
-  Iterable<String> posts() =>
-      server.requests.where((r) => r.method == 'POST').map((r) => r.path);
+  Iterable<String> posts() => server.requests.where((r) => r.method == 'POST').map((r) => r.path);
 
   /// A container with the sheet's controller for [item] kept alive, and every
   /// state it passes through.
-  Future<
-      ({
-        AssignSheetController controller,
-        List<AssignSheetState> states,
-        ProviderContainer container,
-      })> start(
+  Future<({AssignSheetController controller, List<AssignSheetState> states, ProviderContainer container})> start(
     LibraryItem item, {
     Future<CollectionSet> Function()? set,
     CollectionIndex index = const CollectionIndex.empty(),
@@ -109,9 +75,7 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: identity, adapter: server),
-        ),
+        jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
         if (set != null)
           collectionSetProvider(
             const CollectionRequest(session: session, collection: boxSet),
@@ -120,9 +84,7 @@ void main() {
       ],
     );
     addTearDown(c.dispose);
-    final provider = assignSheetControllerProvider(
-      AssignRequest(session: session, item: item),
-    );
+    final provider = assignSheetControllerProvider(AssignRequest(session: session, item: item));
     final states = <AssignSheetState>[];
     c.listen(provider, (_, next) => states.add(next));
     final controller = c.read(provider.notifier)..toggle(emma.id, true);
@@ -141,13 +103,9 @@ void main() {
   test('the pending toggles go when the sheet does', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
-    final c = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-    );
+    final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
     addTearDown(c.dispose);
-    final provider = assignSheetControllerProvider(
-      const AssignRequest(session: session, item: film),
-    );
+    final provider = assignSheetControllerProvider(const AssignRequest(session: session, item: film));
 
     final open = c.listen(provider, (_, _) {});
     c.read(provider.notifier).toggle(emma.id, true);
@@ -155,29 +113,24 @@ void main() {
     open.close();
     await Future<void>.delayed(Duration.zero);
 
-    expect(c.listen(provider, (_, _) {}).read().pending, isEmpty,
-        reason: 'reopened, the sheet starts from what the server says');
+    expect(
+      c.listen(provider, (_, _) {}).read().pending,
+      isEmpty,
+      reason: 'reopened, the sheet starts from what the server says',
+    );
   });
 
   test('a dismissed set question cancels the write, and the sheet is not left '
       'busy', () async {
-    final (:controller, :states, container: _) = await start(
-      film,
-      index: const CollectionIndex([paddingtons]),
-    );
+    final (:controller, :states, container: _) = await start(film, index: const CollectionIndex([paddingtons]));
     final host = _Host(keepTogether: null);
 
-    await controller.apply(
-      host,
-      states.last.diffFrom([row]),
-      libraryTotal: 10,
-    );
+    await controller.apply(host, states.last.diffFrom([row]), libraryTotal: 10);
 
     expect(host.askedAbout, [boxSet.id], reason: 'the parent was asked');
     expect(posts(), isEmpty, reason: 'a dismissal is not "just this one"');
     expect(host.reports, 0);
-    expect(states.any((s) => s.preparing), isTrue,
-        reason: 'the index wait showed as work');
+    expect(states.any((s) => s.preparing), isTrue, reason: 'the index wait showed as work');
     expect(states.last.busy, isFalse);
     expect(states.last.notice, isNull);
   });
@@ -190,11 +143,7 @@ void main() {
     );
     final host = _Host();
 
-    await controller.apply(
-      host,
-      states.last.diffFrom([row]),
-      libraryTotal: 10,
-    );
+    await controller.apply(host, states.last.diffFrom([row]), libraryTotal: 10);
 
     expect(states.last.notice, const AssignNotice.serverError());
     expect(host.confirmed, 0);
@@ -205,17 +154,10 @@ void main() {
   test('a pre-flight failure counts what could not be read and leaves no '
       'fix-forward offer', () async {
     server.onQuery('/Users/admin-1/Items/film-2', (_) => true, status: 404);
-    final (:controller, :states, container: _) = await start(
-      boxSet,
-      set: () async => paddingtons,
-    );
+    final (:controller, :states, container: _) = await start(boxSet, set: () async => paddingtons);
     final host = _Host();
 
-    await controller.apply(
-      host,
-      states.last.diffFrom([row]),
-      libraryTotal: 10,
-    );
+    await controller.apply(host, states.last.diffFrom([row]), libraryTotal: 10);
 
     expect(states.last.notice, const AssignNotice.preflightFailed(1));
     expect(states.last.unfinished, isNull);
@@ -234,13 +176,7 @@ void main() {
     await controller.apply(
       host,
       states.last.diffFrom([
-        const AssignRow(
-          child: emma,
-          label: 'kids-emma',
-          hasLabel: true,
-          visibleCount: 3,
-          libraryTotal: 10,
-        ),
+        const AssignRow(child: emma, label: 'kids-emma', hasLabel: true, visibleCount: 3, libraryTotal: 10),
       ]),
       libraryTotal: 10,
     );
@@ -256,11 +192,7 @@ void main() {
     final (:controller, :states, container: _) = await start(film);
     final host = _Host(confirm: false);
 
-    await controller.apply(
-      host,
-      states.last.diffFrom([row]),
-      libraryTotal: 10,
-    );
+    await controller.apply(host, states.last.diffFrom([row]), libraryTotal: 10);
 
     expect(host.confirmed, 1);
     expect(posts(), isEmpty);
@@ -269,17 +201,10 @@ void main() {
   });
 
   test('a declined last-item warning writes nothing, for a set', () async {
-    final (:controller, :states, container: _) = await start(
-      boxSet,
-      set: () async => paddingtons,
-    );
+    final (:controller, :states, container: _) = await start(boxSet, set: () async => paddingtons);
     final host = _Host(confirm: false);
 
-    await controller.apply(
-      host,
-      states.last.diffFrom([row]),
-      libraryTotal: 10,
-    );
+    await controller.apply(host, states.last.diffFrom([row]), libraryTotal: 10);
 
     expect(host.confirmed, 1);
     expect(posts(), isEmpty);
@@ -287,38 +212,29 @@ void main() {
     expect(states.last.busy, isFalse);
   });
 
-  test('a set that is written in full is refreshed and reported once',
-      () async {
-    final (:controller, :states, :container) = await start(
-      boxSet,
-      set: () async => paddingtons,
-    );
+  test('a set that is written in full is refreshed and reported once', () async {
+    final (:controller, :states, :container) = await start(boxSet, set: () async => paddingtons);
     final host = _Host();
     final revision = container.read(libraryRevisionProvider);
 
-    await controller.apply(
-      host,
-      states.last.diffFrom([row]),
-      libraryTotal: 10,
-    );
+    await controller.apply(host, states.last.diffFrom([row]), libraryTotal: 10);
 
     expect(posts(), containsAll(<String>['/Items/film-1', '/Items/set-1']));
     expect(host.reports, 1);
     expect(host.touching, {boxSet.id, film.id, sequel.id});
     expect(states.last.unfinished, isNull);
-    expect(container.read(libraryRevisionProvider), revision + 1,
-        reason: 'the grid and its count are refetched after the write');
+    expect(
+      container.read(libraryRevisionProvider),
+      revision + 1,
+      reason: 'the grid and its count are refetched after the write',
+    );
   });
 
   test('a single film is written, refreshed and reported', () async {
     final (:controller, :states, container: _) = await start(film);
     final host = _Host();
 
-    await controller.apply(
-      host,
-      states.last.diffFrom([row]),
-      libraryTotal: 10,
-    );
+    await controller.apply(host, states.last.diffFrom([row]), libraryTotal: 10);
 
     expect(posts(), contains('/Items/film-1'));
     expect(host.reports, 1);
@@ -329,11 +245,7 @@ void main() {
 }
 
 class _Host implements AssignSheetHost {
-  _Host({
-    this.confirm = true,
-    this.keepTogether = false,
-    this.closeWhileAsked = false,
-  });
+  _Host({this.confirm = true, this.keepTogether = false, this.closeWhileAsked = false});
 
   /// The parent's answer to the last-item warning.
   final bool confirm;
@@ -349,10 +261,7 @@ class _Host implements AssignSheetHost {
   final askedAbout = <String>[];
 
   @override
-  Future<bool> confirmLastItem(
-    TagDiff diff, {
-    required Set<String> touching,
-  }) async {
+  Future<bool> confirmLastItem(TagDiff diff, {required Set<String> touching}) async {
     confirmed++;
     if (closeWhileAsked) mounted = false;
     return confirm;

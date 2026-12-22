@@ -15,6 +15,8 @@ import 'package:garfin/providers/kids_providers.dart';
 import 'package:garfin/widgets/kid_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/quiet_suggestions.dart';
+
 /// What the tap reveals, and in how many cards.
 ///
 /// Two unrelated things were sharing one run of lines: what Jellyfin enforces
@@ -34,12 +36,7 @@ void main() {
     user: const JellyfinUser(
       id: 'kid-1',
       name: 'Emma',
-      policy: UserPolicy(
-        isAdministrator: false,
-        isDisabled: false,
-        allowedTags: ['kids-emma'],
-        blockedTags: [],
-      ),
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
     ),
     birthYear: 2016,
   );
@@ -68,6 +65,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...await quietSuggestions(),
           childLibraryCountsProvider(
             ChildLibrariesRequest(session: session, childId: 'kid-1'),
           ).overrideWith((ref) async => libraries),
@@ -75,7 +73,9 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: KidCard(kid: emma, session: session)),
+          home: Scaffold(
+            body: KidCard(kid: emma, session: session),
+          ),
         ),
       ),
     );
@@ -95,8 +95,7 @@ void main() {
   testWidgets('open, the two kinds of fact are two cards', (tester) async {
     await pump(tester, open: true);
 
-    expect(find.byType(Card), findsNWidgets(3),
-        reason: 'the child, what Jellyfin enforces, and what they can see');
+    expect(find.byType(Card), findsNWidgets(3), reason: 'the child, what Jellyfin enforces, and what they can see');
     // Both headings name the child: two cards about Emma, not two cards
     // about a generic "them".
     expect(find.text('Parental controls for Emma'), findsOneWidget);

@@ -8,9 +8,7 @@ import '../models/activity_entry.dart';
 import '../repositories/activity_store.dart';
 import 'app_providers.dart';
 
-final activityStoreProvider = Provider<ActivityStore>(
-  (ref) => ActivityStore(ref.watch(sharedPreferencesProvider)),
-);
+final activityStoreProvider = Provider<ActivityStore>((ref) => ActivityStore(ref.watch(sharedPreferencesProvider)));
 
 /// The log, newest first.
 ///

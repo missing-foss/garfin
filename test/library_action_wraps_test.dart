@@ -44,19 +44,10 @@ void main() {
   const leo = JellyfinUser(
     id: 'kid-leo',
     name: 'Leo',
-    policy: UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-leo'],
-      blockedTags: [],
-    ),
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-leo'], blockedTags: []),
   );
 
-  Future<AppLocalizations> pump(
-    WidgetTester tester, {
-    required Locale locale,
-    required double width,
-  }) async {
+  Future<AppLocalizations> pump(WidgetTester tester, {required Locale locale, required double width}) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 800);
     addTearDown(tester.view.reset);
@@ -64,40 +55,40 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     // One film Leo has, so the grid draws and the result line with it.
     final server = FakeJellyfinServer()
-      ..fallback(json: <String, dynamic>{
-        'Items': <Object>[
-          <String, dynamic>{
-            'Id': 'item-1',
-            'Name': 'Marble Run',
-            'Type': 'Movie',
-            'Tags': <String>['kids-leo'],
-          },
-        ],
-        'TotalRecordCount': 2,
-      });
-    final container = ProviderContainer(overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      deviceIdentityProvider.overrideWithValue(
-        const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-      ),
-      jellyfinApiFactoryProvider.overrideWithValue(
-        JellyfinApiFactory(
-          identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-          adapter: server,
+      ..fallback(
+        json: <String, dynamic>{
+          'Items': <Object>[
+            <String, dynamic>{
+              'Id': 'item-1',
+              'Name': 'Marble Run',
+              'Type': 'Movie',
+              'Tags': <String>['kids-leo'],
+            },
+          ],
+          'TotalRecordCount': 2,
+        },
+      );
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+        jellyfinApiFactoryProvider.overrideWithValue(
+          JellyfinApiFactory(
+            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+            adapter: server,
+          ),
         ),
-      ),
-      rosterFromOverview(session),
-      kidsOverviewProvider(session).overrideWith(
-        (ref) async => const KidsOverview(
-          shortlisted: [KidSummary(user: leo)],
-          withoutShortlist: [],
+        rosterFromOverview(session),
+        kidsOverviewProvider(session).overrideWith(
+          (ref) async => const KidsOverview(
+            shortlisted: [KidSummary(user: leo)],
+            withoutShortlist: [],
+          ),
         ),
-      ),
-      parentalRatingLadderProvider(session)
-          .overrideWith((ref) async => const ParentalRatingLadder.empty()),
-      collectionIndexProvider(session)
-          .overrideWith((ref) async => const CollectionIndex.empty()),
-    ]);
+        parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
+        collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
+      ],
+    );
     addTearDown(container.dispose);
     await container.read(kidsOverviewProvider(session).future);
     await container.read(kidsRosterProvider(session).future);
@@ -122,15 +113,13 @@ void main() {
 
   for (final locale in const [Locale('fr'), Locale('en')]) {
     for (final width in const <double>[360, 412]) {
-      testWidgets('the action is laid out whole: $locale at ${width.toInt()}dp',
-          (tester) async {
+      testWidgets('the action is laid out whole: $locale at ${width.toInt()}dp', (tester) async {
         final l10n = await pump(tester, locale: locale, width: width);
 
         final label = find.text(l10n.libraryShowToGive);
         expect(label, findsOneWidget);
         final paragraph = tester.renderObject<RenderParagraph>(label);
-        expect(paragraph.didExceedMaxLines, isFalse,
-            reason: '"${l10n.libraryShowToGive}" was cut short');
+        expect(paragraph.didExceedMaxLines, isFalse, reason: '"${l10n.libraryShowToGive}" was cut short');
         expect(tester.takeException(), isNull, reason: 'and the row fits');
       });
     }

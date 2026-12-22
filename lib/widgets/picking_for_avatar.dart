@@ -48,19 +48,14 @@ class PickingForAvatar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final kids = ref.watch(kidsOverviewProvider(session)).asData?.value
-            .shortlisted ??
-        const <KidSummary>[];
+    final kids = ref.watch(kidsOverviewProvider(session)).asData?.value.shortlisted ?? const <KidSummary>[];
     final selected = ref.watch(pickedChildProvider(session));
 
     final avatar = selected == null
         ? const _EveryoneMark()
         : UserAvatar(
             name: selected.name,
-            avatarUrl: kids
-                .where((k) => k.user.id == selected.id)
-                .map((k) => k.avatarUrl)
-                .firstOrNull,
+            avatarUrl: kids.where((k) => k.user.id == selected.id).map((k) => k.avatarUrl).firstOrNull,
             radius: 16,
           );
 
@@ -73,16 +68,12 @@ class PickingForAvatar extends ConsumerWidget {
 
     return Semantics(
       button: true,
-      label: selected == null
-          ? l10n.libraryEveryone
-          : l10n.libraryPickingForName(selected.name),
+      label: selected == null ? l10n.libraryEveryone : l10n.libraryPickingForName(selected.name),
       child: IconButton(
         // The whole 48dp target, with a 32dp face in it: the icon button's own
         // padding is what makes the tap area big enough to hit while walking.
         icon: avatar,
-        tooltip: selected == null
-            ? l10n.libraryEveryone
-            : l10n.libraryPickingForName(selected.name),
+        tooltip: selected == null ? l10n.libraryEveryone : l10n.libraryPickingForName(selected.name),
         onPressed: () {
           final next = nextAfter(selected?.id, kids);
           ref.read(pickingForProvider.notifier).select(next);
@@ -98,15 +89,15 @@ class _EveryoneMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 32,
-        height: 32,
-        child: Image.asset(
-          'assets/brand/garfin-mark.png',
-          // A proper noun and the one string in here, so it is neither
-          // translated nor treated as UI copy — the same reasoning the tank
-          // screen carries.
-          semanticLabel: null,
-          excludeFromSemantics: true,
-        ),
-      );
+    width: 32,
+    height: 32,
+    child: Image.asset(
+      'assets/brand/garfin-mark.png',
+      // A proper noun and the one string in here, so it is neither
+      // translated nor treated as UI copy — the same reasoning the tank
+      // screen carries.
+      semanticLabel: null,
+      excludeFromSemantics: true,
+    ),
+  );
 }

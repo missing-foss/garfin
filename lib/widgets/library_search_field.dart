@@ -89,20 +89,17 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
     SearchScope.studio => l10n.librarySearchHintStudio,
   };
 
-  String _scopeLabel(AppLocalizations l10n, SearchScope scope) =>
-      switch (scope) {
-        SearchScope.title => l10n.librarySearchScopeTitle,
-        SearchScope.castAndCrew => l10n.librarySearchScopeCastAndCrew,
-        SearchScope.studio => l10n.librarySearchScopeStudio,
-      };
+  String _scopeLabel(AppLocalizations l10n, SearchScope scope) => switch (scope) {
+    SearchScope.title => l10n.librarySearchScopeTitle,
+    SearchScope.castAndCrew => l10n.librarySearchScopeCastAndCrew,
+    SearchScope.studio => l10n.librarySearchScopeStudio,
+  };
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final hasText = _controller.text.trim().isNotEmpty;
-    final scope = ref.watch(
-      libraryFiltersProvider.select((filters) => filters.searchScope),
-    );
+    final scope = ref.watch(libraryFiltersProvider.select((filters) => filters.searchScope));
 
     // No width of its own: the filter bar gives it everything the tune button
     // does not take. It was a fixed 300dp when a scrolling row of filter chips
@@ -123,10 +120,7 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
           onSelected: ref.read(libraryFiltersProvider.notifier).setScope,
           itemBuilder: (context) => [
             for (final option in SearchScope.values)
-              PopupMenuItem<SearchScope>(
-                value: option,
-                child: Text(_scopeLabel(l10n, option)),
-              ),
+              PopupMenuItem<SearchScope>(value: option, child: Text(_scopeLabel(l10n, option))),
           ],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -147,11 +141,7 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
         ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, maxWidth: 132),
         suffixIcon: hasText
-            ? IconButton(
-                icon: const Icon(Icons.clear, size: 18),
-                tooltip: l10n.librarySearchClear,
-                onPressed: _clear,
-              )
+            ? IconButton(icon: const Icon(Icons.clear, size: 18), tooltip: l10n.librarySearchClear, onPressed: _clear)
             : null,
         border: const OutlineInputBorder(),
         contentPadding: const EdgeInsets.symmetric(horizontal: 8),

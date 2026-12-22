@@ -22,85 +22,55 @@ void main() {
   final emma = JellyfinUser(
     id: 'kid-1',
     name: 'Emma',
-    policy: const UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-emma'],
-    ),
+    policy: const UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma']),
   );
   final sam = JellyfinUser(
     id: 'kid-2',
     name: 'Sam',
-    policy: const UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-sam'],
-    ),
+    policy: const UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-sam']),
   );
 
-  final added = TagDiff([
-    TagChange(child: emma, label: 'kids-emma', adding: true),
-  ]);
-  final removed = TagDiff([
-    TagChange(child: emma, label: 'kids-emma', adding: false),
-  ]);
+  final added = TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]);
+  final removed = TagDiff([TagChange(child: emma, label: 'kids-emma', adding: false)]);
   final mixed = TagDiff([
     TagChange(child: emma, label: 'kids-emma', adding: true),
     TagChange(child: sam, label: 'kids-sam', adding: false),
   ]);
 
-  BatchOutcome outcome({
-    int written = 12,
-    List<String> failed = const [],
-    bool setMarked = false,
-  }) =>
-      BatchOutcome(
-        written: List.generate(written, (i) => 'film-$i'),
-        failed: failed,
-        setMarked: setMarked,
-        counts: const {},
-        applied: const TagDiff.empty(),
-      );
+  BatchOutcome outcome({int written = 12, List<String> failed = const [], bool setMarked = false}) => BatchOutcome(
+    written: List.generate(written, (i) => 'film-$i'),
+    failed: failed,
+    setMarked: setMarked,
+    counts: const {},
+    applied: const TagDiff.empty(),
+  );
 
-  Future<void> pump(
-    WidgetTester tester, {
-    required BatchOutcome result,
-    required TagDiff diff,
-  }) =>
-      tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: BatchResultNotice(
-              outcome: result,
-              diff: diff,
-              onFinish: () {},
-              onReverse: () {},
-            ),
-          ),
-        ),
-      );
+  Future<void> pump(WidgetTester tester, {required BatchOutcome result, required TagDiff diff}) => tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: BatchResultNotice(outcome: result, diff: diff, onFinish: () {}, onReverse: () {}),
+      ),
+    ),
+  );
 
   group('the container was left unmarked, and which way the change went', () {
-    testWidgets('labels went on: the films are there and the set is not',
-        (tester) async {
+    testWidgets('labels went on: the films are there and the set is not', (tester) async {
       await pump(tester, result: outcome(written: 12), diff: added);
 
       expect(find.textContaining('All 12 titles are labelled'), findsOneWidget);
       expect(find.textContaining('The films are there'), findsOneWidget);
     });
 
-    testWidgets('labels came off: the set is there and it will look empty',
-        (tester) async {
+    testWidgets('labels came off: the set is there and it will look empty', (tester) async {
       // The state is reachable — `applyToCollection` writes the container's
       // removals first, so a failure there with every member succeeding lands
       // exactly here. Told in the addition's words it would send a parent
       // looking for a missing collection that is in fact still on screen.
       await pump(tester, result: outcome(written: 12), diff: removed);
 
-      expect(
-          find.textContaining('All 12 titles are unlabelled'), findsOneWidget);
+      expect(find.textContaining('All 12 titles are unlabelled'), findsOneWidget);
       expect(find.textContaining('will look empty'), findsOneWidget);
       expect(find.textContaining('The films are there'), findsNothing);
     });
@@ -108,10 +78,7 @@ void main() {
     testWidgets('both at once: nothing directional is claimed', (tester) async {
       await pump(tester, result: outcome(written: 12), diff: mixed);
 
-      expect(
-        find.text("All 12 titles changed, but the collection itself didn't."),
-        findsOneWidget,
-      );
+      expect(find.text("All 12 titles changed, but the collection itself didn't."), findsOneWidget);
     });
   });
 
@@ -134,8 +101,7 @@ void main() {
       expect(find.text('Put it all back'), findsOneWidget);
     });
 
-    testWidgets('finishing the rest is offered whichever way it went',
-        (tester) async {
+    testWidgets('finishing the rest is offered whichever way it went', (tester) async {
       for (final diff in [added, removed, mixed]) {
         await pump(tester, result: outcome(), diff: diff);
         expect(find.text('Finish the rest'), findsOneWidget);
@@ -144,8 +110,7 @@ void main() {
   });
 
   group('some titles failed', () {
-    testWidgets('the count is reported, in words that fit either direction',
-        (tester) async {
+    testWidgets('the count is reported, in words that fit either direction', (tester) async {
       for (final diff in [added, removed, mixed]) {
         await pump(
           tester,
@@ -179,15 +144,9 @@ void main() {
       final blocked = JellyfinUser(
         id: 'kid-3',
         name: 'Ada',
-        policy: const UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          blockedTags: ['block-ada'],
-        ),
+        policy: const UserPolicy(isAdministrator: false, isDisabled: false, blockedTags: ['block-ada']),
       );
-      final diff = TagDiff([
-        TagChange(child: blocked, label: 'block-ada', adding: true),
-      ]);
+      final diff = TagDiff([TagChange(child: blocked, label: 'block-ada', adding: true)]);
 
       expect(diff.direction, DiffDirection.added);
       expect(diff.changes.single.givesAccess, isFalse);

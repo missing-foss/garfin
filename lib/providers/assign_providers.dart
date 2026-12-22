@@ -30,17 +30,13 @@ class AssignRequest {
   String get itemId => item.id;
 
   @override
-  bool operator ==(Object other) =>
-      other is AssignRequest &&
-      other.session == session &&
-      other.item.id == item.id;
+  bool operator ==(Object other) => other is AssignRequest && other.session == session && other.item.id == item.id;
 
   @override
   int get hashCode => Object.hash(session, item.id);
 }
 
-final assignRepositoryProvider =
-    Provider.autoDispose.family<AssignRepository, AuthSession>((ref, session) {
+final assignRepositoryProvider = Provider.autoDispose.family<AssignRepository, AuthSession>((ref, session) {
   ref.keepAlive(); // released when the session ends
   final api = ref.watch(libraryApiProvider(session));
   return AssignRepository(
@@ -57,8 +53,7 @@ final assignRepositoryProvider =
 /// first label (ground rule 8), and a child with **both** lists set is absent
 /// because ground rule 3 refuses to pick a verb for them — a row offering a
 /// toggle would have to guess which direction it meant.
-final assignRowsProvider =
-    FutureProvider.autoDispose.family<List<AssignRow>, AssignRequest>((ref, request) async {
+final assignRowsProvider = FutureProvider.autoDispose.family<List<AssignRow>, AssignRequest>((ref, request) async {
   ref.keepAlive(); // released when the session ends
   final overview = await ref.watch(kidsOverviewProvider(request.session).future);
   final children = overview.shortlisted
@@ -69,17 +64,12 @@ final assignRowsProvider =
   // For a collection, "does the child have this" is a question about the films
   // inside it as well as the box — see `AssignRepository.rowsFor`.
   final set = request.item.isCollection
-      ? await ref.watch(collectionSetProvider(
-          CollectionRequest(
-            session: request.session,
-            collection: request.item,
-          ),
-        ).future)
+      ? await ref.watch(
+          collectionSetProvider(CollectionRequest(session: request.session, collection: request.item)).future,
+        )
       : null;
 
-  return ref.watch(assignRepositoryProvider(request.session)).rowsFor(
-        itemId: request.itemId,
-        children: children,
-        members: set?.members,
-      );
+  return ref
+      .watch(assignRepositoryProvider(request.session))
+      .rowsFor(itemId: request.itemId, children: children, members: set?.members);
 });

@@ -39,11 +39,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
         jellyfinApiFactoryProvider.overrideWith(
-          (ref) => JellyfinApiFactory(
-            identity: identity,
-            adapter: server,
-            signals: ref.watch(sessionSignalsProvider),
-          ),
+          (ref) => JellyfinApiFactory(identity: identity, adapter: server, signals: ref.watch(sessionSignalsProvider)),
         ),
       ],
     );
@@ -143,13 +139,13 @@ void main() {
 
   group('the password fallback', () {
     Map<String, dynamic> authenticated({required bool admin}) => <String, dynamic>{
-          'AccessToken': 'token-new',
-          'User': <String, dynamic>{
-            'Id': 'admin-1',
-            'Name': 'Alex',
-            'Policy': <String, dynamic>{'IsAdministrator': admin, 'IsDisabled': false},
-          },
-        };
+      'AccessToken': 'token-new',
+      'User': <String, dynamic>{
+        'Id': 'admin-1',
+        'Name': 'Alex',
+        'Policy': <String, dynamic>{'IsAdministrator': admin, 'IsDisabled': false},
+      },
+    };
 
     Future<ProviderContainer> onPasswordStep() async {
       final c = await signedOut();

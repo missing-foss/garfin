@@ -13,9 +13,17 @@
 # packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
+# One width for every file, read by `dart format` and checked by
+# dev/verify.sh: the code was written to about 120 columns.
+formatter:
+  page_width: 120
+
 # No implicit downcast out of `dynamic`, and no raw generic type: a JSON value
 # that is not what the code assumed fails where it is read, not three calls on.
 analyzer:
+  exclude:
+    - build/**
+    - android/**
   language:
     strict-casts: true
     strict-raw-types: true

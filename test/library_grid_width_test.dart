@@ -51,11 +51,7 @@ void main() {
   ];
 
   /// The rendered width of one poster tile, and how many share the top row.
-  Future<(double, int)> render(
-    WidgetTester tester, {
-    required double width,
-    required PosterSize size,
-  }) async {
+  Future<(double, int)> render(WidgetTester tester, {required double width, required PosterSize size}) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
     // Written through the store rather than by guessing its key: the plugin
@@ -72,25 +68,16 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          kidsOverviewProvider(session).overrideWith(
-            (ref) async => const KidsOverview(
-              shortlisted: [],
-              withoutShortlist: <UnshortlistedUser>[],
-            ),
-          ),
-          parentalRatingLadderProvider(session)
-              .overrideWith((ref) async => const ParentalRatingLadder.empty()),
+          kidsOverviewProvider(
+            session,
+          ).overrideWith((ref) async => const KidsOverview(shortlisted: [], withoutShortlist: <UnshortlistedUser>[])),
+          parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: LibraryGrid(
-              session: session,
-              entries: entries,
-              child: null,
-              onTap: (_) {},
-            ),
+            body: LibraryGrid(session: session, entries: entries, child: null, onTap: (_) {}),
           ),
         ),
       ),
@@ -109,23 +96,19 @@ void main() {
   }
 
   group('the phone is unchanged', () {
-    testWidgets('412dp keeps 2/3/4 columns and the same tile width',
-        (tester) async {
+    testWidgets('412dp keeps 2/3/4 columns and the same tile width', (tester) async {
       // Destructured, not compared as a record: a matcher inside a record
       // literal is compared as an object, so `(closeTo(184), 2)` passes only if
       // the value literally *is* that matcher — it never asserts the width.
-      final (largeW, largeC) =
-          await render(tester, width: 412, size: PosterSize.large);
+      final (largeW, largeC) = await render(tester, width: 412, size: PosterSize.large);
       expect(largeW, closeTo(184, 0.5));
       expect(largeC, 2);
 
-      final (regularW, regularC) =
-          await render(tester, width: 412, size: PosterSize.regular);
+      final (regularW, regularC) = await render(tester, width: 412, size: PosterSize.regular);
       expect(regularW, closeTo(118.7, 0.5));
       expect(regularC, 3);
 
-      final (smallW, smallC) =
-          await render(tester, width: 412, size: PosterSize.small);
+      final (smallW, smallC) = await render(tester, width: 412, size: PosterSize.small);
       expect(smallW, closeTo(86, 0.5));
       expect(smallC, 4);
     });
@@ -137,20 +120,16 @@ void main() {
     /// here instead of two of 174.5 — 36% smaller posters, on hardware people
     /// hold, which is the exact thing the deleted below-400dp rule existed to
     /// prevent. Caught in review; this is what keeps it caught.
-    testWidgets('393dp — a real phone inside the old rule\'s band',
-        (tester) async {
-      final (smallW, smallC) =
-          await render(tester, width: 393, size: PosterSize.small);
+    testWidgets('393dp — a real phone inside the old rule\'s band', (tester) async {
+      final (smallW, smallC) = await render(tester, width: 393, size: PosterSize.small);
       expect(smallC, 3);
       expect(smallW, closeTo(112.3, 0.5));
 
-      final (regularW, regularC) =
-          await render(tester, width: 393, size: PosterSize.regular);
+      final (regularW, regularC) = await render(tester, width: 393, size: PosterSize.regular);
       expect(regularC, 2);
       expect(regularW, closeTo(174.5, 0.5));
 
-      final (largeW, largeC) =
-          await render(tester, width: 393, size: PosterSize.large);
+      final (largeW, largeC) = await render(tester, width: 393, size: PosterSize.large);
       expect(largeC, 1);
       expect(largeW, closeTo(361, 0.5));
     });
@@ -160,8 +139,7 @@ void main() {
     /// crosses over at ~406, so 400–406 now gets one column fewer than the old
     /// mapping gave it. Posters get bigger, which is the safe direction — but
     /// it is a change, and `docs/UI-SPEC.md` says so.
-    testWidgets('400dp now behaves as narrow, where it used to not',
-        (tester) async {
+    testWidgets('400dp now behaves as narrow, where it used to not', (tester) async {
       expect((await render(tester, width: 400, size: PosterSize.regular)).$2, 2);
       expect((await render(tester, width: 406, size: PosterSize.regular)).$2, 2);
       // ...and the crossover has happened by the phone the app was designed on.
@@ -181,11 +159,9 @@ void main() {
   group('the tablet stops inflating', () {
     /// The regression this issue is about. Before #95 this tile was **408dp**
     /// wide — 3.4x the phone it was designed for.
-    testWidgets('1280dp never draws a poster wider than its target',
-        (tester) async {
+    testWidgets('1280dp never draws a poster wider than its target', (tester) async {
       for (final size in PosterSize.values) {
-        final (tileWidth, columns) =
-            await render(tester, width: 1280, size: size);
+        final (tileWidth, columns) = await render(tester, width: 1280, size: size);
         expect(
           tileWidth,
           lessThanOrEqualTo(posterTargetWidth(size)),
@@ -200,8 +176,7 @@ void main() {
     /// them. Pinned as a ratio so it survives the numbers being retuned.
     testWidgets('a poster is close to phone-sized at 1280dp', (tester) async {
       final (phone, _) = await render(tester, width: 412, size: PosterSize.regular);
-      final (tablet, columns) =
-          await render(tester, width: 1280, size: PosterSize.regular);
+      final (tablet, columns) = await render(tester, width: 1280, size: PosterSize.regular);
 
       expect(tablet / phone, lessThan(1.5));
       // At least double the phone's three, rather than a fitted count: the
@@ -214,8 +189,7 @@ void main() {
     /// Split-screen and folded foldables arrive as a narrow *window*, and the
     /// grid reads the space it is given rather than the display — so a wide
     /// window handed a narrow parent must still be right.
-    testWidgets('a narrow parent inside a wide window is respected',
-        (tester) async {
+    testWidgets('a narrow parent inside a wide window is respected', (tester) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -227,14 +201,10 @@ void main() {
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
-            kidsOverviewProvider(session).overrideWith(
-              (ref) async => const KidsOverview(
-                shortlisted: [],
-                withoutShortlist: <UnshortlistedUser>[],
-              ),
-            ),
-            parentalRatingLadderProvider(session)
-                .overrideWith((ref) async => const ParentalRatingLadder.empty()),
+            kidsOverviewProvider(
+              session,
+            ).overrideWith((ref) async => const KidsOverview(shortlisted: [], withoutShortlist: <UnshortlistedUser>[])),
+            parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
           ],
           child: MaterialApp(
             localizationsDelegates: appLocalizationsDelegates,
@@ -243,12 +213,7 @@ void main() {
               body: Center(
                 child: SizedBox(
                   width: 412,
-                  child: LibraryGrid(
-                    session: session,
-                    entries: entries,
-                    child: null,
-                    onTap: (_) {},
-                  ),
+                  child: LibraryGrid(session: session, entries: entries, child: null, onTap: (_) {}),
                 ),
               ),
             ),
@@ -259,10 +224,7 @@ void main() {
 
       // The phone answer, from a 1280dp window — which the old code could not
       // give, because it read `MediaQuery` rather than its own constraints.
-      expect(
-        tester.getRect(find.byType(LibraryTile).first).width,
-        closeTo(118.7, 0.5),
-      );
+      expect(tester.getRect(find.byType(LibraryTile).first).width, closeTo(118.7, 0.5));
     });
   });
 }

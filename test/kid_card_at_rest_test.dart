@@ -57,13 +57,9 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: [emma],
-              withoutShortlist: const <UnshortlistedUser>[],
-            ),
+            (ref) async => KidsOverview(shortlisted: [emma], withoutShortlist: const <UnshortlistedUser>[]),
           ),
-          childSessionsProvider(session)
-              .overrideWith((ref) async => <ActiveSession>[]),
+          childSessionsProvider(session).overrideWith((ref) async => <ActiveSession>[]),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -86,8 +82,7 @@ void main() {
   String ageOf(int birthYear) => '${DateTime.now().year - birthYear} years old';
 
   group('at rest', () {
-    testWidgets('the card is a face, a name, an age and a way in',
-        (tester) async {
+    testWidgets('the card is a face, a name, an age and a way in', (tester) async {
       await pump(tester);
 
       expect(find.text('Emma'), findsOneWidget);
@@ -100,20 +95,25 @@ void main() {
 
       // The bar the parent asked to lose. Its own type, so this cannot pass by
       // the text merely being absent.
-      expect(find.byType(LinearProgressIndicator), findsNothing,
-          reason: 'the progress bar is the thing that was asked to go');
+      expect(
+        find.byType(LinearProgressIndicator),
+        findsNothing,
+        reason: 'the progress bar is the thing that was asked to go',
+      );
       expect(find.textContaining('things visible'), findsNothing);
       expect(find.text('Parental controls for Emma'), findsNothing);
       expect(find.byIcon(Icons.help_outline), findsNothing);
-      expect(find.text('kids-emma'), findsNothing,
-          reason: 'the tags are reference, not identity');
+      expect(find.text('kids-emma'), findsNothing, reason: 'the tags are reference, not identity');
     });
 
     testWidgets('but shows that there is more', (tester) async {
       await pump(tester);
 
-      expect(find.byIcon(Icons.expand_more), findsOneWidget,
-          reason: 'hidden detail behind an unmarked tap is hidden twice');
+      expect(
+        find.byIcon(Icons.expand_more),
+        findsOneWidget,
+        reason: 'hidden detail behind an unmarked tap is hidden twice',
+      );
       expect(find.byIcon(Icons.expand_less), findsNothing);
     });
   });
@@ -131,18 +131,23 @@ void main() {
       expect(find.textContaining('things visible'), findsNothing);
       // The bar stays gone too — it was the rendering, not the fact.
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      expect(find.byIcon(Icons.expand_less), findsOneWidget,
-          reason: 'the affordance reports the state it put the card in');
+      expect(
+        find.byIcon(Icons.expand_less),
+        findsOneWidget,
+        reason: 'the affordance reports the state it put the card in',
+      );
     });
 
-    testWidgets('the face is still its own target, not the expander',
-        (tester) async {
+    testWidgets('the face is still its own target, not the expander', (tester) async {
       await pump(tester);
       await tester.tap(find.byType(CircleAvatar).first);
       await tester.pumpAndSettle();
 
-      expect(find.text('Parental controls for Emma'), findsNothing,
-          reason: 'tapping the picture picks the child; it does not reveal');
+      expect(
+        find.text('Parental controls for Emma'),
+        findsNothing,
+        reason: 'tapping the picture picks the child; it does not reveal',
+      );
     });
   });
 }

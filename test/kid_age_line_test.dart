@@ -59,13 +59,9 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: [emma],
-              withoutShortlist: const <UnshortlistedUser>[],
-            ),
+            (ref) async => KidsOverview(shortlisted: [emma], withoutShortlist: const <UnshortlistedUser>[]),
           ),
-          childSessionsProvider(session)
-              .overrideWith((ref) async => <ActiveSession>[]),
+          childSessionsProvider(session).overrideWith((ref) async => <ActiveSession>[]),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,

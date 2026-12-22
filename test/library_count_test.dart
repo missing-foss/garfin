@@ -49,30 +49,27 @@ void main() {
     List<String> allowed = const ['kids-emma'],
     List<String> blocked = const [],
     int? cap,
-  }) =>
-      JellyfinUser(
-        id: 'id-$name',
-        name: name,
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: allowed,
-          blockedTags: blocked,
-          maxParentalRating: cap,
-        ),
-      );
+  }) => JellyfinUser(
+    id: 'id-$name',
+    name: name,
+    policy: UserPolicy(
+      isAdministrator: false,
+      isDisabled: false,
+      allowedTags: allowed,
+      blockedTags: blocked,
+      maxParentalRating: cap,
+    ),
+  );
 
   group('the arithmetic, and the verb it belongs to', () {
     test('an allow-list child: what has not been handed over', () {
-      final count =
-          libraryCountFor(total: 400, tagged: 24, child: user());
+      final count = libraryCountFor(total: 400, tagged: 24, child: user());
 
       expect(count.kind, LibraryCountKind.notYetGiven);
       expect(count.count, 376);
     });
 
-    test('a block-list child inverts it: the tagged ones are the withheld ones',
-        () {
+    test('a block-list child inverts it: the tagged ones are the withheld ones', () {
       // Ground rule 3. The same query, the opposite verb — and `400 - 24`
       // would be the number of titles they *can* reach, which is not what the
       // line is for and is a visibility claim besides.
@@ -127,27 +124,25 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       server.fallback(json: {'Items': <Object>[], 'TotalRecordCount': 0});
 
-      final container = ProviderContainer(overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        deviceIdentityProvider.overrideWithValue(
-          const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-        ),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(
-            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-            adapter: server,
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+          jellyfinApiFactoryProvider.overrideWithValue(
+            JellyfinApiFactory(
+              identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+              adapter: server,
+            ),
           ),
-        ),
-        rosterFromOverview(session),
-        kidsOverviewProvider(session).overrideWith(
-          (ref) async => KidsOverview(
-            shortlisted: [
-              KidSummary(user: child),
-            ],
-            withoutShortlist: const [],
+          rosterFromOverview(session),
+          kidsOverviewProvider(session).overrideWith(
+            (ref) async => KidsOverview(
+              shortlisted: [KidSummary(user: child)],
+              withoutShortlist: const [],
+            ),
           ),
-        ),
-      ]);
+        ],
+      );
       await container.read(kidsOverviewProvider(session).future);
       // The picked child comes from the roster.
       await container.read(kidsRosterProvider(session).future);
@@ -157,26 +152,20 @@ void main() {
     }
 
     /// The `Limit=0` count query, which is the only one carrying `tags`.
-    Map<String, dynamic> countQuery() => server.requests
-        .lastWhere((r) => r.queryParameters.containsKey('tags'))
-        .queryParameters;
+    Map<String, dynamic> countQuery() =>
+        server.requests.lastWhere((r) => r.queryParameters.containsKey('tags')).queryParameters;
 
     test('several labels go out as one OR, not one request each', () async {
       // Measured (`JELLYFIN-API.md` § `tags=` takes `|`): `tags=a|b` is an OR
       // and a comma makes the whole string one tag name, answering 0. Two
       // requests summed would also double-count an item carrying both.
-      final container = await build(
-        child: user(allowed: const ['kids-emma', 'family-films']),
-      );
+      final container = await build(child: user(allowed: const ['kids-emma', 'family-films']));
       addTearDown(container.dispose);
 
       await container.read(taggedItemCountProvider(session).future);
 
       expect(countQuery()['tags'], 'kids-emma|family-films');
-      expect(
-        server.requests.where((r) => r.queryParameters.containsKey('tags')),
-        hasLength(1),
-      );
+      expect(server.requests.where((r) => r.queryParameters.containsKey('tags')), hasLength(1));
     });
 
     test('every filter the grid carries, the count carries too', () async {
@@ -192,8 +181,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final sub =
-          container.listen(libraryControllerProvider(session), (_, _) {});
+      final sub = container.listen(libraryControllerProvider(session), (_, _) {});
       addTearDown(sub.close);
       await container.read(libraryControllerProvider(session).future);
       await container.read(taggedItemCountProvider(session).future);
@@ -207,9 +195,7 @@ void main() {
       // The denominator side of the same subtraction, so the populations
       // match. Anything present on one and absent on the other subtracts one
       // set from a different one and answers with a plausible wrong number.
-      final page = server.requests
-          .firstWhere((r) => r.queryParameters.containsKey('StartIndex'))
-          .queryParameters;
+      final page = server.requests.firstWhere((r) => r.queryParameters.containsKey('StartIndex')).queryParameters;
       expect(page['IncludeItemTypes'], query['IncludeItemTypes']);
       expect(page['genres'], query['genres']);
       expect(page['years'], query['years']);
@@ -243,10 +229,7 @@ void main() {
       container.read(libraryFiltersProvider.notifier).setSearch('paddington');
       await container.read(taggedItemCountProvider(session).future);
 
-      final after = server.requests
-          .skip(before)
-          .where((r) => r.queryParameters.containsKey('tags'))
-          .toList();
+      final after = server.requests.skip(before).where((r) => r.queryParameters.containsKey('tags')).toList();
       expect(after, isNotEmpty, reason: 'the count ignored the new search');
       expect(after.last.queryParameters['searchTerm'], 'paddington');
     });
@@ -261,10 +244,7 @@ void main() {
       addTearDown(container.dispose);
 
       expect(await container.read(taggedItemCountProvider(session).future), 0);
-      expect(
-        server.requests.where((r) => r.queryParameters.containsKey('tags')),
-        isEmpty,
-      );
+      expect(server.requests.where((r) => r.queryParameters.containsKey('tags')), isEmpty);
     });
   });
 
@@ -273,13 +253,12 @@ void main() {
 
     setUp(() => server = FakeJellyfinServer());
 
-    Map<String, dynamic> item(int i, {List<String> tags = const []}) =>
-        <String, dynamic>{
-          'Id': 'item-$i',
-          'Name': 'Item $i',
-          'Type': 'Movie',
-          'Tags': tags,
-        };
+    Map<String, dynamic> item(int i, {List<String> tags = const []}) => <String, dynamic>{
+      'Id': 'item-$i',
+      'Name': 'Item $i',
+      'Type': 'Movie',
+      'Tags': tags,
+    };
 
     Future<void> pumpScreen(
       WidgetTester tester, {
@@ -305,63 +284,63 @@ void main() {
       // labelled items on it, the visibility lookup `_classify` makes; then
       // the count, which stays as the answer.
       final labelled = page
-          .where((i) => (i['Tags']! as List)
-              .any((t) => child.policy.shortlistTags.contains(t)))
+          .where((i) => (i['Tags']! as List).any((t) => child.policy.shortlistTags.contains(t)))
           .toList();
       server.on('/Items', json: {'Items': page, 'TotalRecordCount': total});
-      if (child.policy.shortlistMode == ShortlistMode.allow &&
-          labelled.isNotEmpty) {
-        server.on('/Items', json: {
-          'Items': [
-            for (final i in labelled) <String, dynamic>{'Id': i['Id']},
-          ],
-          'TotalRecordCount': labelled.length,
-        });
+      if (child.policy.shortlistMode == ShortlistMode.allow && labelled.isNotEmpty) {
+        server.on(
+          '/Items',
+          json: {
+            'Items': [
+              for (final i in labelled) <String, dynamic>{'Id': i['Id']},
+            ],
+            'TotalRecordCount': labelled.length,
+          },
+        );
       }
       server.on('/Items', json: {'Items': <Object>[], 'TotalRecordCount': tagged});
 
-      final container = ProviderContainer(overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        deviceIdentityProvider.overrideWithValue(
-          const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-        ),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(
-            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-            adapter: server,
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+          jellyfinApiFactoryProvider.overrideWithValue(
+            JellyfinApiFactory(
+              identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+              adapter: server,
+            ),
           ),
-        ),
-        rosterFromOverview(session),
-        kidsOverviewProvider(session).overrideWith(
-          (ref) async => KidsOverview(
-            shortlisted: [
-              KidSummary(user: child),
-            ],
-            withoutShortlist: const [],
+          rosterFromOverview(session),
+          kidsOverviewProvider(session).overrideWith(
+            (ref) async => KidsOverview(
+              shortlisted: [KidSummary(user: child)],
+              withoutShortlist: const [],
+            ),
           ),
-        ),
-        parentalRatingLadderProvider(session)
-            .overrideWith((ref) async => const ParentalRatingLadder.empty()),
-        // The collection index is stubbed empty so it takes none of the
-        // scripted `/Items` replies above, whose order is the whole point of
-        // this harness. A search reads it to add the sets its films are in,
-        // and the Library warms it regardless; read from these replies, its
-        // listing gets an empty page claiming a total, which it now refuses
-        // as a listing that stopped short.
-        collectionIndexProvider(session)
-            .overrideWith((ref) async => const CollectionIndex.empty()),
-      ]);
+          parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
+          // The collection index is stubbed empty so it takes none of the
+          // scripted `/Items` replies above, whose order is the whole point of
+          // this harness. A search reads it to add the sets its films are in,
+          // and the Library warms it regardless; read from these replies, its
+          // listing gets an empty page claiming a total, which it now refuses
+          // as a listing that stopped short.
+          collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
+        ],
+      );
       addTearDown(container.dispose);
       if (scope != SearchScope.title) {
         // Resolves, so the query carries `person=` and the grid is drawn.
         // A resolve that found nothing would empty the grid and take the
         // line with it, and a test asserting "no relevance" would then pass
         // on a screen with no line at all.
-        server.on('/Search/Hints', json: {
-          'SearchHints': [
-            {'Name': 'Audrey Tautou', 'Type': 'Person'},
-          ],
-        });
+        server.on(
+          '/Search/Hints',
+          json: {
+            'SearchHints': [
+              {'Name': 'Audrey Tautou', 'Type': 'Person'},
+            ],
+          },
+        );
         container.read(libraryFiltersProvider.notifier).setScope(scope);
       }
       if (search != null) {
@@ -389,8 +368,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the number is the library\'s, not the page buffer\'s',
-        (tester) async {
+    testWidgets('the number is the library\'s, not the page buffer\'s', (tester) async {
       // The original defect: a page of tiles loaded out of 400, and the line
       // said how many *tiles* — a number that grew as you scrolled.
       //
@@ -399,20 +377,13 @@ void main() {
       // and it consumes the next scripted reply — which is the count's, and
       // the harness then answers the grid with it.
       const buffer = LibraryRepository.pageSize;
-      await pumpScreen(
-        tester,
-        child: user(),
-        total: 400,
-        tagged: 24,
-        page: [for (var i = 0; i < buffer; i++) item(i)],
-      );
+      await pumpScreen(tester, child: user(), total: 400, tagged: 24, page: [for (var i = 0; i < buffer; i++) item(i)]);
 
-      expect(find.text("376 things Emma hasn't got yet"), findsOneWidget);
-      expect(find.text("\$buffer things Emma hasn't got yet"), findsNothing);
+      expect(find.text("376 titles Emma hasn't got yet"), findsOneWidget);
+      expect(find.text("\$buffer titles Emma hasn't got yet"), findsNothing);
     });
 
-    testWidgets('it counts what is outstanding, not what is on the grid',
-        (tester) async {
+    testWidgets('it counts what is outstanding, not what is on the grid', (tester) async {
       // The second defect, and the one that was wrong regardless of
       // scrolling: with Show shared on, the grid holds titles the child
       // already has, and the line still said "hasn't got yet".
@@ -427,35 +398,32 @@ void main() {
       );
 
       // Ten tiles on screen, every one of them already given.
-      expect(find.text("0 things Emma hasn't got yet"), findsOneWidget);
-      expect(find.text("10 things Emma hasn't got yet"), findsNothing);
+      expect(find.text("0 titles Emma hasn't got yet"), findsOneWidget);
+      expect(find.text("10 titles Emma hasn't got yet"), findsNothing);
     });
 
     testWidgets('a block-list child reads the other way round', (tester) async {
       await pumpScreen(
         tester,
-        child: user(
-            name: 'Sam', allowed: const [], blocked: const ['no-horror']),
+        child: user(name: 'Sam', allowed: const [], blocked: const ['no-horror']),
         total: 400,
         tagged: 7,
         page: [for (var i = 0; i < LibraryRepository.pageSize; i++) item(i)],
       );
 
-      expect(find.text('7 things kept from Sam'), findsOneWidget);
+      expect(find.text('7 titles kept from Sam'), findsOneWidget);
     });
 
-    testWidgets('a conflicting account gets the library\'s own count',
-        (tester) async {
+    testWidgets('a conflicting account gets the library\'s own count', (tester) async {
       await pumpScreen(
         tester,
-        child: user(
-            allowed: const ['kids-emma'], blocked: const ['no-horror']),
+        child: user(allowed: const ['kids-emma'], blocked: const ['no-horror']),
         total: 400,
         tagged: 0,
         page: [for (var i = 0; i < LibraryRepository.pageSize; i++) item(i)],
       );
 
-      expect(find.text('400 things'), findsOneWidget);
+      expect(find.text('400 titles'), findsOneWidget);
       expect(find.textContaining("hasn't got yet"), findsNothing);
     });
 
@@ -466,26 +434,21 @@ void main() {
         'relevance', (tester) async {
       await pumpScreen(
         tester,
-        child: user(
-            name: 'Sam', allowed: const [], blocked: const ['no-horror']),
+        child: user(name: 'Sam', allowed: const [], blocked: const ['no-horror']),
         total: 400,
         tagged: 7,
         page: [for (var i = 0; i < LibraryRepository.pageSize; i++) item(i)],
         search: 'paddington',
       );
 
-      expect(find.text('7 things kept from Sam · sorted by relevance'),
-          findsOneWidget);
+      expect(find.text('7 titles kept from Sam · sorted by relevance'), findsOneWidget);
     });
 
     testWidgets('a cast & crew search does not claim it: it sends person=, '
-        'not searchTerm, and the sort was never measured there', (
-      tester,
-    ) async {
+        'not searchTerm, and the sort was never measured there', (tester) async {
       await pumpScreen(
         tester,
-        child: user(
-            name: 'Sam', allowed: const [], blocked: const ['no-horror']),
+        child: user(name: 'Sam', allowed: const [], blocked: const ['no-horror']),
         total: 400,
         tagged: 7,
         page: [for (var i = 0; i < LibraryRepository.pageSize; i++) item(i)],
@@ -498,7 +461,7 @@ void main() {
         isTrue,
         reason: 'the control: the resolve happened and the filter went out',
       );
-      expect(find.text('7 things kept from Sam'), findsOneWidget);
+      expect(find.text('7 titles kept from Sam'), findsOneWidget);
       expect(find.textContaining('relevance'), findsNothing);
     });
 
@@ -507,14 +470,13 @@ void main() {
       // it, a suffix added unconditionally would pass the first test.
       await pumpScreen(
         tester,
-        child: user(
-            name: 'Sam', allowed: const [], blocked: const ['no-horror']),
+        child: user(name: 'Sam', allowed: const [], blocked: const ['no-horror']),
         total: 400,
         tagged: 7,
         page: [for (var i = 0; i < LibraryRepository.pageSize; i++) item(i)],
       );
 
-      expect(find.text('7 things kept from Sam'), findsOneWidget);
+      expect(find.text('7 titles kept from Sam'), findsOneWidget);
       expect(find.textContaining('relevance'), findsNothing);
     });
   });

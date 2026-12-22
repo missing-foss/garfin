@@ -45,39 +45,20 @@ void main() {
     userName: 'Parent',
   );
 
-  const film = LibraryItem(
-    id: 'item-1',
-    name: 'Paddington',
-    type: 'Movie',
-    tags: <String>[],
-  );
+  const film = LibraryItem(id: 'item-1', name: 'Paddington', type: 'Movie', tags: <String>[]);
 
   final emma = JellyfinUser(
     id: 'kid-1',
     name: 'Emma',
-    policy: const UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-emma'],
-      blockedTags: [],
-    ),
+    policy: const UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
   );
 
-  final row = AssignRow(
-    child: emma,
-    label: 'kids-emma',
-    hasLabel: false,
-    visibleCount: 3,
-    libraryTotal: 10,
-  );
+  final row = AssignRow(child: emma, label: 'kids-emma', hasLabel: false, visibleCount: 3, libraryTotal: 10);
 
   /// The sheet, with the collection index deliberately still in flight.
   ///
   /// Returns the completer so a test can decide whether the index ever lands.
-  Future<Completer<CollectionIndex>> pumpSheet(
-    WidgetTester tester, {
-    LibraryItem item = film,
-  }) async {
+  Future<Completer<CollectionIndex>> pumpSheet(WidgetTester tester, {LibraryItem item = film}) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
     final index = Completer<CollectionIndex>();
@@ -86,12 +67,8 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          deviceIdentityProvider.overrideWithValue(
-            const DeviceIdentity(deviceId: 'device-1', deviceName: 'Test'),
-          ),
-          assignRowsProvider(
-            AssignRequest(session: session, item: item),
-          ).overrideWith((ref) async => [row]),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'device-1', deviceName: 'Test')),
+          assignRowsProvider(AssignRequest(session: session, item: item)).overrideWith((ref) async => [row]),
           // Still loading, which is the state the report was made in: the sheet
           // starts this on open and the parent taps Apply before it lands.
           collectionIndexProvider(session).overrideWith((ref) => index.future),
@@ -100,11 +77,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: AssignView(
-              session: session,
-              item: item,
-              onClose: () {},
-            ),
+            body: AssignView(session: session, item: item, onClose: () {}),
           ),
         ),
       ),
@@ -115,26 +88,30 @@ void main() {
 
   Finder applyButton() => find.byType(FilledButton);
 
-  testWidgets('Apply shows it is working while it waits on the index',
-      (tester) async {
+  testWidgets('Apply shows it is working while it waits on the index', (tester) async {
     final index = await pumpSheet(tester);
 
     // Give the child the film, so there is something to apply.
     await tester.tap(find.byType(SwitchListTile).first);
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircularProgressIndicator), findsNothing,
-        reason: 'nothing has been asked for yet');
+    expect(find.byType(CircularProgressIndicator), findsNothing, reason: 'nothing has been asked for yet');
 
     await tester.tap(applyButton());
     await tester.pump();
 
     // The index has not landed, so Apply is still in its first, slow half.
     expect(index.isCompleted, isFalse);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget,
-        reason: 'the wait on the collection index must be visible');
-    expect(tester.widget<FilledButton>(applyButton()).onPressed, isNull,
-        reason: 'and a second tap must not start a second write');
+    expect(
+      find.byType(CircularProgressIndicator),
+      findsOneWidget,
+      reason: 'the wait on the collection index must be visible',
+    );
+    expect(
+      tester.widget<FilledButton>(applyButton()).onPressed,
+      isNull,
+      reason: 'and a second tap must not start a second write',
+    );
   });
 
   group('which items the sheet draws the detail head for (#160)', () {
@@ -142,21 +119,13 @@ void main() {
     // line of `assign_sheet.dart`, and pumping the head directly passes whether
     // or not that line ever draws it. Review measured both mutants of that
     // line -- series dropped, a BoxSet added -- surviving the whole suite.
-    LibraryItem ofType(String type) =>
-        LibraryItem(id: 'item-1', name: 'Paddington', type: type, tags: const []);
+    LibraryItem ofType(String type) => LibraryItem(id: 'item-1', name: 'Paddington', type: type, tags: const []);
 
-    for (final (type, drawn) in [
-      ('Movie', true),
-      ('Series', true),
-      ('BoxSet', false),
-    ]) {
+    for (final (type, drawn) in [('Movie', true), ('Series', true), ('BoxSet', false)]) {
       testWidgets('$type: ${drawn ? 'drawn' : 'not drawn'}', (tester) async {
         await pumpSheet(tester, item: ofType(type));
 
-        expect(
-          find.byType(ItemDetailHead),
-          drawn ? findsOneWidget : findsNothing,
-        );
+        expect(find.byType(ItemDetailHead), drawn ? findsOneWidget : findsNothing);
       });
     }
   });

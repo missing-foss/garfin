@@ -40,8 +40,7 @@ class UpdateRepository {
   ///
   /// `per_page=1` because the list comes back newest-first and one is all this
   /// asks for.
-  static const releasesUrl =
-      'https://api.github.com/repos/missing-foss/garfin/releases?per_page=1';
+  static const releasesUrl = 'https://api.github.com/repos/missing-foss/garfin/releases?per_page=1';
 
   /// One call. Returns what to say, never throws.
   ///
@@ -128,11 +127,7 @@ class UpdateRepository {
   static List<int>? parseVersion(String tag) {
     final match = RegExp(r'(\d+)\.(\d+)\.(\d+)').firstMatch(tag);
     if (match == null) return null;
-    return <int>[
-      int.parse(match.group(1)!),
-      int.parse(match.group(2)!),
-      int.parse(match.group(3)!),
-    ];
+    return <int>[int.parse(match.group(1)!), int.parse(match.group(2)!), int.parse(match.group(3)!)];
   }
 
   /// Strictly greater, component by component.

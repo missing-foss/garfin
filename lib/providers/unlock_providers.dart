@@ -15,8 +15,7 @@ typedef Clock = DateTime Function();
 
 final clockProvider = Provider<Clock>((ref) => DateTime.now);
 
-final deviceUnlockProvider =
-    Provider<DeviceUnlock>((ref) => LocalDeviceUnlock());
+final deviceUnlockProvider = Provider<DeviceUnlock>((ref) => LocalDeviceUnlock());
 
 final unlockSettingsStoreProvider = Provider<UnlockSettingsStore>(
   (ref) => UnlockSettingsStore(ref.watch(sharedPreferencesProvider)),
@@ -55,8 +54,7 @@ class UnlockState {
   bool get isOpen => phase == LockPhase.unlocked;
 }
 
-final lockControllerProvider =
-    NotifierProvider<LockController, UnlockState>(LockController.new);
+final lockControllerProvider = NotifierProvider<LockController, UnlockState>(LockController.new);
 
 /// Ground rule 9: Garfin holds an admin token on a phone that gets handed to
 /// children, which is the one case device lock does not cover.
@@ -86,9 +84,8 @@ class LockController extends Notifier<UnlockState> {
   DateTime get _now => ref.read(clockProvider)();
 
   @override
-  UnlockState build() => _settings.required
-      ? const UnlockState(phase: LockPhase.locked)
-      : const UnlockState(phase: LockPhase.unlocked);
+  UnlockState build() =>
+      _settings.required ? const UnlockState(phase: LockPhase.locked) : const UnlockState(phase: LockPhase.unlocked);
 
   /// Asks the device who this is.
   ///
@@ -110,11 +107,7 @@ class LockController extends Notifier<UnlockState> {
         if (!ref.mounted) return;
         // A lock Garfin cannot enforce must not become a lock-out.
         log.info('device has no credential set; the gate cannot be enforced');
-        state = UnlockState(
-          phase: _cannotEnforceAcknowledged
-              ? LockPhase.unlocked
-              : LockPhase.cannotEnforce,
-        );
+        state = UnlockState(phase: _cannotEnforceAcknowledged ? LockPhase.unlocked : LockPhase.cannotEnforce);
         return;
       }
       outcome = await _unlock.authenticate(reason: reason);
@@ -135,10 +128,7 @@ class LockController extends Notifier<UnlockState> {
       // a transient channel error must never be mistaken for it.
       if (!ref.mounted) return;
       log.warning('unlock attempt failed: ${error.runtimeType}', error, stack);
-      state = const UnlockState(
-        phase: LockPhase.locked,
-        lastFailure: UnlockOutcome.error,
-      );
+      state = const UnlockState(phase: LockPhase.locked, lastFailure: UnlockOutcome.error);
       return;
     }
 
@@ -148,11 +138,7 @@ class LockController extends Notifier<UnlockState> {
       case UnlockOutcome.unlocked:
         state = const UnlockState(phase: LockPhase.unlocked);
       case UnlockOutcome.cannotEnforce:
-        state = UnlockState(
-          phase: _cannotEnforceAcknowledged
-              ? LockPhase.unlocked
-              : LockPhase.cannotEnforce,
-        );
+        state = UnlockState(phase: _cannotEnforceAcknowledged ? LockPhase.unlocked : LockPhase.cannotEnforce);
       case UnlockOutcome.failed:
       case UnlockOutcome.cancelled:
       case UnlockOutcome.temporarilyLockedOut:
@@ -223,9 +209,7 @@ class LockController extends Notifier<UnlockState> {
   /// case that needs telling is opening the gate, and `unlock_start_test.dart`
   /// pins the controller alive to test exactly that.
   void applyUnlockChoice(bool required) {
-    state = UnlockState(
-      phase: required ? LockPhase.locked : LockPhase.unlocked,
-    );
+    state = UnlockState(phase: required ? LockPhase.locked : LockPhase.unlocked);
   }
 
   Future<void> setIdleTimeout(Duration value) => _settings.setIdleTimeout(value);
@@ -250,14 +234,11 @@ class UnlockChoice extends Notifier<bool> {
 
   /// Writes the answer down, then tells the gate where to stand.
   Future<void> record({required bool required}) async {
-    await ref
-        .read(unlockSettingsStoreProvider)
-        .recordChoice(required: required);
+    await ref.read(unlockSettingsStoreProvider).recordChoice(required: required);
     if (!ref.mounted) return;
     ref.read(lockControllerProvider.notifier).applyUnlockChoice(required);
     state = true;
   }
 }
 
-final unlockChoiceProvider =
-    NotifierProvider<UnlockChoice, bool>(UnlockChoice.new);
+final unlockChoiceProvider = NotifierProvider<UnlockChoice, bool>(UnlockChoice.new);

@@ -41,20 +41,14 @@ void main() {
   const emma = JellyfinUser(
     id: 'kid-1',
     name: 'Emma',
-    policy: UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-emma'],
-      blockedTags: [],
-    ),
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
   );
 
   FakeJellyfinServer scripted() => FakeJellyfinServer()
-    ..on('/Users/admin-1/Items/item-1', json: <String, dynamic>{
-      'Id': 'item-1',
-      'Name': 'Paddington',
-      'Tags': <String>[],
-    })
+    ..on(
+      '/Users/admin-1/Items/item-1',
+      json: <String, dynamic>{'Id': 'item-1', 'Name': 'Paddington', 'Tags': <String>[]},
+    )
     ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
 
   /// One container, shared by both tests — the widget one drives it through
@@ -67,20 +61,17 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: identity, adapter: scripted()),
-        ),
+        jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: scripted())),
       ],
     );
   }
 
-  Future<void> hand(ProviderContainer container) =>
-      container.read(assignRepositoryProvider(session)).apply(
-            itemId: 'item-1',
-            diff: TagDiff(
-              [TagChange(child: emma, label: 'kids-emma', adding: true)],
-            ),
-          );
+  Future<void> hand(ProviderContainer container) => container
+      .read(assignRepositoryProvider(session))
+      .apply(
+        itemId: 'item-1',
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
+      );
 
   test('a watcher of the log is told when a write lands', () async {
     final c = await container();
@@ -89,25 +80,21 @@ void main() {
     // Watched *before* the write, which is the case that failed: a cached
     // empty list with nothing to invalidate it.
     final lengths = <int>[];
-    c.listen(
-      activityLogProvider,
-      (_, next) => lengths.add(next.length),
-      fireImmediately: true,
-    );
+    c.listen(activityLogProvider, (_, next) => lengths.add(next.length), fireImmediately: true);
     expect(lengths, [0]);
 
     await hand(c);
 
-    expect(c.read(activityStoreProvider).read(), hasLength(1),
-        reason: 'the store records the write — this half always worked');
-    expect(c.read(activityLogProvider), hasLength(1),
-        reason: 'and the log the screen reads now agrees with it');
-    expect(lengths, [0, 1],
-        reason: 'a watcher is notified, rather than having to ask again');
+    expect(
+      c.read(activityStoreProvider).read(),
+      hasLength(1),
+      reason: 'the store records the write — this half always worked',
+    );
+    expect(c.read(activityLogProvider), hasLength(1), reason: 'and the log the screen reads now agrees with it');
+    expect(lengths, [0, 1], reason: 'a watcher is notified, rather than having to ask again');
   });
 
-  testWidgets('a write made while Activity is open appears on it',
-      (tester) async {
+  testWidgets('a write made while Activity is open appears on it', (tester) async {
     final c = await container();
     addTearDown(c.dispose);
 
@@ -122,8 +109,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Paddington'), findsNothing,
-        reason: 'nothing has been handed over yet');
+    expect(find.text('Paddington'), findsNothing, reason: 'nothing has been handed over yet');
 
     // `runAsync`, because the write is real async work over a fake adapter and
     // `testWidgets` drives its own clock: awaited bare, the request never
@@ -133,7 +119,10 @@ void main() {
     // listener on the store, and settling is not what is being waited for.
     await tester.pump();
 
-    expect(find.text('Paddington'), findsOneWidget,
-        reason: 'the parent just handed this over; Activity is where it shows');
+    expect(
+      find.text('Paddington'),
+      findsOneWidget,
+      reason: 'the parent just handed this over; Activity is where it shows',
+    );
   });
 }

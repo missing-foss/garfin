@@ -5,11 +5,15 @@
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.X509Certificate
+import org.cyclonedx.Version
+import org.cyclonedx.gradle.CyclonedxDirectTask
+import org.cyclonedx.model.Component
 
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("org.cyclonedx.bom")
 }
 
 android {
@@ -206,4 +210,16 @@ flutter {
 // ---------------------------------------------------------------------
 dependencies {
     implementation("com.github.woheller69:FreeDroidWarn:V1.14")
+}
+
+// The Android side of the release SBOM: the libraries the release APK is
+// built from, and nothing used only to build, lint or test it.
+// tool/sbom/apk.sh merges it with the pub packages and the fonts.
+tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
+    includeConfigs = listOf("releaseRuntimeClasspath")
+    projectType = Component.Type.APPLICATION
+    schemaVersion = Version.VERSION_17
+    componentName = "garfin"
+    componentVersion = flutter.versionName
+    xmlOutput.unsetConvention()
 }

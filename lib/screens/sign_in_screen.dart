@@ -34,18 +34,14 @@ class SignInScreen extends ConsumerStatefulWidget {
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
 }
 
-class _SignInScreenState extends ConsumerState<SignInScreen>
-    with WidgetsBindingObserver {
+class _SignInScreenState extends ConsumerState<SignInScreen> with WidgetsBindingObserver {
   late final TextEditingController _serverAddress;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _serverAddress = TextEditingController(
-      text: ref.read(signInControllerProvider.notifier).rememberedServerUrl ??
-          '',
-    );
+    _serverAddress = TextEditingController(text: ref.read(signInControllerProvider.notifier).rememberedServerUrl ?? '');
   }
 
   @override
@@ -66,14 +62,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
   }
 
   void _useServer(String input) {
-    unawaited(ref.read(signInControllerProvider.notifier).useServer(input).then((_) {
-      if (!mounted) return;
-      // Show the address that will actually be used, scheme and all, rather
-      // than leaving the user's shorthand on screen while Garfin talks to
-      // something slightly different.
-      final resolved = ref.read(signInControllerProvider).serverUrl;
-      if (resolved != null) _serverAddress.text = resolved;
-    }));
+    unawaited(
+      ref.read(signInControllerProvider.notifier).useServer(input).then((_) {
+        if (!mounted) return;
+        // Show the address that will actually be used, scheme and all, rather
+        // than leaving the user's shorthand on screen while Garfin talks to
+        // something slightly different.
+        final resolved = ref.read(signInControllerProvider).serverUrl;
+        if (resolved != null) _serverAddress.text = resolved;
+      }),
+    );
   }
 
   @override
@@ -93,10 +91,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (reason != null) ...[
-                ErrorNotice(
-                  message: jellyfinErrorText(l10n, reason),
-                  diagnostic: reason.diagnostic,
-                ),
+                ErrorNotice(message: jellyfinErrorText(l10n, reason), diagnostic: reason.diagnostic),
                 const SizedBox(height: 16),
               ],
               if (state.credentialsDropped) ...[
@@ -108,18 +103,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
                 const SizedBox(height: 16),
               ],
               if (state.error != null) ...[
-                ErrorNotice(
-                  message: jellyfinErrorText(l10n, state.error!),
-                  diagnostic: state.error!.diagnostic,
-                ),
+                ErrorNotice(message: jellyfinErrorText(l10n, state.error!), diagnostic: state.error!.diagnostic),
                 const SizedBox(height: 16),
               ],
               if (state.serverUrl == null)
-                ServerAddressForm(
-                  controller: _serverAddress,
-                  busy: state.busy,
-                  onSubmit: _useServer,
-                )
+                ServerAddressForm(controller: _serverAddress, busy: state.busy, onSubmit: _useServer)
               else
                 _SignInMethods(state: state),
             ],
@@ -149,10 +137,7 @@ class _SignInMethods extends ConsumerWidget {
     final password = PasswordSignInForm(
       busy: state.busy,
       onSubmit: (username, secret) =>
-          ref.read(signInControllerProvider.notifier).signInWithPassword(
-                username: username,
-                password: secret,
-              ),
+          ref.read(signInControllerProvider.notifier).signInWithPassword(username: username, password: secret),
     );
 
     return Column(
@@ -161,15 +146,11 @@ class _SignInMethods extends ConsumerWidget {
         Text(l10n.connectedTo(serverUrl), textAlign: TextAlign.center),
         const SizedBox(height: 8),
         TextButton(
-          onPressed: () =>
-              ref.read(signInControllerProvider.notifier).changeServer(),
+          onPressed: () => ref.read(signInControllerProvider.notifier).changeServer(),
           child: Text(l10n.changeServerLabel),
         ),
         const SizedBox(height: 16),
-        if (state.quickConnectAvailable)
-          _MethodTabs(serverUrl: serverUrl, password: password)
-        else
-          password,
+        if (state.quickConnectAvailable) _MethodTabs(serverUrl: serverUrl, password: password) else password,
       ],
     );
   }
@@ -185,8 +166,7 @@ class _MethodTabs extends ConsumerStatefulWidget {
   ConsumerState<_MethodTabs> createState() => _MethodTabsState();
 }
 
-class _MethodTabsState extends ConsumerState<_MethodTabs>
-    with SingleTickerProviderStateMixin {
+class _MethodTabsState extends ConsumerState<_MethodTabs> with SingleTickerProviderStateMixin {
   late final TabController _tabs;
 
   @override
@@ -215,9 +195,7 @@ class _MethodTabsState extends ConsumerState<_MethodTabs>
 
   void _start() {
     if (!mounted) return;
-    unawaited(ref
-        .read(quickConnectControllerProvider.notifier)
-        .start(widget.serverUrl));
+    unawaited(ref.read(quickConnectControllerProvider.notifier).start(widget.serverUrl));
   }
 
   @override

@@ -45,6 +45,7 @@ class UserPolicy {
     this.accessSchedules = const [],
     this.enableAllFolders = false,
     this.enabledFolders = const [],
+    this.blockUnratedItems = const [],
   });
 
   /// Ground rule 7, and the field the whole of sign-in turns on.
@@ -67,6 +68,11 @@ class UserPolicy {
   /// `test/kids_repository_test.dart` even though nothing reads it. Revisit
   /// if the kid card is ever to say "disabled in Jellyfin" rather than merely
   /// behave differently.
+  /// The kinds of item (`Movie`, `Series`…) this user can't see when they
+  /// carry no `OfficialRating`, whatever their labels. Giving such an item
+  /// to them changes nothing, so it is never suggested.
+  final List<String> blockUnratedItems;
+
   final bool isDisabled;
 
   /// The child sees *only* items carrying one of these. Ground rule 3.
@@ -140,24 +146,25 @@ class UserPolicy {
   /// set of tags that means anything, and returning one of them would be a
   /// guess wearing the clothes of an answer.
   List<String> get shortlistTags => switch (shortlistMode) {
-        ShortlistMode.allow => allowedTags,
-        ShortlistMode.block => blockedTags,
-        ShortlistMode.none || ShortlistMode.conflicting => const [],
-      };
+    ShortlistMode.allow => allowedTags,
+    ShortlistMode.block => blockedTags,
+    ShortlistMode.none || ShortlistMode.conflicting => const [],
+  };
 
   factory UserPolicy.fromJson(Map<String, dynamic> json) => UserPolicy(
-        // Absent means false. A server version that stops sending the field is
-        // not a reason to assume administrator.
-        isAdministrator: readBool(json, 'IsAdministrator'),
-        isDisabled: readBool(json, 'IsDisabled'),
-        allowedTags: readStringList(json, 'AllowedTags'),
-        blockedTags: readStringList(json, 'BlockedTags'),
-        maxParentalRating: readInt(json, 'MaxParentalRating'),
-        maxParentalSubRating: readInt(json, 'MaxParentalSubRating'),
-        accessSchedules: AccessSchedule.listFrom(json),
-        enableAllFolders: readBool(json, 'EnableAllFolders'),
-        enabledFolders: readStringList(json, 'EnabledFolders'),
-      );
+    // Absent means false. A server version that stops sending the field is
+    // not a reason to assume administrator.
+    isAdministrator: readBool(json, 'IsAdministrator'),
+    isDisabled: readBool(json, 'IsDisabled'),
+    allowedTags: readStringList(json, 'AllowedTags'),
+    blockedTags: readStringList(json, 'BlockedTags'),
+    maxParentalRating: readInt(json, 'MaxParentalRating'),
+    maxParentalSubRating: readInt(json, 'MaxParentalSubRating'),
+    accessSchedules: AccessSchedule.listFrom(json),
+    enableAllFolders: readBool(json, 'EnableAllFolders'),
+    enabledFolders: readStringList(json, 'EnabledFolders'),
+    blockUnratedItems: readStringList(json, 'BlockUnratedItems'),
+  );
 
   // Value equality, so a re-fetched policy that has not changed is equal to
   // the old one and does not notify everything derived from it.
@@ -172,29 +179,26 @@ class UserPolicy {
       other.maxParentalSubRating == maxParentalSubRating &&
       other.enableAllFolders == enableAllFolders &&
       _sameList(other.enabledFolders, enabledFolders) &&
+      _sameList(other.blockUnratedItems, blockUnratedItems) &&
       _sameList(other.accessSchedules, accessSchedules);
 
   @override
   int get hashCode => Object.hash(
-        isAdministrator,
-        isDisabled,
-        Object.hashAll(allowedTags),
-        Object.hashAll(blockedTags),
-        maxParentalRating,
-        maxParentalSubRating,
-        enableAllFolders,
-        Object.hashAll(enabledFolders),
-        Object.hashAll(accessSchedules),
-      );
+    isAdministrator,
+    isDisabled,
+    Object.hashAll(allowedTags),
+    Object.hashAll(blockedTags),
+    maxParentalRating,
+    maxParentalSubRating,
+    enableAllFolders,
+    Object.hashAll(enabledFolders),
+    Object.hashAll(blockUnratedItems),
+    Object.hashAll(accessSchedules),
+  );
 }
 
 class JellyfinUser {
-  const JellyfinUser({
-    required this.id,
-    required this.name,
-    required this.policy,
-    this.primaryImageTag,
-  });
+  const JellyfinUser({required this.id, required this.name, required this.policy, this.primaryImageTag});
 
   final String id;
   final String name;
@@ -263,11 +267,7 @@ bool _sameList<T>(List<T> a, List<T> b) {
 /// server's own string rather than an enum, so a value added in a later version
 /// renders as itself instead of throwing.
 class AccessSchedule {
-  const AccessSchedule({
-    required this.dayOfWeek,
-    required this.startHour,
-    required this.endHour,
-  });
+  const AccessSchedule({required this.dayOfWeek, required this.startHour, required this.endHour});
 
   final String dayOfWeek;
   final double startHour;
@@ -289,11 +289,7 @@ class AccessSchedule {
           final start = readDouble(entry, 'StartHour');
           final end = readDouble(entry, 'EndHour');
           if (day == null || start == null || end == null) return null;
-          return AccessSchedule(
-            dayOfWeek: day,
-            startHour: start,
-            endHour: end,
-          );
+          return AccessSchedule(dayOfWeek: day, startHour: start, endHour: end);
         })
         .whereType<AccessSchedule>()
         .toList(growable: false);

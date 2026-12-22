@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:garfin/widgets/library_tile.dart';
 import 'package:garfin/l10n/app_delegates.dart';
 import 'package:garfin/l10n/gen/app_localizations.dart';
 import 'package:garfin/models/auth_session.dart';
@@ -43,17 +44,11 @@ void main() {
     List<String> allowed = const ['kids-emma'],
     List<String> blocked = const [],
     String name = 'Emma',
-  }) =>
-      JellyfinUser(
-        id: 'kid-1',
-        name: name,
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: allowed,
-          blockedTags: blocked,
-        ),
-      );
+  }) => JellyfinUser(
+    id: 'kid-1',
+    name: name,
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: allowed, blockedTags: blocked),
+  );
 
   group('the count itself', () {
     test('refuses to answer where there is no verb', () {
@@ -109,14 +104,8 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
     });
 
-    Map<String, dynamic> item(String id, String name,
-            {String type = 'Movie', List<String> tags = const []}) =>
-        <String, dynamic>{
-          'Id': id,
-          'Name': name,
-          'Type': type,
-          'Tags': tags,
-        };
+    Map<String, dynamic> item(String id, String name, {String type = 'Movie', List<String> tags = const []}) =>
+        <String, dynamic>{'Id': id, 'Name': name, 'Type': type, 'Tags': tags};
 
     /// Four of the six members carry the label, so "some" is the state under
     /// test and neither boundary can pass by accident.
@@ -130,23 +119,17 @@ void main() {
         json: <String, dynamic>{
           'TotalRecordCount': 6,
           'Items': [
-            for (var i = 0; i < 6; i++)
-              item('film-$i', 'Film $i', tags: i < 4 ? [label] : const []),
+            for (var i = 0; i < 6; i++) item('film-$i', 'Film $i', tags: i < 4 ? [label] : const []),
           ],
         },
       );
-      server.fallback(json: <String, dynamic>{
-        'TotalRecordCount': 0,
-        'Items': <dynamic>[],
-      });
+      server.fallback(json: <String, dynamic>{'TotalRecordCount': 0, 'Items': <dynamic>[]});
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
-            deviceIdentityProvider.overrideWithValue(
-              const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-            ),
+            deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
             jellyfinApiFactoryProvider.overrideWithValue(
               JellyfinApiFactory(
                 identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
@@ -156,14 +139,11 @@ void main() {
             rosterFromOverview(session),
             kidsOverviewProvider(session).overrideWith(
               (ref) async => KidsOverview(
-                shortlisted: [
-                  KidSummary(user: kid),
-                ],
+                shortlisted: [KidSummary(user: kid)],
                 withoutShortlist: const <UnshortlistedUser>[],
               ),
             ),
-            parentalRatingLadderProvider(session)
-                .overrideWith((ref) async => const ParentalRatingLadder.empty()),
+            parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
             // Picked, so the screen has a child to answer about.
             pickingForProvider.overrideWith(() => _Picked(kid.id)),
           ],
@@ -172,12 +152,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             home: CollectionScreen(
               session: session,
-              collection: const LibraryItem(
-                id: 'coll-1',
-                name: 'Phase One',
-                type: 'BoxSet',
-                tags: [],
-              ),
+              collection: const LibraryItem(id: 'coll-1', name: 'Phase One', type: 'BoxSet', tags: []),
             ),
           ),
         ),
@@ -199,10 +174,7 @@ void main() {
     /// count with one verb would be exactly backwards for every child in this
     /// mode, and nothing on screen would look wrong.
     testWidgets('inverts for a block-list child', (tester) async {
-      await pump(
-        tester,
-        child(allowed: const [], blocked: const ['block-sam'], name: 'Sam'),
-      );
+      await pump(tester, child(allowed: const [], blocked: const ['block-sam'], name: 'Sam'));
 
       expect(find.text('4 of 6 kept from Sam'), findsOneWidget);
       expect(find.text('4 of 6 given to Sam'), findsNothing);
@@ -216,19 +188,18 @@ void main() {
         (q) => q['parentId'] == 'coll-1',
         json: <String, dynamic>{
           'TotalRecordCount': 2,
-          'Items': [item('film-0', 'Film 0', tags: const ['kids-emma'])],
+          'Items': [
+            item('film-0', 'Film 0', tags: const ['kids-emma']),
+          ],
         },
       );
-      server.fallback(
-          json: <String, dynamic>{'TotalRecordCount': 0, 'Items': <dynamic>[]});
+      server.fallback(json: <String, dynamic>{'TotalRecordCount': 0, 'Items': <dynamic>[]});
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
-            deviceIdentityProvider.overrideWithValue(
-              const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-            ),
+            deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
             jellyfinApiFactoryProvider.overrideWithValue(
               JellyfinApiFactory(
                 identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
@@ -238,26 +209,18 @@ void main() {
             rosterFromOverview(session),
             kidsOverviewProvider(session).overrideWith(
               (ref) async => KidsOverview(
-                shortlisted: [
-                  KidSummary(user: kid),
-                ],
+                shortlisted: [KidSummary(user: kid)],
                 withoutShortlist: const <UnshortlistedUser>[],
               ),
             ),
-            parentalRatingLadderProvider(session)
-                .overrideWith((ref) async => const ParentalRatingLadder.empty()),
+            parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
           ],
           child: MaterialApp(
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: CollectionScreen(
               session: session,
-              collection: const LibraryItem(
-                id: 'coll-1',
-                name: 'Phase One',
-                type: 'BoxSet',
-                tags: [],
-              ),
+              collection: const LibraryItem(id: 'coll-1', name: 'Phase One', type: 'BoxSet', tags: []),
             ),
           ),
         ),
@@ -284,17 +247,13 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
     });
 
-    Map<String, dynamic> gitem(String id, String name,
-            {String type = 'Movie',
-            List<String> tags = const [],
-            int? childCount}) =>
-        <String, dynamic>{
-          'Id': id,
-          'Name': name,
-          'Type': type,
-          'Tags': tags,
-          'ChildCount': ?childCount,
-        };
+    Map<String, dynamic> gitem(
+      String id,
+      String name, {
+      String type = 'Movie',
+      List<String> tags = const [],
+      int? childCount,
+    }) => <String, dynamic>{'Id': id, 'Name': name, 'Type': type, 'Tags': tags, 'ChildCount': ?childCount};
 
     /// The grid does not build the collection index -- `index()` is 1 + N
     /// requests and nothing on this path pays it. Each collection tile asks
@@ -315,12 +274,7 @@ void main() {
       const label = 'kids-emma';
 
       if (membershipFails) {
-        gridServer.onQuery(
-          '/Items',
-          (q) => q['parentId'] == 'coll-1',
-          status: 500,
-          json: <String, dynamic>{},
-        );
+        gridServer.onQuery('/Items', (q) => q['parentId'] == 'coll-1', status: 500, json: <String, dynamic>{});
       } else {
         gridServer.onQuery(
           '/Items',
@@ -328,9 +282,7 @@ void main() {
           json: <String, dynamic>{
             'TotalRecordCount': 6,
             'Items': [
-              for (var i = 0; i < 6; i++)
-                gitem('film-$i', 'Film $i',
-                    tags: i < 4 ? const [label] : const []),
+              for (var i = 0; i < 6; i++) gitem('film-$i', 'Film $i', tags: i < 4 ? const [label] : const []),
             ],
           },
         );
@@ -341,8 +293,7 @@ void main() {
         json: <String, dynamic>{
           'TotalRecordCount': 2,
           'Items': [
-            gitem('coll-1', 'Phase One',
-                type: 'BoxSet', childCount: childCount),
+            gitem('coll-1', 'Phase One', type: 'BoxSet', childCount: childCount),
             // An empty set beside it (#109). The grid must neither draw it nor
             // ask about it, and this harness is where the asking happens —
             // `LibraryRepository.fetch` never requests a membership.
@@ -350,16 +301,13 @@ void main() {
           ],
         },
       );
-      gridServer.fallback(
-          json: <String, dynamic>{'TotalRecordCount': 0, 'Items': <dynamic>[]});
+      gridServer.fallback(json: <String, dynamic>{'TotalRecordCount': 0, 'Items': <dynamic>[]});
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
-            deviceIdentityProvider.overrideWithValue(
-              const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-            ),
+            deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
             jellyfinApiFactoryProvider.overrideWithValue(
               JellyfinApiFactory(
                 identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
@@ -369,17 +317,12 @@ void main() {
             rosterFromOverview(session),
             kidsOverviewProvider(session).overrideWith(
               (ref) async => KidsOverview(
-                shortlisted: [
-                  if (kid != null)
-                    KidSummary(user: kid),
-                ],
+                shortlisted: [if (kid != null) KidSummary(user: kid)],
                 withoutShortlist: const <UnshortlistedUser>[],
               ),
             ),
-            parentalRatingLadderProvider(session)
-                .overrideWith((ref) async => const ParentalRatingLadder.empty()),
-            if (kid != null)
-              pickingForProvider.overrideWith(() => _Picked(kid.id)),
+            parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
+            if (kid != null) pickingForProvider.overrideWith(() => _Picked(kid.id)),
           ],
           child: MaterialApp(
             localizationsDelegates: appLocalizationsDelegates,
@@ -391,8 +334,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a collection tile shows how much of the set is theirs',
-        (tester) async {
+    testWidgets('a collection tile shows how much of the set is theirs', (tester) async {
       // **The sentence became a ring**, chosen over numerals by the owner on
       // the reasoning that a set whose ring is ambiguous is one tap from the
       // sentence in full. So the tile is asserted through the ring and the
@@ -416,8 +358,7 @@ void main() {
       expect(find.byType(GivenRing), findsNothing);
     });
 
-    testWidgets('the share reads as numerals beside the ring (#108)',
-        (tester) async {
+    testWidgets('the share reads as numerals beside the ring (#108)', (tester) async {
       // The ring alone was reported unnoticeable on a phone. A proportion you
       // have to interpret becomes one you read, and the count it stands in for
       // is not lost — it is the denominator.
@@ -429,8 +370,7 @@ void main() {
       expect(find.text('6 titles'), findsNothing);
     });
 
-    testWidgets('and it sits on the poster, not under the title',
-        (tester) async {
+    testWidgets('and it sits on the poster, not under the title', (tester) async {
       // Where it was is the whole of why it was missed: the tile's smallest
       // text zone, below the artwork. The badge row is on the poster.
       await pumpGrid(tester, child());
@@ -444,13 +384,11 @@ void main() {
       // separate the artwork from the space around it — the first version of
       // this assertion said only that and passed on a badge moved back into
       // the column.
-      expect(poster.contains(ring.center), isTrue,
-          reason: 'the badge is on the artwork');
+      expect(poster.contains(ring.center), isTrue, reason: 'the badge is on the artwork');
       expect(ring.bottom, lessThan(title.top));
     });
 
-    testWidgets('with nobody picked the badge is the plain count',
-        (tester) async {
+    testWidgets('with nobody picked the badge is the plain count', (tester) async {
       // The control: there is no child to have a share, so the badge falls
       // back rather than disappearing — and the tile still says how big the
       // set is.
@@ -461,8 +399,7 @@ void main() {
       expect(find.textContaining('/'), findsNothing);
     });
 
-    testWidgets('a share that cannot be worked out leaves the count standing',
-        (tester) async {
+    testWidgets('a share that cannot be worked out leaves the count standing', (tester) async {
       // **The corner must not go blank while the share is unknown.** The share
       // is one membership request per visible collection tile, so between
       // first paint and its answer there is nothing to say — and if the
@@ -476,10 +413,12 @@ void main() {
       await pumpGrid(tester, child(), membershipFails: true);
 
       expect(find.text('Phase One'), findsOneWidget);
-      expect(find.byType(GivenRing), findsNothing,
-          reason: 'there is no share to draw');
-      expect(find.text('6 titles'), findsOneWidget,
-          reason: 'but the set is still six titles, and the tile still says so');
+      expect(find.byType(GivenRing), findsNothing, reason: 'there is no share to draw');
+      expect(
+        find.text('6 titles'),
+        findsOneWidget,
+        reason: 'but the set is still six titles, and the tile still says so',
+      );
     });
 
     testWidgets('a set of unknown size can still show a share', (tester) async {
@@ -494,14 +433,17 @@ void main() {
       await pumpGrid(tester, child(), childCount: null);
 
       expect(find.text('Phase One'), findsOneWidget);
-      expect(find.text('4/6'), findsOneWidget,
-          reason: 'four of six labelled, counted from the membership');
+      expect(find.text('4/6'), findsOneWidget, reason: 'four of six labelled, counted from the membership');
       expect(find.byType(GivenRing), findsOneWidget);
-      // The badge's own shape rather than the bare word: the library screen's
-      // search field says "Search titles", so a plain `textContaining` here
-      // matches a widget that has nothing to do with this.
-      expect(find.textContaining(RegExp(r'\d+ titles')), findsNothing,
-          reason: 'nothing invents a size the server never sent');
+      // The badge's own shape, and only on the tile: the library screen's
+      // search field says "Search titles" and its result line "N titles …",
+      // so a `textContaining` over the whole screen matches widgets that have
+      // nothing to do with this.
+      expect(
+        find.descendant(of: find.byType(LibraryTile), matching: find.textContaining(RegExp(r'\d+ titles'))),
+        findsNothing,
+        reason: 'nothing invents a size the server never sent',
+      );
     });
 
     testWidgets('and with neither, the corner is simply empty', (tester) async {
@@ -512,17 +454,21 @@ void main() {
       // states all four and three of them were the ones with tests. The
       // control is that the tile itself is on screen — an empty corner and an
       // absent tile look the same to every expectation below.
-      await pumpGrid(tester, child(),
-          childCount: null, membershipFails: true);
+      await pumpGrid(tester, child(), childCount: null, membershipFails: true);
 
-      expect(find.text('Phase One'), findsOneWidget,
-          reason: 'the tile is drawn; it is the badge that has nothing to say');
+      expect(
+        find.text('Phase One'),
+        findsOneWidget,
+        reason: 'the tile is drawn; it is the badge that has nothing to say',
+      );
       expect(find.byType(GivenRing), findsNothing);
-      expect(find.textContaining(RegExp(r'\d+ titles')), findsNothing);
+      expect(
+        find.descendant(of: find.byType(LibraryTile), matching: find.textContaining(RegExp(r'\d+ titles'))),
+        findsNothing,
+      );
     });
 
-    testWidgets('an empty set costs no membership request (#109)',
-        (tester) async {
+    testWidgets('an empty set costs no membership request (#109)', (tester) async {
       // **The half that is a saving rather than a tidy.** The grid asks for one
       // membership per visible collection tile, through `collectionSetProvider`
       // — so a set that is never drawn must leave no trace in the requests, not
@@ -538,18 +484,13 @@ void main() {
       expect(find.text('Nothing Here'), findsNothing);
 
       expect(
-        gridServer.requests
-            .where((r) => r.queryParameters['parentId'] == 'coll-2'),
+        gridServer.requests.where((r) => r.queryParameters['parentId'] == 'coll-2'),
         isEmpty,
         reason: 'a row that is never drawn never asks',
       );
       // The control: the set that *is* drawn does ask, so the absence above is
       // the filter working rather than the grid asking about nothing at all.
-      expect(
-        gridServer.requests
-            .where((r) => r.queryParameters['parentId'] == 'coll-1'),
-        isNotEmpty,
-      );
+      expect(gridServer.requests.where((r) => r.queryParameters['parentId'] == 'coll-1'), isNotEmpty);
     });
   });
 }

@@ -18,13 +18,7 @@ import 'server_image.dart';
 /// One widget rather than two copies, because the *fallback* behaviour is the
 /// part that has to match and is the part most easily got subtly wrong.
 class UserAvatar extends StatelessWidget {
-  const UserAvatar({
-    super.key,
-    required this.name,
-    required this.avatarUrl,
-    this.radius = 24,
-    this.textStyle,
-  });
+  const UserAvatar({super.key, required this.name, required this.avatarUrl, this.radius = 24, this.textStyle});
 
   final String name;
 
@@ -61,7 +55,10 @@ class UserAvatar extends StatelessWidget {
         // The initial while loading *and* on error, so a picture that never
         // arrives degrades to the same thing as no picture rather than a blank
         // circle.
-        placeholder: CircleAvatar(radius: radius, child: Text(initial, style: textStyle)),
+        placeholder: CircleAvatar(
+          radius: radius,
+          child: Text(initial, style: textStyle),
+        ),
       ),
     );
   }
@@ -72,5 +69,4 @@ class UserAvatar extends StatelessWidget {
 /// `characters.first`, not `name[0]`: a name beginning with an emoji or any
 /// non-BMP character would otherwise be cut through the middle of a surrogate
 /// pair and render as a replacement box.
-String initialFor(String name) =>
-    name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
+String initialFor(String name) => name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();

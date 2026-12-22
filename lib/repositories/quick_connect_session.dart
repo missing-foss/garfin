@@ -110,8 +110,7 @@ class QuickConnectSession {
   /// the code is never approved inside [timeout], or
   /// [JellyfinErrorKind.cancelled] if [dispose] is called first.
   Future<AuthenticationResult> run({void Function(String code)? onCode}) async {
-    final initiation =
-        await _api.initiateQuickConnect(cancelToken: _cancelToken);
+    final initiation = await _api.initiateQuickConnect(cancelToken: _cancelToken);
     if (_disposed) {
       throw const JellyfinException(JellyfinErrorKind.cancelled);
     }
@@ -143,10 +142,7 @@ class QuickConnectSession {
           }
           // The trade. After this the secret is spent, and the `finally` below
           // drops it whether or not this call succeeds.
-          return await _api.authenticateWithQuickConnect(
-            secret,
-            cancelToken: _cancelToken,
-          );
+          return await _api.authenticateWithQuickConnect(secret, cancelToken: _cancelToken);
         }
 
         if (elapsed.elapsed >= timeout) {
@@ -157,9 +153,7 @@ class QuickConnectSession {
         }
 
         await _sleep(interval);
-        interval = _resetBackoff
-            ? initialInterval
-            : _capped(interval * backoffFactor);
+        interval = _resetBackoff ? initialInterval : _capped(interval * backoffFactor);
         _resetBackoff = false;
       }
     } finally {
@@ -175,10 +169,7 @@ class QuickConnectSession {
   /// request does not: those are answers, and the user needs to hear them.
   Future<bool> _pollOnce() async {
     try {
-      final status = await _api.quickConnectStatus(
-        _secret!,
-        cancelToken: _cancelToken,
-      );
+      final status = await _api.quickConnectStatus(_secret!, cancelToken: _cancelToken);
       return status.authenticated;
     } on JellyfinException catch (error) {
       switch (error.kind) {
@@ -265,6 +256,5 @@ class QuickConnectSession {
     }
   }
 
-  Duration _capped(Duration value) =>
-      value > maxInterval ? maxInterval : value;
+  Duration _capped(Duration value) => value > maxInterval ? maxInterval : value;
 }

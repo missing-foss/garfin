@@ -12,18 +12,17 @@ import 'package:material_ui/material_ui.dart';
 /// screen reader, and says the opposite once it has done it.
 void main() {
   Future<void> pump(WidgetTester tester, Locale locale) => tester.pumpWidget(
-        MaterialApp(
-          locale: locale,
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: PasswordSignInForm(busy: false, onSubmit: (_, _) {}),
-          ),
-        ),
-      );
+    MaterialApp(
+      locale: locale,
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: PasswordSignInForm(busy: false, onSubmit: (_, _) {})),
+    ),
+  );
 
-  TextField passwordField(WidgetTester tester) =>
-      tester.widgetList<TextField>(find.byType(TextField)).firstWhere((f) => f.obscureText || f.decoration?.suffixIcon != null);
+  TextField passwordField(WidgetTester tester) => tester
+      .widgetList<TextField>(find.byType(TextField))
+      .firstWhere((f) => f.obscureText || f.decoration?.suffixIcon != null);
 
   for (final locale in AppLocalizations.supportedLocales) {
     testWidgets('in ${locale.toLanguageTag()}, the eye button is labelled for what it will do', (tester) async {
@@ -35,8 +34,10 @@ void main() {
       expect(find.byTooltip(l10n.passwordShowTooltip), findsOneWidget);
       // A screen reader announces a tooltip as part of the button, which is the
       // whole point: without one it says "button" and nothing more.
-      expect(tester.getSemantics(find.byTooltip(l10n.passwordShowTooltip)),
-          isSemantics(tooltip: l10n.passwordShowTooltip, isButton: true));
+      expect(
+        tester.getSemantics(find.byTooltip(l10n.passwordShowTooltip)),
+        isSemantics(tooltip: l10n.passwordShowTooltip, isButton: true),
+      );
 
       await tester.tap(find.byTooltip(l10n.passwordShowTooltip));
       await tester.pumpAndSettle();

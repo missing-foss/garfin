@@ -903,6 +903,28 @@ name sets — measured on all three, 2026-09-08. An earlier note here reported 4
 on 12.0.0 and said which rung changed "has not been chased"; nothing changed,
 and the number was wrong.
 
+### The US ratings the table takes from the ladder — measured
+
+**Measured 2026-12-02 on 12.4.0 and on 10.11.11, identical.** Thirteen films, each an empty file with
+an NFO giving one `OfficialRating` (every rating reached the server: the positive control), the
+server left at `US`. The published ladder, then the cap at which a child first saw each film, walked
+from 0 to 18 at sub-level 0 and again at 10:
+
+| `OfficialRating` | ladder score/sub | first visible at cap, sub 0 | sub 10 |
+|---|---|---|---|
+| `G`, `TV-G`, `TV-Y` | 0/0 | 0 | 0 |
+| `TV-Y7` | 7/0 | 7 | 7 |
+| `PG`, `TV-PG` | 10/0 | 10 | 10 |
+| `PG-13` | 13/0 | 13 | 13 |
+| `TV-14` | 14/0 | 14 | 14 |
+| `R` | 17/0 | 17 | 17 |
+| `NC-17`, `TV-MA` | 17/1 | 18 | 17 |
+| `NR`, an invented string | not on the ladder | 0 | 0 |
+
+With no cap the child saw all thirteen. `NR` and an unrecognised string are both scored 0 and shown
+at every cap: the server treats *not rated* as *all ages*, which is why the age hint keeps answering
+*not known* for them.
+
 ### What the ladder endpoint does not tell you — measured
 
 `GET /Localization/ParentalRatings` returns one server-wide list and takes no country parameter.
@@ -959,6 +981,39 @@ look identical from here.
 
 That last column is the first five rungs, not the full set at any score — see below for the counts
 that matter.
+
+### The CH ladder, and what a cap does with a rating it doesn't list — measured on 12.4.0
+
+**Measured 2026-12-01** in a disposable 12.4.0 container, with `MetadataCountryCode` set to `CH` on the
+server and on the library.
+
+**The ladder has eight rungs:** `Unrated`, `Approved` (0), `10`, `13`, `14`, `21`, `XXX` (1000),
+`Banned` (1001). It knows none of `TP`, `U`, `G`, the `CH-x` certificates, `-12` or `12+`. A library
+catalogued with French and Swiss certificates is therefore almost all *unknown* to a lookup by name
+against the ladder. Read the same way on that container, only the `FR` ladder knows `TP` and `U`
+(both 0); `GB` knows `U` alone; `US`, `CA`, `DE`, `BE` and `CH` know neither. That is why the app reads
+an age from the name itself when the ladder has no rung for it (`ageFromRatingName`, for the age hint
+only).
+
+**What the server enforces is not limited to the ladder.** Seven films, one `OfficialRating` each, and
+a child whose `MaxParentalRating` was moved:
+
+| `OfficialRating` | on the ladder? | visible from cap | behaves as |
+|---|---|---|---|
+| `10` | yes | 10 | 10 |
+| `14` | yes | 14 (hidden at 10: the control) | 14 |
+| `CH-6` | no | 6 | 6 |
+| `CH-16` | no | 16 | 16 |
+| `16` | no | 16 | 16 |
+| `TP` | no | 0 | 0 |
+| `zz-unplaceable` | no | **0** | **0** |
+
+- **The server reads the number in a rating it doesn't list,** with or without a country prefix. The
+  app's own reading agrees with it on every row above.
+- **A rating it can't place at all is scored 0 and passes every cap, even a cap of 0,** as it did on
+  12.0 with the `US` ladder (see *What the ladder endpoint does not tell you*). A child with a cap sees
+  any title whose rating the server can't read. `TP` behaving as 0 is correct for *tous publics*, but
+  from outside it can't be told apart from an unplaceable rating.
 
 ### Naming a cap is lossiest on the US ladder, not the others — counted
 
@@ -1571,6 +1626,60 @@ knows the second. This is exactly ground rule 4's line: filtering the administra
 library query, predicting what a child sees is not. The control says "within Emma's limit" and never
 "what Emma can see".
 
+## Suggestions per child — measured 2026-11-15, on 10.11.11 and 12.1.0
+
+What a child's suggestions are built from. Every answer below was the same on both versions. Each
+fixture was written as an NFO beside an empty file, with metadata fetchers off. Every negative has
+a positive beside it, run in the same request shape.
+
+### Filters the server ignores, and the ones it applies
+
+    excludeTags=mia                   -> all 9 films     <- ignored
+    tags=mia                          -> the 2 tagged    <- applied (the control)
+    minDateCreated=2025-01-01         -> all 9 films     <- ignored; 8 were dated 2019
+    SortBy=DateCreated, Descending    -> the newest first <- applied
+    minCommunityRating=7              -> the 8.1 and the 9.0 only
+    maxOfficialRating=10 (PG)         -> the R film gone
+    maxOfficialRating=10 & genres=Animation -> the two PG animations
+
+So "not tagged for this child" and "added in the last 30 days" cannot be asked of the server.
+The candidates are fetched newest first, limited, with `Fields=Tags,Genres,DateCreated`, and
+those two cuts are made on the phone. `DateCreated` is **absent** from a list row until `Fields`
+names it, and it follows the file's own timestamp, as the sort-key measurements below found.
+
+### The child's own play state, read by the administrator
+
+A non-administrator child marked one film played and another favourite with their own token,
+and the administrator marked a third played for themselves only:
+
+    admin token, userId=<child>  -> Played on the first, IsFavorite on the second, nothing on the third
+    child token, userId=<child>  -> identical
+    admin token, userId=<admin>  -> only the third played
+    filters=IsPlayed / IsFavorite with userId=<child> -> [first] / [second]
+    child token, userId=<admin>  -> 403
+
+So an administrator can read what a child watched without it mixing with their own, and the
+server does check who asks. Not measured: play state set by actual playback rather than by
+marking a title played.
+
+### Collections, as a child with a shortlist sees them
+
+    child token, IncludeItemTypes=BoxSet   -> []   (the child's set was not tagged)
+    admin, parentId=<set>                  -> both members
+
+A child restricted by tags does not see a collection that is not itself tagged, even when they
+can see one of its films. Which collections a child has started is therefore read from the
+administrator's collection index, against the child's played titles.
+
+### Display preferences: possible, and why they are not used
+
+An administrator can write a child's display preferences (`POST /DisplayPreferences/{id}?userId=
+<child>&client=garfin` -> 204). The child's own token then reads them back, and the child's web
+client preferences were unchanged afterwards (equal to a fresh user's). The child's token writing
+the administrator's preferences answers 403. But anyone signed in as the child can **read and
+clear** what was written there, a *Not for this child* list included. So these lists stay on the
+phone (`SECURITY.md`).
+
 ## Writing tags — the dangerous part
 
     GET  /Users/{adminId}/Items/{itemId}   -> the FULL metadata object (52 fields, verified)
@@ -1586,7 +1695,31 @@ Undo is a forward write: fresh `GET`, remove the tag, post back. See `docs/UI-SP
 *How Undo works*, and ground rule 5.
 
 `POST /Items/{id}` **replaces the entire item**. If you post a partial object you will wipe
-fields — overviews, provider IDs, images metadata. Always round-trip the full object.
+fields — overviews, provider IDs, images metadata. Always round-trip the full object, with the one
+exception below.
+
+### `Trickplay` is the one key left out
+
+Jellyfin refuses its own `Trickplay`. Measured 2026-12-22 on 10.11.11 and 12.4.0, on throwaway
+servers with two generated films, before and after the server's own task made their trickplay images:
+
+| Body posted | 10.11.11 | 12.4.0 |
+|---|---|---|
+| no `Trickplay` on the item yet, one tag added | 204 | 204 |
+| the item as returned, `Trickplay` in it, one tag added | **500, tag not saved** | **500, tag not saved** |
+| the same without `Trickplay` | 204 | 204 |
+
+The server's log names the cause: `Each parameter in the deserialization constructor on type
+'MediaBrowser.Model.Dto.TrickplayInfoDto' must bind to an object property or field`. It can write that
+object and cannot read it.
+
+Leaving the key out loses nothing. After the 204, all 49 fields are there, `Trickplay` included, and
+only `Tags` and `Etag` differ; it is still there after a library scan. Taking the tag off again works
+the same way.
+
+No other field of these films fails: the body without `Trickplay` still carries `Chapters`,
+`MediaSources`, `MediaStreams`, `People` and `UserData`, and it is accepted. Only films were measured
+here.
 
 ### "The full object" is not one thing — derived 2026-08-03, round-tripped 2026-08-05
 
@@ -2182,6 +2315,28 @@ the undated titles come back Z to A.
 `metadataRefreshMode=FullRefresh&replaceAllMetadata=true`. The comparator was shown a perturbed
 copy first and reported the difference, so "unchanged" is a reading rather than a check that cannot
 fail.
+
+## Ratings in a library — measured 2026-12-03 on 10.11.11 and 12.4.0
+
+The household's rating table (`docs/design/rating-table.md` §2) lists every age rating found in the
+library, with how many titles carry it. Three ways to get that were measured on throwaway servers,
+with 620 films over 13 rating strings (`TP`, `-12`, `-16`, `CH-6`, `CH-12`, `FSK 12`, `U`, `PG`,
+`PG-13`, `R`, `NR`, `AA` and one invented) plus 40 unrated. Every count was checked against the
+fixture's own: the positive control.
+
+| | 10.11.11 | 12.4.0 |
+|---|---|---|
+| `/Items/Filters`: the rating names, no counts | 69 ms | 27 ms |
+| one `Limit=0` count per rating (`officialRatings=`), 13 requests | 479 ms | 449 ms |
+| `/Items`, `Fields=OfficialRating`, 100 a page (7 pages) | 926 ms | 334 ms |
+| the same, 1000 a page (1 page) | **146 ms** | **66 ms** |
+
+- **Garfin pages through `/Items` a thousand at a time**, asking for `OfficialRating` alone with
+  `EnableImages=false` and `EnableUserData=false`. It is one pass, it counts the unrated titles too,
+  and its cost follows the library's size, not the number of ratings in it.
+- **`/Items/Filters2` has no ratings** (`OfficialRatings` is null on both versions). The older
+  `/Items/Filters` lists them, sorted by name, without counts.
+- Both versions returned the same names and counts.
 
 ## The server keeps no history of a metadata write
 

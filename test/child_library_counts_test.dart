@@ -39,12 +39,11 @@ void main() {
   const identity = DeviceIdentity(deviceId: 'd', deviceName: 't');
   const request = ChildLibrariesRequest(session: session, childId: 'kid-1');
 
-  Map<String, dynamic> view(String id, String name, String? type) =>
-      <String, dynamic>{
-        'Id': id,
-        'Name': name,
-        'CollectionType': ?type,
-      };
+  Map<String, dynamic> view(String id, String name, String? type) => <String, dynamic>{
+    'Id': id,
+    'Name': name,
+    'CollectionType': ?type,
+  };
 
   late FakeJellyfinServer server;
 
@@ -82,11 +81,7 @@ void main() {
     // -all shadows it and every library answers zero. That mistake reads as the
     // production code being wrong.
     for (final (id, _, _, _, _) in all) {
-      server.onQuery(
-        '/Items',
-        (q) => q['parentId'] == id,
-        json: <String, dynamic>{'TotalRecordCount': 0},
-      );
+      server.onQuery('/Items', (q) => q['parentId'] == id, json: <String, dynamic>{'TotalRecordCount': 0});
     }
     for (final (id, _, _, holds, count) in all) {
       // Only the type the library really holds returns anything. Asking a music
@@ -102,9 +97,7 @@ void main() {
     return ProviderContainer(
       overrides: [
         deviceIdentityProvider.overrideWithValue(identity),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: identity, adapter: server),
-        ),
+        jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
       ],
     );
   }
@@ -121,15 +114,14 @@ void main() {
     expect(
       server.requests.where((r) => r.queryParameters['parentId'] == 'lib-books'),
       isEmpty,
-      reason: 'asking about a library the child cannot open answers 401, and '
+      reason:
+          'asking about a library the child cannot open answers 401, and '
           'one of those rejected the whole batch',
     );
   });
 
   test('each library is asked for what it can actually hold', () async {
-    final c = containerWith(
-      childCanOpen: ['lib-films', 'lib-shows', 'lib-music', 'lib-books'],
-    );
+    final c = containerWith(childCanOpen: ['lib-films', 'lib-shows', 'lib-music', 'lib-books']);
     addTearDown(c.dispose);
 
     final counts = await c.read(childLibraryCountsProvider(request).future);
@@ -140,9 +132,7 @@ void main() {
   });
 
   test('a library holding nothing Garfin can give is left off', () async {
-    final c = containerWith(
-      childCanOpen: ['lib-films', 'lib-shows', 'lib-music', 'lib-books'],
-    );
+    final c = containerWith(childCanOpen: ['lib-films', 'lib-shows', 'lib-music', 'lib-books']);
     addTearDown(c.dispose);
 
     final counts = await c.read(childLibraryCountsProvider(request).future);

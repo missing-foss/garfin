@@ -918,6 +918,18 @@ has. Each piece of the screen first drawn here went somewhere, or went on purpos
 - **There is no "Add titles" button.** Giving a child something starts from the title, in the
   Library and its assign sheet, not from the child.
 
+  > **Superseded 2026-11-15**, reversed by the owner. A child's card carries
+  > *Suggestions*, and each one has **Add**, which starts from the child. It goes through the same
+  > assign sheet, preview, tag write and undo as giving from the Library, with that child already
+  > switched on. What can be suggested and why: `DECISIONS.md` § the age filter. The screens are
+  > drawn in `docs/design/suggestions-mocks.html`, and they land in their own change.
+  >
+  > The card's header has **↻**, which asks that child's batch again without reloading Kids. Under
+  > a batch, **Suggest more** gives a new one that leaves out every title shown on the card since
+  > Kids opened (kept only on the screen, so they can come back next time). A card with nothing
+  > to show offers **Show suggestions**, and after a deeper search that still finds nothing, says
+  > why and how many titles are set aside. Drawn in `docs/design/suggestions-more-mocks.html`.
+
 ## Activity
 
 Reverse-chronological list of every label write: item, "Handed to / Taken from {child}", the label

@@ -40,12 +40,7 @@ void main() {
     user: const JellyfinUser(
       id: 'kid-1',
       name: 'Emma',
-      policy: UserPolicy(
-        isAdministrator: false,
-        isDisabled: false,
-        allowedTags: ['kids-emma'],
-        blockedTags: [],
-      ),
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
     ),
   );
 
@@ -64,10 +59,7 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           kidsOverviewProvider(session).overrideWith((ref) async {
             overviewBuilds++;
-            return KidsOverview(
-              shortlisted: [emma],
-              withoutShortlist: const <UnshortlistedUser>[],
-            );
+            return KidsOverview(shortlisted: [emma], withoutShortlist: const <UnshortlistedUser>[]);
           }),
           childSessionsProvider(session).overrideWith((ref) async {
             sessionBuilds++;
@@ -88,8 +80,7 @@ void main() {
   /// Long enough for one tick, short enough that two cannot fit.
   final oneInterval = sessionPollInterval + const Duration(seconds: 1);
 
-  testWidgets('the timer re-reads the sessions and never the overview',
-      (tester) async {
+  testWidgets('the timer re-reads the sessions and never the overview', (tester) async {
     await pumpScreen(tester);
     expect(sessionBuilds, 1);
     expect(overviewBuilds, 1);
@@ -100,12 +91,10 @@ void main() {
     expect(sessionBuilds, 2, reason: 'the tick must re-read /Sessions');
     // The half that matters: the counts query is the expensive one and must
     // not be on a ten-second loop.
-    expect(overviewBuilds, 1,
-        reason: 'the overview carries the per-child counts and must not poll');
+    expect(overviewBuilds, 1, reason: 'the overview carries the per-child counts and must not poll');
   });
 
-  testWidgets('three intervals are exactly three re-reads, never more',
-      (tester) async {
+  testWidgets('three intervals are exactly three re-reads, never more', (tester) async {
     // One interval proves the timer ticks; several prove it ticks once per
     // interval. A timer started twice (by a rebuild, say) or one that re-arms
     // itself would pass the test above and double the polling here.
@@ -122,12 +111,10 @@ void main() {
     await tester.pump(sessionPollInterval ~/ 2);
     await tester.pump();
     expect(sessionBuilds, 4);
-    expect(overviewBuilds, 1,
-        reason: 'the overview carries the per-child counts and must not poll');
+    expect(overviewBuilds, 1, reason: 'the overview carries the per-child counts and must not poll');
   });
 
-  testWidgets('a tick is skipped while a command waits on its read-back',
-      (tester) async {
+  testWidgets('a tick is skipped while a command waits on its read-back', (tester) async {
     final container = await pumpScreen(tester);
     expect(sessionBuilds, 1);
 
@@ -135,9 +122,13 @@ void main() {
     await tester.pump(oneInterval);
     await tester.pumpAndSettle();
 
-    expect(sessionBuilds, 1,
-        reason: 'the verifier is about to say what happened; the poll must not '
-            'redraw the card with the state the command has not reached yet');
+    expect(
+      sessionBuilds,
+      1,
+      reason:
+          'the verifier is about to say what happened; the poll must not '
+          'redraw the card with the state the command has not reached yet',
+    );
 
     // Skipped, not queued: once the command settles the next tick behaves
     // normally rather than firing a backlog.
@@ -154,29 +145,28 @@ void main() {
 
     // The shell builds one destination at a time, so navigating away disposes
     // this screen. Replacing it here is that, without the shell.
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: SizedBox.shrink())),
-    );
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox.shrink())));
     await tester.pump(oneInterval);
     await tester.pumpAndSettle();
 
     expect(sessionBuilds, 1, reason: 'a disposed screen must not keep polling');
   });
 
-  testWidgets('pulling to refresh re-reads the sessions, not the counts',
-      (tester) async {
+  testWidgets('pulling to refresh re-reads the sessions, not the counts', (tester) async {
     await pumpScreen(tester);
     expect(sessionBuilds, 1);
     expect(overviewBuilds, 1);
 
-    await tester
-        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-        .onRefresh();
+    await tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).onRefresh();
     await tester.pumpAndSettle();
 
     expect(sessionBuilds, 2);
-    expect(overviewBuilds, 1,
-        reason: 'a gesture a parent can repeat freely must not re-run the '
-            'per-child counts');
+    expect(
+      overviewBuilds,
+      1,
+      reason:
+          'a gesture a parent can repeat freely must not re-run the '
+          'per-child counts',
+    );
   });
 }

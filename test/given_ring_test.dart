@@ -17,21 +17,17 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   /// The painter the widget actually built.
-  Future<GivenRingPainter> painterFor(
-    WidgetTester tester,
-    CollectionGiven given,
-  ) async {
+  Future<GivenRingPainter> painterFor(WidgetTester tester, CollectionGiven given) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: Center(child: GivenRing(given: given))),
+        home: Scaffold(
+          body: Center(child: GivenRing(given: given)),
+        ),
       ),
     );
     await tester.pumpAndSettle();
     final paint = tester.widget<CustomPaint>(
-      find.descendant(
-        of: find.byType(GivenRing),
-        matching: find.byType(CustomPaint),
-      ),
+      find.descendant(of: find.byType(GivenRing), matching: find.byType(CustomPaint)),
     );
     return paint.painter! as GivenRingPainter;
   }
@@ -44,15 +40,14 @@ void main() {
   Future<Color> toneOf(WidgetTester tester, CollectionGiven given) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: Center(child: GivenRing(given: given))),
+        home: Scaffold(
+          body: Center(child: GivenRing(given: given)),
+        ),
       ),
     );
     await tester.pumpAndSettle();
     final paint = tester.widget<CustomPaint>(
-      find.descendant(
-        of: find.byType(GivenRing),
-        matching: find.byType(CustomPaint),
-      ),
+      find.descendant(of: find.byType(GivenRing), matching: find.byType(CustomPaint)),
     );
     return (paint.painter! as GivenRingPainter).tone;
   }
@@ -62,13 +57,7 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           body: Center(
-            child: GivenRing(
-              given: CollectionGiven(
-                labelled: 3,
-                total: 5,
-                mode: ShortlistMode.allow,
-              ),
-            ),
+            child: GivenRing(given: CollectionGiven(labelled: 3, total: 5, mode: ShortlistMode.allow)),
           ),
         ),
       ),
@@ -85,41 +74,25 @@ void main() {
     // child, and the ring cannot say which in its shape. Tone is what carries
     // it on screen — a deliberate trade, with the sentence one tap away on the
     // collection screen and in this ring's own spoken label.
-    final allow = await toneOf(
-      tester,
-      const CollectionGiven(labelled: 3, total: 5, mode: ShortlistMode.allow),
-    );
-    final block = await toneOf(
-      tester,
-      const CollectionGiven(labelled: 3, total: 5, mode: ShortlistMode.block),
-    );
+    final allow = await toneOf(tester, const CollectionGiven(labelled: 3, total: 5, mode: ShortlistMode.allow));
+    final block = await toneOf(tester, const CollectionGiven(labelled: 3, total: 5, mode: ShortlistMode.block));
 
     expect(allow, isNot(block));
   });
 
-  testWidgets('the arc is the share of the set that is theirs',
-      (tester) async {
+  testWidgets('the arc is the share of the set that is theirs', (tester) async {
     // **The whole content of this widget, and nothing was reading it.**
     // Hard-coded to `fraction: 1` — every collection drawn as fully given, for
     // every child — the entire suite passed. That is a confident wrong
     // statement about what a child has, which is the shape ground rule 4
     // exists to prevent.
-    final some = await painterFor(
-      tester,
-      const CollectionGiven(labelled: 3, total: 5, mode: ShortlistMode.allow),
-    );
+    final some = await painterFor(tester, const CollectionGiven(labelled: 3, total: 5, mode: ShortlistMode.allow));
     expect(some.fraction, closeTo(0.6, 0.0001));
 
-    final all = await painterFor(
-      tester,
-      const CollectionGiven(labelled: 5, total: 5, mode: ShortlistMode.allow),
-    );
+    final all = await painterFor(tester, const CollectionGiven(labelled: 5, total: 5, mode: ShortlistMode.allow));
     expect(all.fraction, 1);
 
-    final none = await painterFor(
-      tester,
-      const CollectionGiven(labelled: 0, total: 5, mode: ShortlistMode.allow),
-    );
+    final none = await painterFor(tester, const CollectionGiven(labelled: 0, total: 5, mode: ShortlistMode.allow));
     expect(none.fraction, 0);
   });
 
@@ -131,10 +104,7 @@ void main() {
     //
     // `total` is the server's and a set can be empty, so this is a case that
     // happens rather than a defensive one.
-    final painter = await painterFor(
-      tester,
-      const CollectionGiven(labelled: 0, total: 0, mode: ShortlistMode.allow),
-    );
+    final painter = await painterFor(tester, const CollectionGiven(labelled: 0, total: 0, mode: ShortlistMode.allow));
 
     expect(painter.fraction, 0);
     expect(painter.fraction.isNaN, isFalse);

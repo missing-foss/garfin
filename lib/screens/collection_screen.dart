@@ -33,15 +33,10 @@ import '../providers/auth_providers.dart';
 ///
 /// A push rather than a sheet: this is a place, and the parent has to be able
 /// to come back out of it to the grid they were on.
-Future<void> openCollection(
-  BuildContext context, {
-  required AuthSession session,
-  required LibraryItem collection,
-}) =>
+Future<void> openCollection(BuildContext context, {required AuthSession session, required LibraryItem collection}) =>
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) =>
-            CollectionScreen(session: session, collection: collection),
+        builder: (_) => CollectionScreen(session: session, collection: collection),
       ),
     );
 
@@ -67,11 +62,7 @@ void openFor(
     unawaited(openCollection(context, session: session, collection: item));
     return;
   }
-  openAssign(context, ref,
-      session: session,
-      item: item,
-      twoPane: twoPane,
-      fromCollection: fromCollection);
+  openAssign(context, ref, session: session, item: item, twoPane: twoPane, fromCollection: fromCollection);
 }
 
 /// The write preview for [item], on whichever surface this width has.
@@ -93,8 +84,7 @@ void openAssign(
     ref.read(assignPanelProvider.notifier).select(item, from: fromCollection);
     return;
   }
-  unawaited(showAssignSheet(
-      context, session: session, item: item, fromCollection: fromCollection));
+  unawaited(showAssignSheet(context, session: session, item: item, fromCollection: fromCollection));
 }
 
 /// What is inside one collection.
@@ -122,11 +112,7 @@ void openAssign(
 /// rather than the badge: a fake server answers with its fixture whatever the
 /// client asked for, so only an assertion on the query can catch this.
 class CollectionScreen extends ConsumerWidget {
-  const CollectionScreen({
-    super.key,
-    required this.session,
-    required this.collection,
-  });
+  const CollectionScreen({super.key, required this.session, required this.collection});
 
   final AuthSession session;
   final LibraryItem collection;
@@ -135,8 +121,7 @@ class CollectionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final child = ref.watch(pickedChildProvider(session));
-    final request =
-        CollectionRequest(session: session, collection: collection);
+    final request = CollectionRequest(session: session, collection: collection);
     final members = ref.watch(collectionMembersProvider(request));
 
     return Scaffold(
@@ -175,11 +160,7 @@ class CollectionScreen extends ConsumerWidget {
                           ErrorNotice(
                             message: jellyfinErrorText(
                               l10n,
-                              error is JellyfinException
-                                  ? error
-                                  : const JellyfinException(
-                                      JellyfinErrorKind.server,
-                                    ),
+                              error is JellyfinException ? error : const JellyfinException(JellyfinErrorKind.server),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -192,9 +173,7 @@ class CollectionScreen extends ConsumerWidget {
                               // members alone would read the same error back.
                               ref.invalidate(collectionSetProvider(request));
                               ref.invalidate(collectionMembersProvider(request));
-                              unawaited(ref
-                                  .read(authControllerProvider.notifier)
-                                  .refreshSession());
+                              unawaited(ref.read(authControllerProvider.notifier).refreshSession());
                             },
                             child: Text(l10n.libraryRetry),
                           ),
@@ -268,11 +247,7 @@ class _Members extends ConsumerWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            l10n.collectionEmpty,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge,
-          ),
+          child: Text(l10n.collectionEmpty, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
         ),
       );
     }
@@ -308,9 +283,7 @@ class _Members extends ConsumerWidget {
                     if (given != null)
                       Text(
                         collectionGivenText(l10n, given, child!.name),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     // The state this whole entry is about, as it exists on
                     // installs written before the container followed the
@@ -323,8 +296,7 @@ class _Members extends ConsumerWidget {
                     // reach because a screen was opened.
                     if (given != null &&
                         given.givenToChild > 0 &&
-                        collection.hasAnyLabel(child!.policy.shortlistTags) !=
-                            given.containerWantsLabel)
+                        collection.hasAnyLabel(child!.policy.shortlistTags) != given.containerWantsLabel)
                       _RepairOffer(
                         session: session,
                         collection: collection,
@@ -340,13 +312,7 @@ class _Members extends ConsumerWidget {
               // library grid with nobody picked. Gating it here left a dead
               // control on the way a parent usually arrives.
               FilledButton(
-                onPressed: () => openAssign(
-                  context,
-                  ref,
-                  session: session,
-                  item: collection,
-                  twoPane: twoPane,
-                ),
+                onPressed: () => openAssign(context, ref, session: session, item: collection, twoPane: twoPane),
                 child: Text(l10n.collectionGiveWholeSet),
               ),
             ],
@@ -378,14 +344,8 @@ class _Members extends ConsumerWidget {
             // place that knows which set the parent is looking at: the film's
             // own membership lists every set it belongs to, and writing all of
             // them would hand over collections nobody offered.
-            onTap: (item) => openFor(
-              context,
-              ref,
-              session: session,
-              item: item,
-              twoPane: twoPane,
-              fromCollection: collection,
-            ),
+            onTap: (item) =>
+                openFor(context, ref, session: session, item: item, twoPane: twoPane, fromCollection: collection),
           ),
         ),
       ],
@@ -404,12 +364,7 @@ class _Members extends ConsumerWidget {
 /// already be in, so pressing it twice is pressing it once. That is what makes
 /// offering it safe rather than needing a confirmation of its own.
 class _RepairOffer extends ConsumerStatefulWidget {
-  const _RepairOffer({
-    required this.session,
-    required this.collection,
-    required this.child,
-    required this.wantsLabel,
-  });
+  const _RepairOffer({required this.session, required this.collection, required this.child, required this.wantsLabel});
 
   final AuthSession session;
   final LibraryItem collection;
@@ -431,15 +386,11 @@ class _RepairOfferState extends ConsumerState<_RepairOffer> {
     if (label == null) return;
     setState(() => _busy = true);
     try {
-      await ref.read(assignRepositoryProvider(widget.session)).apply(
+      await ref
+          .read(assignRepositoryProvider(widget.session))
+          .apply(
             itemId: widget.collection.id,
-            diff: TagDiff([
-              TagChange(
-                child: widget.child,
-                label: label,
-                adding: widget.wantsLabel,
-              ),
-            ]),
+            diff: TagDiff([TagChange(child: widget.child, label: label, adding: widget.wantsLabel)]),
           );
       // The same refresh the write path uses, rather than an invalidation
       // list invented here that would drift from it.
@@ -450,9 +401,7 @@ class _RepairOfferState extends ConsumerState<_RepairOffer> {
       // but a button that spun and then did nothing is not a report. Said, as
       // the assign sheet says a failed write.
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).errorServer)),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).errorServer)));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -468,15 +417,9 @@ class _RepairOfferState extends ConsumerState<_RepairOffer> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.collectionRepairLoose(widget.child.name),
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(l10n.collectionRepairLoose(widget.child.name), style: theme.textTheme.bodySmall),
           const SizedBox(height: 4),
-          FilledButton.tonal(
-            onPressed: _busy ? null : _repair,
-            child: Text(l10n.collectionRepairAction),
-          ),
+          FilledButton.tonal(onPressed: _busy ? null : _repair, child: Text(l10n.collectionRepairAction)),
         ],
       ),
     );

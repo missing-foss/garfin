@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:garfin/repositories/auth_repository.dart';
 import 'package:garfin/repositories/birth_year_store.dart';
+import 'package:garfin/repositories/suggestion_choices_store.dart';
 import 'package:garfin/repositories/device_identity.dart';
 import 'package:garfin/repositories/jellyfin_api.dart';
 import 'package:garfin/repositories/jellyfin_exception.dart';
@@ -34,13 +35,9 @@ void main() {
   const secret = 'secret-value-do-not-persist';
 
   JellyfinApi apiFor(FakeJellyfinServer server) =>
-      JellyfinApiFactory(identity: identity, adapter: server)
-          .create(baseUrl: 'http://host:8096');
+      JellyfinApiFactory(identity: identity, adapter: server).create(baseUrl: 'http://host:8096');
 
-  QuickConnectSession sessionFor(
-    FakeJellyfinServer server, {
-    Duration timeout = const Duration(milliseconds: 500),
-  }) =>
+  QuickConnectSession sessionFor(FakeJellyfinServer server, {Duration timeout = const Duration(milliseconds: 500)}) =>
       QuickConnectSession(
         api: apiFor(server),
         timeout: timeout,
@@ -50,8 +47,7 @@ void main() {
 
   test('polls until the code is approved, then trades the secret', () async {
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..on('/QuickConnect/Connect', json: {'Authenticated': false})
       ..on('/QuickConnect/Connect', json: {'Authenticated': false})
       ..on('/QuickConnect/Connect', json: {'Authenticated': true})
@@ -67,11 +63,9 @@ void main() {
     expect(server.callsTo('/QuickConnect/Connect'), 3);
   });
 
-  test('the secret is sent as a query value and never as a stored one',
-      () async {
+  test('the secret is sent as a query value and never as a stored one', () async {
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..on('/QuickConnect/Connect', json: {'Authenticated': true})
       ..on('/Users/AuthenticateWithQuickConnect', json: authResultJson());
 
@@ -85,14 +79,12 @@ void main() {
       tokenStore: const SecureTokenStore(FlutterSecureStorage()),
       settings: ServerSettingsStore(prefs),
       birthYears: BirthYearStore(prefs),
+      suggestionChoices: SuggestionChoicesStore(prefs),
     );
 
     final session = sessionFor(server);
     final result = await session.run();
-    await repository.completeSignIn(
-      serverUrl: 'http://host:8096',
-      result: result,
-    );
+    await repository.completeSignIn(serverUrl: 'http://host:8096', result: result);
 
     // Not in secure storage, which is the tempting place to put it, and not in
     // preferences either. "Secure storage" is still storage: persisting the
@@ -106,8 +98,7 @@ void main() {
 
   test('the secret is dropped once the exchange succeeds', () async {
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..on('/QuickConnect/Connect', json: {'Authenticated': true})
       ..on('/Users/AuthenticateWithQuickConnect', json: authResultJson());
 
@@ -123,38 +114,27 @@ void main() {
 
   test('the secret is dropped when the code expires', () async {
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..fallback(json: {'Authenticated': false});
 
     final session = sessionFor(server, timeout: const Duration(milliseconds: 30));
 
     await expectLater(
       session.run(),
-      throwsA(
-        isA<JellyfinException>().having(
-          (e) => e.kind,
-          'kind',
-          JellyfinErrorKind.quickConnectExpired,
-        ),
-      ),
+      throwsA(isA<JellyfinException>().having((e) => e.kind, 'kind', JellyfinErrorKind.quickConnectExpired)),
     );
     expect(session.holdsSecret, isFalse);
   });
 
   test('the secret is dropped on dispose, mid-pairing', () async {
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..fallback(json: {'Authenticated': false});
 
     final session = sessionFor(server, timeout: const Duration(seconds: 30));
     final pending = expectLater(
       session.run(),
-      throwsA(
-        isA<JellyfinException>()
-            .having((e) => e.kind, 'kind', JellyfinErrorKind.cancelled),
-      ),
+      throwsA(isA<JellyfinException>().having((e) => e.kind, 'kind', JellyfinErrorKind.cancelled)),
     );
 
     // Let the pairing get as far as holding a secret, then close the screen.
@@ -167,8 +147,7 @@ void main() {
 
   test('backs off between polls and stops growing at the cap', () async {
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..fallback(json: {'Authenticated': false});
 
     final session = QuickConnectSession(
@@ -191,8 +170,7 @@ void main() {
 
   test('a poke cuts the wait short, so a resume is answered quickly', () async {
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..fallback(json: {'Authenticated': false});
 
     // A long first interval: without a poke, only the very first poll happens
@@ -229,17 +207,12 @@ void main() {
     session.dispose();
   });
 
-  test('a poke during a poll is not lost: the next poll follows the answer',
-      () async {
+  test('a poke during a poll is not lost: the next poll follows the answer', () async {
     // Every poll takes 100 ms to answer, so there is a window in which the
     // poll is in flight and the session has no wait to cut.
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
-      ..fallback(
-        json: {'Authenticated': false},
-        delay: const Duration(milliseconds: 100),
-      );
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
+      ..fallback(json: {'Authenticated': false}, delay: const Duration(milliseconds: 100));
 
     final session = QuickConnectSession(
       api: apiFor(server),
@@ -271,10 +244,8 @@ void main() {
 
   test('a dropped connection keeps the pairing alive', () async {
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
-      ..on('/QuickConnect/Connect',
-          failWith: DioExceptionType.connectionError)
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Connect', failWith: DioExceptionType.connectionError)
       ..on('/QuickConnect/Connect', json: {'Authenticated': true})
       ..on('/Users/AuthenticateWithQuickConnect', json: authResultJson());
 
@@ -286,22 +257,19 @@ void main() {
     expect(result.user.name, 'Alex');
   });
 
-  test('starts the pairing with a POST, which is the documented route',
-      () async {
+  test('starts the pairing with a POST, which is the documented route', () async {
     // Measured on 10.11.11: the server's own openapi.json lists only `post` for
     // /QuickConnect/Initiate. The GET this project's docs used to specify still
     // answers 200 today, which is precisely why a wrong method here would not
     // show up until the version that finally removes it.
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..on('/QuickConnect/Connect', json: {'Authenticated': true})
       ..on('/Users/AuthenticateWithQuickConnect', json: authResultJson());
 
     await sessionFor(server).run();
 
-    final initiate = server.requests
-        .firstWhere((r) => r.path == '/QuickConnect/Initiate');
+    final initiate = server.requests.firstWhere((r) => r.path == '/QuickConnect/Initiate');
     expect(initiate.method, 'POST');
   });
 
@@ -312,26 +280,18 @@ void main() {
     // told their password was wrong, and would go and change a password that
     // was never involved.
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..on('/QuickConnect/Connect', json: <String, dynamic>{}, status: 401);
 
     await expectLater(
       sessionFor(server).run(),
-      throwsA(
-        isA<JellyfinException>().having(
-          (e) => e.kind,
-          'kind',
-          JellyfinErrorKind.quickConnectUnavailable,
-        ),
-      ),
+      throwsA(isA<JellyfinException>().having((e) => e.kind, 'kind', JellyfinErrorKind.quickConnectUnavailable)),
     );
   });
 
   test('a rejected poll does end the pairing', () async {
     final server = FakeJellyfinServer()
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': secret})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
       ..on('/QuickConnect/Connect', json: <String, dynamic>{}, status: 404);
 
     // A 404 is the server saying it has forgotten this secret. That *is* an
@@ -339,13 +299,7 @@ void main() {
     // more minutes.
     await expectLater(
       sessionFor(server).run(),
-      throwsA(
-        isA<JellyfinException>().having(
-          (e) => e.kind,
-          'kind',
-          JellyfinErrorKind.quickConnectExpired,
-        ),
-      ),
+      throwsA(isA<JellyfinException>().having((e) => e.kind, 'kind', JellyfinErrorKind.quickConnectExpired)),
     );
   });
 }
@@ -365,10 +319,7 @@ Future<void> _settle(Future<Object?> future) async {
 
 /// Waits until [done] holds, checking every few milliseconds, and gives up
 /// after [within] so a failure is an expectation rather than a hung test.
-Future<void> _until(
-  bool Function() done, {
-  Duration within = const Duration(seconds: 2),
-}) async {
+Future<void> _until(bool Function() done, {Duration within = const Duration(seconds: 2)}) async {
   final deadline = DateTime.now().add(within);
   while (!done() && DateTime.now().isBefore(deadline)) {
     await Future<void>.delayed(const Duration(milliseconds: 5));

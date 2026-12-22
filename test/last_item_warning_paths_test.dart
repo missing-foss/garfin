@@ -50,26 +50,11 @@ void main() {
   const emma = JellyfinUser(
     id: 'kid-1',
     name: 'Emma',
-    policy: UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-emma'],
-      blockedTags: [],
-    ),
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
   );
 
-  const film = LibraryItem(
-    id: 'item-1',
-    name: 'Paddington',
-    type: 'Movie',
-    tags: <String>[],
-  );
-  const boxSet = LibraryItem(
-    id: 'set-1',
-    name: 'Paddington Collection',
-    type: 'BoxSet',
-    tags: <String>['kids-emma'],
-  );
+  const film = LibraryItem(id: 'item-1', name: 'Paddington', type: 'Movie', tags: <String>[]);
+  const boxSet = LibraryItem(id: 'set-1', name: 'Paddington Collection', type: 'BoxSet', tags: <String>['kids-emma']);
   final set = CollectionSet(
     collection: boxSet,
     members: [
@@ -103,74 +88,50 @@ void main() {
         '/Items',
         (q) => q['tags'] == 'kids-emma' && q['Limit'] != 0,
         json: <String, dynamic>{
-          'Items': [for (final id in ids) <String, dynamic>{'Id': id}],
+          'Items': [
+            for (final id in ids) <String, dynamic>{'Id': id},
+          ],
           'TotalRecordCount': ids.length,
         },
       );
   }
 
-  int writes() =>
-      server.requests.where((r) => r.method == 'POST').length;
+  int writes() => server.requests.where((r) => r.method == 'POST').length;
 
-  Future<ProviderContainer> container({
-    required LibraryItem item,
-    required bool hasLabel,
-  }) async {
+  Future<ProviderContainer> container({required LibraryItem item, required bool hasLabel}) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
     final c = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: identity, adapter: server),
-        ),
-        assignRowsProvider(AssignRequest(session: session, item: item))
-            .overrideWith(
-          (ref) async {
-            ref.keepAlive(); // as the real body does
-            return [
-              AssignRow(
-                child: emma,
-                label: 'kids-emma',
-                hasLabel: hasLabel,
-                visibleCount: 3,
-                libraryTotal: 10,
-              ),
-            ];
-          },
-        ),
-        collectionSetProvider(
-          const CollectionRequest(session: session, collection: boxSet),
-        ).overrideWith((ref) async {
+        jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
+        assignRowsProvider(AssignRequest(session: session, item: item)).overrideWith((ref) async {
+          ref.keepAlive(); // as the real body does
+          return [AssignRow(child: emma, label: 'kids-emma', hasLabel: hasLabel, visibleCount: 3, libraryTotal: 10)];
+        }),
+        collectionSetProvider(const CollectionRequest(session: session, collection: boxSet)).overrideWith((ref) async {
           ref.keepAlive(); // as the real body does
           return set;
         }),
-        collectionIndexProvider(session)
-            .overrideWith((ref) async {
-              ref.keepAlive(); // as the real body does
-              return const CollectionIndex.empty();
-            }),
-        kidsOverviewProvider(session).overrideWith(
-          (ref) async {
-            ref.keepAlive(); // as the real body does
-            return const KidsOverview(
-              shortlisted: [KidSummary(user: emma)],
-              withoutShortlist: [],
-            );
-          },
-        ),
+        collectionIndexProvider(session).overrideWith((ref) async {
+          ref.keepAlive(); // as the real body does
+          return const CollectionIndex.empty();
+        }),
+        kidsOverviewProvider(session).overrideWith((ref) async {
+          ref.keepAlive(); // as the real body does
+          return const KidsOverview(
+            shortlisted: [KidSummary(user: emma)],
+            withoutShortlist: [],
+          );
+        }),
       ],
     );
     addTearDown(c.dispose);
     return c;
   }
 
-  Future<void> pumpApp(
-    WidgetTester tester,
-    ProviderContainer c,
-    Widget body,
-  ) async {
+  Future<void> pumpApp(WidgetTester tester, ProviderContainer c, Widget body) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: c,
@@ -194,15 +155,10 @@ void main() {
     expect(writes(), before, reason: 'Cancel must write nothing');
   }
 
-  testWidgets('Apply: taking back a set that is all the child has',
-      (tester) async {
+  testWidgets('Apply: taking back a set that is all the child has', (tester) async {
     script(ids: ['set-1', 'film-1', 'film-2', 'film-3']);
     final c = await container(item: boxSet, hasLabel: true);
-    await pumpApp(
-      tester,
-      c,
-      AssignView(session: session, item: boxSet, onClose: () {}),
-    );
+    await pumpApp(tester, c, AssignView(session: session, item: boxSet, onClose: () {}));
 
     await tester.tap(find.byType(SwitchListTile));
     await settle(tester);
@@ -212,16 +168,11 @@ void main() {
     await cancelAndExpectNoWrite(tester, 0);
   });
 
-  testWidgets("the toast's Undo of the only thing the child was given",
-      (tester) async {
+  testWidgets("the toast's Undo of the only thing the child was given", (tester) async {
     // After the give, item-1 is the one item carrying the label.
     script(ids: ['item-1']);
     final c = await container(item: film, hasLabel: false);
-    await pumpApp(
-      tester,
-      c,
-      AssignView(session: session, item: film, onClose: () {}),
-    );
+    await pumpApp(tester, c, AssignView(session: session, item: film, onClose: () {}));
 
     await tester.tap(find.byType(SwitchListTile));
     await settle(tester);
@@ -237,18 +188,17 @@ void main() {
     await cancelAndExpectNoWrite(tester, afterGive);
   });
 
-  testWidgets("Activity's Undo of the only thing the child was given",
-      (tester) async {
+  testWidgets("Activity's Undo of the only thing the child was given", (tester) async {
     script(ids: ['item-1']);
     final c = await container(item: film, hasLabel: false);
     // The give, made through the repository so it lands in the log the
     // screen reads.
     await tester.runAsync(
-      () => c.read(assignRepositoryProvider(session)).apply(
+      () => c
+          .read(assignRepositoryProvider(session))
+          .apply(
             itemId: 'item-1',
-            diff: TagDiff(
-              [TagChange(child: emma, label: 'kids-emma', adding: true)],
-            ),
+            diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
           ),
     );
     final afterGive = writes();
@@ -264,8 +214,7 @@ void main() {
     await cancelAndExpectNoWrite(tester, afterGive);
   });
 
-  testWidgets("Activity's Undo of a set that is all the child has",
-      (tester) async {
+  testWidgets("Activity's Undo of a set that is all the child has", (tester) async {
     script(ids: ['set-1', 'film-1', 'film-2', 'film-3']);
     // What Activity re-resolves the set from: the members, asked fresh.
     server.onQuery(
@@ -273,20 +222,19 @@ void main() {
       (q) => q['parentId'] == 'set-1',
       json: <String, dynamic>{
         'Items': [
-          for (final id in ['film-1', 'film-2', 'film-3'])
-            <String, dynamic>{'Id': id, 'Name': id, 'Type': 'Movie'},
+          for (final id in ['film-1', 'film-2', 'film-3']) <String, dynamic>{'Id': id, 'Name': id, 'Type': 'Movie'},
         ],
         'TotalRecordCount': 3,
       },
     );
     final c = await container(item: boxSet, hasLabel: false);
     await tester.runAsync(
-      () => c.read(assignRepositoryProvider(session)).applyToCollection(
+      () => c
+          .read(assignRepositoryProvider(session))
+          .applyToCollection(
             collectionId: 'set-1',
             memberIds: const ['film-1', 'film-2', 'film-3'],
-            diff: TagDiff(
-              [TagChange(child: emma, label: 'kids-emma', adding: true)],
-            ),
+            diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
           ),
     );
     final afterGive = writes();
@@ -305,18 +253,17 @@ void main() {
     script(ids: ['set-1', 'film-1', 'film-3']);
     server.onQuery('/Items/film-2', (_) => true, status: 500);
     final c = await container(item: boxSet, hasLabel: false);
-    await pumpApp(
-      tester,
-      c,
-      AssignView(session: session, item: boxSet, onClose: () {}),
-    );
+    await pumpApp(tester, c, AssignView(session: session, item: boxSet, onClose: () {}));
 
     await tester.tap(find.byType(SwitchListTile));
     await settle(tester);
     await tester.tap(find.byType(FilledButton));
     await settle(tester);
-    expect(find.byType(OutlinedButton), findsOneWidget,
-        reason: 'the set is partly written and the reversal is offered');
+    expect(
+      find.byType(OutlinedButton),
+      findsOneWidget,
+      reason: 'the set is partly written and the reversal is offered',
+    );
     final afterGive = writes();
 
     await tester.tap(find.byType(OutlinedButton));
@@ -333,9 +280,7 @@ void main() {
 /// own work is real async and needs `runAsync` to complete at all.
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
     await tester.pump(const Duration(milliseconds: 50));
   }
 }

@@ -33,13 +33,13 @@ void main() {
   const authenticate = '/Users/AuthenticateWithQuickConnect';
 
   Map<String, dynamic> authenticated({required bool admin}) => <String, dynamic>{
-        'AccessToken': 'token-qc',
-        'User': <String, dynamic>{
-          'Id': 'admin-1',
-          'Name': 'Alex',
-          'Policy': <String, dynamic>{'IsAdministrator': admin, 'IsDisabled': false},
-        },
-      };
+    'AccessToken': 'token-qc',
+    'User': <String, dynamic>{
+      'Id': 'admin-1',
+      'Name': 'Alex',
+      'Policy': <String, dynamic>{'IsAdministrator': admin, 'IsDisabled': false},
+    },
+  };
 
   late FakeJellyfinServer server;
 
@@ -54,11 +54,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
         jellyfinApiFactoryProvider.overrideWith(
-          (ref) => JellyfinApiFactory(
-            identity: identity,
-            adapter: server,
-            signals: ref.watch(sessionSignalsProvider),
-          ),
+          (ref) => JellyfinApiFactory(identity: identity, adapter: server, signals: ref.watch(sessionSignalsProvider)),
         ),
       ],
     );
@@ -91,11 +87,7 @@ void main() {
 
     await c.read(quickConnectControllerProvider.notifier).start(serverUrl);
 
-    expect(seen.map((s) => s.runtimeType), [
-      QuickConnectStarting,
-      QuickConnectWaiting,
-      QuickConnectSucceeded,
-    ]);
+    expect(seen.map((s) => s.runtimeType), [QuickConnectStarting, QuickConnectWaiting, QuickConnectSucceeded]);
     expect((seen[1] as QuickConnectWaiting).code, '123456');
     final auth = c.read(authControllerProvider).value;
     expect(auth, isA<AuthSignedIn>());
@@ -143,9 +135,7 @@ void main() {
     // and with it the session. Its run then ends at once, cancelled; a session
     // left alive would go on sleeping and polling for its whole three minutes.
     sub.close();
-    final ended = await run
-        .then((_) => true)
-        .timeout(const Duration(seconds: 2), onTimeout: () => false);
+    final ended = await run.then((_) => true).timeout(const Duration(seconds: 2), onTimeout: () => false);
     expect(ended, isTrue, reason: 'the pairing outlived the screen');
 
     final polls = server.callsTo(connect);
@@ -160,25 +150,28 @@ void main() {
       ..on(initiate, json: {'Code': '111111', 'Secret': 's-1'})
       // Slow, so the first pairing's cancellation lands while the second is
       // still starting: the moment its ending could reach the screen.
-      ..on(initiate,
-          json: {'Code': '222222', 'Secret': 's-2'}, delay: const Duration(milliseconds: 300))
+      ..on(initiate, json: {'Code': '222222', 'Secret': 's-2'}, delay: const Duration(milliseconds: 300))
       ..on(connect, json: {'Authenticated': false});
     final seen = <QuickConnectState>[];
     c.listen(quickConnectControllerProvider, (_, next) => seen.add(next));
     final controller = c.read(quickConnectControllerProvider.notifier);
 
     final first = controller.start(serverUrl);
-    await until(() => switch (c.read(quickConnectControllerProvider)) {
-          QuickConnectWaiting(:final code) => code == '111111',
-          _ => false,
-        });
+    await until(
+      () => switch (c.read(quickConnectControllerProvider)) {
+        QuickConnectWaiting(:final code) => code == '111111',
+        _ => false,
+      },
+    );
 
     final restartedAt = seen.length;
     unawaited(controller.start(serverUrl));
-    await until(() => switch (c.read(quickConnectControllerProvider)) {
-          QuickConnectWaiting(:final code) => code == '222222',
-          _ => false,
-        });
+    await until(
+      () => switch (c.read(quickConnectControllerProvider)) {
+        QuickConnectWaiting(:final code) => code == '222222',
+        _ => false,
+      },
+    );
 
     // The first run ends cancelled; its ending must not reach the screen, not
     // even for a frame before the second code replaces it.
@@ -189,4 +182,3 @@ void main() {
     expect((now as QuickConnectWaiting).code, '222222');
   });
 }
-

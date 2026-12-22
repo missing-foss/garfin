@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
 import 'app_localizations.dart';
@@ -24,8 +26,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get serverAddressHint => 'http://jellyfin.local:8096';
 
   @override
-  String get serverAddressHelp =>
-      'Garfin la retient, vous ne la tapez qu\'une fois.';
+  String get serverAddressHelp => 'Garfin la retient, vous ne la tapez qu\'une fois.';
 
   @override
   String get continueLabel => 'Continuer';
@@ -69,7 +70,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String signedInAs(String name) {
-    return 'Connecté en tant que $name';
+    return 'Compte connecté : $name';
   }
 
   @override
@@ -88,12 +89,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce téléphone oublie votre connexion à Jellyfin et demande au serveur de ne plus l\'accepter. Pour utiliser Garfin à nouveau, il faudra vous reconnecter ou associer de nouveau ce téléphone avec Quick Connect.';
 
   @override
-  String get homeNextUpBody =>
-      'La connexion est faite. Les écrans Enfants et Bibliothèque arrivent ensuite.';
+  String get homeNextUpBody => 'La connexion est faite. Les écrans Enfants et Bibliothèque arrivent ensuite.';
 
   @override
-  String get offlineNotice =>
-      'Garfin n\'arrive pas à joindre le serveur pour le moment. Voici ce qu\'il savait déjà.';
+  String get offlineNotice => 'Garfin n\'arrive pas à joindre le serveur pour le moment. Voici ce qu\'il savait déjà.';
 
   @override
   String get noticeCredentialsDropped =>
@@ -116,16 +115,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce téléphone ne fait pas confiance au certificat du serveur. Sur votre réseau local, utilisez son adresse http://, ou installez le certificat du serveur sur ce téléphone.';
 
   @override
-  String get errorUnauthorized =>
-      'Ce nom d\'utilisateur ou ce mot de passe ne correspond pas.';
+  String get errorUnauthorized => 'Ce nom d\'utilisateur ou ce mot de passe ne correspond pas.';
 
   @override
-  String get errorForbidden =>
-      'Ce compte n\'a pas le droit de faire cela sur le serveur.';
+  String get errorForbidden => 'Ce compte n\'a pas le droit de faire cela sur le serveur.';
 
   @override
-  String get errorNotFound =>
-      'Quelque chose a répondu à cette adresse, mais ce n\'était pas Jellyfin.';
+  String get errorNotFound => 'Quelque chose a répondu à cette adresse, mais ce n\'était pas Jellyfin.';
 
   @override
   String errorMoved(String address) {
@@ -133,16 +129,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get errorMovedNoAddress =>
-      'Ce serveur a changé d\'adresse sans indiquer laquelle. Vérifiez son adresse.';
+  String get errorMovedNoAddress => 'Ce serveur a changé d\'adresse sans indiquer laquelle. Vérifiez son adresse.';
 
   @override
-  String get errorServer =>
-      'Le serveur a rencontré un problème. Réessayez dans un instant.';
+  String get errorServer => 'Le serveur a rencontré un problème. Réessayez dans un instant.';
 
   @override
-  String get errorQuickConnectExpired =>
-      'Ce code a expiré. Demandez-en un nouveau.';
+  String get errorQuickConnectExpired => 'Ce code a expiré. Demandez-en un nouveau.';
 
   @override
   String get errorQuickConnectUnavailable =>
@@ -173,20 +166,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get unlockFailed => 'Cela ne correspond pas. Réessayez.';
 
   @override
-  String get unlockCancelled =>
-      'Annulé. Touchez Déverrouiller quand vous voulez.';
+  String get unlockCancelled => 'Annulé. Touchez Déverrouiller quand vous voulez.';
 
   @override
-  String get unlockTooManyTries =>
-      'Trop d\'essais. Patientez un instant, puis réessayez.';
+  String get unlockTooManyTries => 'Trop d\'essais. Patientez un instant, puis réessayez.';
 
   @override
-  String get unlockUsePinInstead =>
-      'Trop d\'essais avec l\'empreinte. Utilisez le code ou le schéma de l\'appareil.';
+  String get unlockUsePinInstead => 'Trop d\'essais avec l\'empreinte. Utilisez le code ou le schéma de l\'appareil.';
 
   @override
-  String get unlockError =>
-      'Le téléphone n\'a pas pu le demander pour le moment. Réessayez.';
+  String get unlockError => 'Le téléphone n\'a pas pu le demander pour le moment. Réessayez.';
 
   @override
   String get unlockCannotEnforce =>
@@ -202,8 +191,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsUnlockRequire => 'Demander à l\'ouverture de Garfin';
 
   @override
-  String get settingsUnlockRequireSubtitle =>
-      'Garfin garde une connexion administrateur à votre serveur Jellyfin.';
+  String get settingsUnlockRequireSubtitle => 'Garfin garde une connexion administrateur à votre serveur Jellyfin.';
 
   @override
   String get settingsAllowScreenshots => 'Autoriser les captures d\'écran';
@@ -228,12 +216,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String unlockTimeoutMinutes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count minutes', one: '1 minute');
     return '$_temp0';
   }
 
@@ -248,8 +231,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Garfin s\'occupe des enfants qui ont déjà une liste sur votre serveur Jellyfin. Créez-en une pour le compte d\'un enfant, et il apparaîtra ici.';
 
   @override
-  String get kidsWelcomeNoneLink =>
-      'Le contrôle parental dans la documentation Jellyfin';
+  String get kidsWelcomeNoneLink => 'Le contrôle parental dans la documentation Jellyfin';
 
   @override
   String get kidsLabelClashHeading => 'Étiquettes à changer';
@@ -270,12 +252,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String kidsAgeYears(int years) {
-    String _temp0 = intl.Intl.pluralLogic(
-      years,
-      locale: localeName,
-      other: '$years ans',
-      one: '$years an',
-    );
+    String _temp0 = intl.Intl.pluralLogic(years, locale: localeName, other: '$years ans', one: '$years an');
     return '$_temp0';
   }
 
@@ -309,12 +286,146 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get kidsLabelsAllow =>
-      'Liste de sélection basée sur les étiquettes suivantes :';
+  String kidsSuggestionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions',
+      one: '$count suggestion',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get kidsLabelsBlock =>
-      'Liste d\'exclusion basée sur les étiquettes suivantes :';
+  String kidsSuggestionsSection(String name) {
+    return 'Suggestions pour $name';
+  }
+
+  @override
+  String kidsSuggestionsLead(String name) {
+    return 'Sur votre serveur, dans la limite d\'âge fixée pour $name, pas encore partagés avec $name.';
+  }
+
+  @override
+  String kidsSuggestionsLeadAge(String name) {
+    return 'Sur votre serveur, pas encore partagés avec $name et adaptés à son âge.';
+  }
+
+  @override
+  String get kidsSuggestionsNeedLimit =>
+      'Définissez une limite d\'âge ou une année de naissance pour recevoir des suggestions.';
+
+  @override
+  String get kidsSuggestionsFilms => 'Films';
+
+  @override
+  String get kidsSuggestionsSeries => 'Séries';
+
+  @override
+  String get kidsSuggestionsBoth => 'Les deux';
+
+  @override
+  String get kidsSuggestionKindFilm => 'Film';
+
+  @override
+  String get kidsSuggestionKindSeries => 'Série';
+
+  @override
+  String kidsSuggestionWhyWatched(String title, String name) {
+    return 'Même genre : $title, regardé par $name';
+  }
+
+  @override
+  String get kidsSuggestionWhyNew => 'Nouveau sur le serveur';
+
+  @override
+  String kidsSuggestionWhyRated(String rating) {
+    return 'Noté $rating sur le serveur';
+  }
+
+  @override
+  String kidsSuggestionWhySet(String set, String name) {
+    return 'Fait partie de la collection $set, commencée par $name';
+  }
+
+  @override
+  String kidsSuggestionWhyWithinAge(String name) {
+    return 'Dans son âge, pas encore vu';
+  }
+
+  @override
+  String kidsSuggestionWhyAboveAge(String name, int age) {
+    return 'Un peu au-dessus de son âge ($age+)';
+  }
+
+  @override
+  String get kidsSuggestionWhyNoRating => 'Sans classification d’âge : à vérifier';
+
+  @override
+  String get kidsSuggestionMore => 'Suggérer d’autres';
+
+  @override
+  String get kidsSuggestionShow => 'Afficher des suggestions';
+
+  @override
+  String kidsSuggestionRefresh(String name) {
+    return 'Nouvelles suggestions pour $name';
+  }
+
+  @override
+  String get kidsSuggestionUpdated => 'Suggestions mises à jour';
+
+  @override
+  String kidsSuggestionEmptyTitle(String name) {
+    return 'Rien de nouveau pour $name';
+  }
+
+  @override
+  String kidsSuggestionEmptyBody(String name) {
+    return '$name voit déjà tous les titres de son âge sur le serveur, ou ils sont mis de côté.';
+  }
+
+  @override
+  String kidsSuggestionSetAside(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Mis de côté : $count');
+    return '$_temp0';
+  }
+
+  @override
+  String get kidsSuggestionAdd => 'Ajouter';
+
+  @override
+  String get kidsSuggestionNotNow => 'Pas maintenant';
+
+  @override
+  String kidsSuggestionNotFor(String name) {
+    return 'Pas pour $name';
+  }
+
+  @override
+  String kidsSuggestionHidden(String period) {
+    return 'Masqué pendant $period';
+  }
+
+  @override
+  String kidsSuggestionNever(String name) {
+    return 'Ne sera plus suggéré à $name';
+  }
+
+  @override
+  String get suggestionsPeriodThreeMonths => '3 mois';
+
+  @override
+  String get suggestionsPeriodSixMonths => '6 mois';
+
+  @override
+  String get suggestionsPeriodOneYear => '1 an';
+
+  @override
+  String get kidsLabelsAllow => 'Liste de sélection basée sur les étiquettes suivantes :';
+
+  @override
+  String get kidsLabelsBlock => 'Liste d\'exclusion basée sur les étiquettes suivantes :';
 
   @override
   String kidsServerSection(String name) {
@@ -322,22 +433,26 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get kidsServerExplainAction =>
-      'Qu\'est-ce qui est défini dans Jellyfin ?';
+  String get kidsServerExplainAction => 'Qu\'est-ce qui est défini dans Jellyfin ?';
 
   @override
   String kidsServerExplainMode(String name) {
-    return 'Garfin ajoute et retire des titres de la liste de $name. La liste elle-même — et le fait qu\'elle soit une liste de sélection ou d\'exclusion — est définie dans Jellyfin.';
+    return 'Garfin ajoute et retire des titres de la liste attribuée à $name. La liste elle-même — et le fait qu\'elle soit une liste de sélection ou d\'exclusion — est définie dans Jellyfin.';
   }
 
   @override
   String kidsServerExplainPolicy(Object name) {
-    return 'La limite d\'âge et les horaires sont les réglages Jellyfin de $name. Garfin les lit et ne les modifie jamais.';
+    return 'La limite d\'âge et les horaires sont des réglages Jellyfin propres à $name. Garfin les lit et ne les modifie jamais.';
   }
 
   @override
   String kidsServerExplainWhere(String name) {
     return 'Pour les modifier, ouvrez Jellyfin et allez dans Tableau de bord → Utilisateurs → $name → Contrôle parental.';
+  }
+
+  @override
+  String kidsServerExplainApps(String name) {
+    return 'Tout ceci suit $name dans chaque application connectée à son compte, sur la télé comme sur un téléphone. Le mode enfant d\'une application TV est un verrou, pas un filtre : activez-le quand l\'application est connectée avec le compte attribué à $name, jamais avec le vôtre. Sur une télé, ne laissez dans l\'application que le compte attribué à $name, ou mettez un code PIN sur les autres comptes.';
   }
 
   @override
@@ -395,8 +510,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count titres que $name n\'a pas encore',
-      one: '$count titre que $name n\'a pas encore',
+      other: '$count titres pas encore donnés à $name',
+      one: '$count titre pas encore donné à $name',
     );
     return '$_temp0';
   }
@@ -419,12 +534,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String libraryItemCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count titres',
-      one: '$count titre',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count titres', one: '$count titre');
     return '$_temp0';
   }
 
@@ -474,23 +584,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String libraryCollectionCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count titres',
-      one: '$count titre',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count titres', one: '$count titre');
     return '$_temp0';
   }
 
   @override
   String libraryEpisodeCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count épisodes',
-      one: '$count épisode',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count épisodes', one: '$count épisode');
     return '$_temp0';
   }
 
@@ -554,7 +654,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String libraryHintAboveAge(String name) {
-    return 'Au-dessus de l\'âge de $name';
+    return 'Au-dessus de l\'âge prévu pour $name';
   }
 
   @override
@@ -582,23 +682,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String detailGenres(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Genres',
-      one: 'Genre',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Genres', one: 'Genre');
     return '$_temp0';
   }
 
   @override
   String detailStudios(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Studios',
-      one: 'Studio',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Studios', one: 'Studio');
     return '$_temp0';
   }
 
@@ -657,18 +747,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get assignUndone => 'Rétabli';
 
   @override
-  String get assignNoChildren =>
-      'Aucun enfant n\'a encore de sélection configurée.';
+  String get assignNoChildren => 'Aucun enfant n\'a encore de sélection configurée.';
 
   @override
   String assignCollectionNote(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Les étiquettes sont posées sur les $count titres de la collection, et sur la collection elle-même.',
-      one:
-          'Les étiquettes sont posées sur le $count titre de la collection, et sur la collection elle-même.',
+      other: 'Les étiquettes sont posées sur les $count titres de la collection, et sur la collection elle-même.',
+      one: 'Les étiquettes sont posées sur le $count titre de la collection, et sur la collection elle-même.',
     );
     return '$_temp0';
   }
@@ -678,8 +765,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Fait partie de $name — $count titres dans l\'ensemble.',
-      one: 'Fait partie de $name — $count titre dans l\'ensemble.',
+      other: 'Fait partie de la collection $name — $count titres dans l\'ensemble.',
+      one: 'Fait partie de la collection $name — $count titre dans l\'ensemble.',
     );
     return '$_temp0';
   }
@@ -689,7 +776,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String assignSetTogetherBody(String title, String name) {
-    return '$title fait partie de $name. Le reste de l\'ensemble peut suivre en même temps.';
+    return '$title fait partie de la collection $name. Le reste de l\'ensemble peut suivre en même temps.';
   }
 
   @override
@@ -702,12 +789,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String assignSetTogetherAll(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Les $count',
-      one: 'Le $count',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Les $count', one: 'Le $count');
     return '$_temp0';
   }
 
@@ -727,8 +809,7 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Les $count titres ont été modifiés, mais pas la collection elle-même.',
+      other: 'Les $count titres ont été modifiés, mais pas la collection elle-même.',
       one: 'Le $count titre a été modifié, mais pas la collection elle-même.',
     );
     return '$_temp0';
@@ -807,8 +888,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsRefreshCacheDone => 'Nouvelle interrogation du serveur';
 
   @override
-  String get settingsCollectionPrompt =>
-      'Quand un titre fait partie d\'une collection';
+  String get settingsCollectionPrompt => 'Quand un titre fait partie d\'une collection';
 
   @override
   String get settingsCollectionPromptAsk => 'Demander à chaque fois';
@@ -820,15 +900,365 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsCollectionPromptNever => 'Seulement le titre choisi';
 
   @override
-  String get settingsRefreshAfterWrite =>
-      'Actualiser le titre après l\'avoir étiqueté';
+  String get settingsRefreshAfterWrite => 'Actualiser le titre après l\'avoir étiqueté';
 
   @override
-  String get settingsRefreshAfterWriteSubtitle =>
-      'Plus lent. La modification apparaît tout de suite dans Jellyfin.';
+  String get settingsRefreshAfterWriteSubtitle => 'Plus lent. La modification apparaît tout de suite dans Jellyfin.';
 
   @override
   String get settingsHideShared => 'Masquer ce qu\'un enfant a déjà';
+
+  @override
+  String get settingsSectionRatings => 'Classifications d\'âge';
+
+  @override
+  String get ratingsHowRead => 'Lire les classifications';
+
+  @override
+  String get ratingsNew => 'NOUVEAU';
+
+  @override
+  String ratingsHouseholdSub(String ratings, String toPlace) {
+    return 'Table du foyer · $ratings · $toPlace';
+  }
+
+  @override
+  String ratingsHouseholdSubPlaced(String ratings) {
+    return 'Table du foyer · $ratings';
+  }
+
+  @override
+  String get ratingsHouseholdSubLoading => 'Table du foyer';
+
+  @override
+  String ratingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count classifications',
+      one: '1 classification',
+      zero: 'aucune classification',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingsToPlaceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count à placer', one: '1 à placer');
+    return '$_temp0';
+  }
+
+  @override
+  String ratingsLineUpTo(int age) {
+    return 'Jusqu\'à $age ans';
+  }
+
+  @override
+  String ratingsLineWithExceptions(int age, String exceptions) {
+    return 'Jusqu\'à $age ans · $exceptions';
+  }
+
+  @override
+  String ratingsExceptionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count exceptions', one: '1 exception');
+    return '$_temp0';
+  }
+
+  @override
+  String get ratingsLineNone => 'Pas encore d\'âge : indiquez une année de naissance sur sa carte';
+
+  @override
+  String ratingsLinePickTitle(String name) {
+    return 'Suggestions pour $name : jusqu\'à';
+  }
+
+  @override
+  String ratingsLineFromBirthYear(int age) {
+    return 'Selon l\'année de naissance (jusqu\'à $age ans)';
+  }
+
+  @override
+  String get ratingsLineFromBirthYearUnset => 'Selon l\'année de naissance (pas encore indiquée)';
+
+  @override
+  String get ratingsNote =>
+      'Seulement ce que Garfin suggère. Les limites et étiquettes du serveur décident toujours de ce qu\'un enfant peut ouvrir.';
+
+  @override
+  String get ratingsTableLead =>
+      'Comment ce foyer lit les classifications, réglé une fois. Cela ne change que ce que Garfin suggère : un titre masqué par le serveur reste masqué.';
+
+  @override
+  String get ratingsToPlace => 'À placer';
+
+  @override
+  String get ratingsPlaced => 'Placées ici';
+
+  @override
+  String get ratingsSwiss => 'Suisse';
+
+  @override
+  String get ratingsFrenchCinema => 'Cinéma (France)';
+
+  @override
+  String get ratingsFrenchTv => 'Télévision (France)';
+
+  @override
+  String get ratingsGerman => 'Allemagne';
+
+  @override
+  String get ratingsBritish => 'Royaume-Uni';
+
+  @override
+  String get ratingsUsFilm => 'Cinéma (États-Unis)';
+
+  @override
+  String get ratingsUsTv => 'Télévision (États-Unis)';
+
+  @override
+  String get ratingsFromName => 'Lues dans le nom';
+
+  @override
+  String get ratingsFromServer => 'Du serveur';
+
+  @override
+  String get ratingsFromServerSub => 'Seulement pour une classification absente de cette table';
+
+  @override
+  String ratingsTitles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count titres', one: '1 titre');
+    return '$_temp0';
+  }
+
+  @override
+  String get ratingsPlace => 'Placer';
+
+  @override
+  String get ratingsAllAges => 'tous âges';
+
+  @override
+  String ratingsAgePlus(int age) {
+    return '$age+';
+  }
+
+  @override
+  String ratingsPlaceTitle(String rating) {
+    return '$rating : pour quel âge ?';
+  }
+
+  @override
+  String get ratingsPutBack => 'Remettre';
+
+  @override
+  String get ratingsLoadError => 'Impossible de lire les classifications de la bibliothèque.';
+
+  @override
+  String get ratingsEmpty => 'Aucun titre de la bibliothèque n\'a encore de classification d\'âge.';
+
+  @override
+  String get ratingsOpenRuler => 'Ouvrir la règle';
+
+  @override
+  String get ratingsTunePosters => 'Régler avec des affiches';
+
+  @override
+  String get postersWhichChild => 'Régler pour quel enfant ?';
+
+  @override
+  String postersQuestion(String name) {
+    return 'Est-ce bien pour $name ?';
+  }
+
+  @override
+  String postersProgress(int position, int total) {
+    return '$position sur $total';
+  }
+
+  @override
+  String get postersShowRating => 'Voir sa classification';
+
+  @override
+  String get postersNo => 'Non';
+
+  @override
+  String get postersBitYoung => 'Un peu jeune';
+
+  @override
+  String get postersYes => 'Oui';
+
+  @override
+  String get postersHint =>
+      'Chaque réponse place une classification, pas seulement ce film : les affiches suivantes viennent d\'autres classifications.';
+
+  @override
+  String postersOpenBanner(String rating) {
+    return 'Classé $rating : aucune loi ne le restreint, ce qui n\'en fait pas un film pour enfants. Votre réponse vaut pour ce film seulement.';
+  }
+
+  @override
+  String postersOpenHint(String rating) {
+    return 'Pour une affiche $rating, la réponse place le film, pas $rating : l\'affiche suivante vient d\'une autre classification.';
+  }
+
+  @override
+  String postersDone(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count classifications réglées pour $name.',
+      one: '1 classification réglée pour $name.',
+      zero: 'Aucune classification réglée pour $name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String postersNothingLeft(String name) {
+    return 'Chaque classification de cette bibliothèque a déjà une réponse pour $name.';
+  }
+
+  @override
+  String get postersDoneNote =>
+      'La règle les montre toutes et permet d\'en changer une. Cela ne change que ce que Garfin propose.';
+
+  @override
+  String get postersFinish => 'Terminé';
+
+  @override
+  String get ratingsRulerTitle => 'La règle des âges';
+
+  @override
+  String get ratingsRulerLead =>
+      'Chaque classification trouvée dans votre bibliothèque, avec son nombre de titres. Faites glisser une pastille pour la déplacer, ou touchez-la.';
+
+  @override
+  String ratingsRulerLine(String name, int age) {
+    return '$name · jusqu\'à $age ans';
+  }
+
+  @override
+  String get ratingsNotPlaced => 'Pas encore placées';
+
+  @override
+  String ratingsSuggestable(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titres peuvent être proposés pour $name',
+      one: '1 titre peut être proposé pour $name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingsRulerNoLine(String name) {
+    return '$name n\'a pas encore de ligne : indiquez une année de naissance ou un âge dans les Réglages';
+  }
+
+  @override
+  String get settingsSectionSuggestions => 'Suggestions';
+
+  @override
+  String get ratingsOpenNote =>
+      'TP dit seulement qu\'aucune loi ne restreint un film, pas qu\'il est fait pour les enfants. Un titre TP n\'est proposé qu\'avec un signe « enfants » (un genre ou une bibliothèque pour enfants), tant que vous ne placez pas TP à un âge.';
+
+  @override
+  String get titleReadsHere => 'Comment il se lit ici';
+
+  @override
+  String titleReadsLine(String rating, String reading) {
+    return '$rating · $reading';
+  }
+
+  @override
+  String get titleReadsOpen => 'tous âges, seulement avec un signe « enfants »';
+
+  @override
+  String get titleReadsUnrated => 'proposé seulement avec un signe « enfants »';
+
+  @override
+  String get titleReadsUnknown => 'aucun âge connu ici : laissé hors des suggestions';
+
+  @override
+  String get titleNoRating => 'Sans classification';
+
+  @override
+  String titleReadsPlaced(String age) {
+    return 'placé ici : $age';
+  }
+
+  @override
+  String get placeTitle => 'Placer ce titre';
+
+  @override
+  String get placeTitleNote =>
+      'Pour ce titre seulement, pour chaque enfant, gardé sur ce téléphone. Les limites du serveur décident toujours de ce qu\'un enfant peut ouvrir.';
+
+  @override
+  String placeTitleHeading(String title) {
+    return '$title : pour quel âge ?';
+  }
+
+  @override
+  String get settingsNotNowLasts => '« Pas maintenant » dure';
+
+  @override
+  String get settingsNotForList => 'Titres écartés pour un enfant';
+
+  @override
+  String get settingsSuggestionOrder => 'Ordre des suggestions';
+
+  @override
+  String settingsSuggestionOrderSub(String kind) {
+    return 'D\'abord : $kind';
+  }
+
+  @override
+  String get settingsSuggestionOrderLead =>
+      'Chaque enfant reçoit cinq suggestions à la fois, prises dans cet ordre. Faites glisser un type pour le déplacer. Dans un même type, l\'ordre reste le même.';
+
+  @override
+  String get settingsSuggestionOrderReset => 'Revenir à l\'ordre par défaut';
+
+  @override
+  String get suggestionGroupWithinAge => 'Dans leur âge';
+
+  @override
+  String get suggestionGroupAboveAge => 'Un peu au-dessus de leur âge';
+
+  @override
+  String get suggestionGroupSameGenre => 'Même genre que ce qu\'ils ont regardé';
+
+  @override
+  String get suggestionGroupUnrated => 'Sans classification d\'âge';
+
+  @override
+  String settingsNotForCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count titres, gardés sur ce téléphone',
+      one: '$count titre, gardé sur ce téléphone',
+      zero: 'Aucun pour l\'instant, gardés sur ce téléphone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notForTitle => 'Titres écartés';
+
+  @override
+  String get notForLead =>
+      'Ils ne sont jamais suggérés à cet enfant. Annuler remet un titre parmi les suggestions ; cela ne le donne pas.';
+
+  @override
+  String get notForKeptHere => 'Gardé sur ce téléphone. Le téléphone d\'un autre parent a sa propre liste.';
+
+  @override
+  String get notForEmpty => 'Aucun titre écarté.';
+
+  @override
+  String get notForGone => 'N\'est plus sur le serveur';
 
   @override
   String get settingsTheme => 'Thème';
@@ -873,8 +1303,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsLibrarySortAscending => 'Les plus anciens et A en premier';
 
   @override
-  String get settingsLibrarySortDescending =>
-      'Les plus récents et Z en premier';
+  String get settingsLibrarySortDescending => 'Les plus récents et Z en premier';
 
   @override
   String settingsVersion(String version) {
@@ -882,8 +1311,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get settingsLicence =>
-      'GPL-3.0-or-later. Garfin est un logiciel libre, fourni sans aucune garantie.';
+  String get settingsLicence => 'GPL-3.0-or-later. Garfin est un logiciel libre, fourni sans aucune garantie.';
 
   @override
   String get settingsNotAffiliated =>
@@ -910,8 +1338,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsLicences => 'Licences des logiciels libres utilisés';
 
   @override
-  String get assignSeriesNote =>
-      'Tout ce que contient la série suit — saisons et épisodes compris.';
+  String get assignSeriesNote => 'Tout ce que contient la série suit — saisons et épisodes compris.';
 
   @override
   String get filterAll => 'Filtres';
@@ -942,9 +1369,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String filterDecadeValue(int decade) {
-    final intl.NumberFormat decadeNumberFormat = intl.NumberFormat.compact(
-      locale: localeName,
-    );
+    final intl.NumberFormat decadeNumberFormat = intl.NumberFormat.compact(locale: localeName);
     final String decadeString = decadeNumberFormat.format(decade);
 
     return 'Années $decadeString';
@@ -952,7 +1377,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String filterWithinCap(String name) {
-    return 'Dans la limite de $name';
+    return 'Dans la limite fixée pour $name';
   }
 
   @override
@@ -1007,12 +1432,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String activityDaysAgo(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'il y a $count jours',
-      one: 'Hier',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'il y a $count jours', one: 'Hier');
     return '$_temp0';
   }
 
@@ -1061,7 +1481,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String deviceSignInUnverified(String name) {
-    return 'Garfin ne peut pas vérifier de quel appareil vient ce code. N\'approuvez qu\'un code que vous venez de voir sur l\'écran de $name.';
+    return 'Garfin ne peut pas vérifier de quel appareil vient ce code. N\'approuvez qu\'un code que vous venez de voir sur l\'écran qu\'utilise $name.';
   }
 
   @override
@@ -1167,7 +1587,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String sessionsEndConfirm(String name, String device) {
-    return 'Déconnecter $name de $device ?';
+    return 'Déconnecter $name de l\'appareil $device ?';
   }
 
   @override
@@ -1254,8 +1674,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get aboutUpdateNone => 'Aucune version publiée pour l\'instant';
 
   @override
-  String get aboutUpdateRateLimited =>
-      'GitHub limite les requêtes depuis cette connexion. Réessayez plus tard.';
+  String get aboutUpdateRateLimited => 'GitHub limite les requêtes depuis cette connexion. Réessayez plus tard.';
 
   @override
   String get aboutUpdateOffline => 'Impossible de joindre GitHub.';
@@ -1293,10 +1712,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Garfin a enregistré $count modifications d\'étiquettes pour vous. S\'il vous est utile, un café aide.',
-      one:
-          'Garfin a enregistré $count modification d\'étiquette pour vous. S\'il vous est utile, un café aide.',
+      other: 'Garfin a enregistré $count modifications d\'étiquettes pour vous. S\'il vous est utile, un café aide.',
+      one: 'Garfin a enregistré $count modification d\'étiquette pour vous. S\'il vous est utile, un café aide.',
     );
     return '$_temp0';
   }
@@ -1311,16 +1728,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsAbout => 'À propos de Garfin';
 
   @override
-  String get unlockChoiceTitle =>
-      'Demander votre empreinte avant d\'ouvrir Garfin ?';
+  String get unlockChoiceTitle => 'Demander votre empreinte avant d\'ouvrir Garfin ?';
 
   @override
   String get unlockChoiceBody =>
       'Garfin reste connecté à votre serveur en tant qu\'administrateur. C\'est le téléphone que vous confiez à vos enfants : il peut donc demander qui vous êtes avant de s\'ouvrir.';
 
   @override
-  String get unlockChoiceChangeable =>
-      'Vous pouvez changer cela à tout moment dans les réglages.';
+  String get unlockChoiceChangeable => 'Vous pouvez changer cela à tout moment dans les réglages.';
 
   @override
   String get unlockChoiceAsk => 'Demander à chaque fois';
@@ -1342,8 +1757,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get assignDonePendingMixed => 'Modifications appliquées';
 
   @override
-  String get assignPanelEmpty =>
-      'Choisissez un titre : ce que cela changerait s\'affichera ici.';
+  String get assignPanelEmpty => 'Choisissez un titre : ce que cela changerait s\'affichera ici.';
 
   @override
   String collectionRepairLoose(String name) {
@@ -1361,6 +1775,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String collectionGivenSome(int given, int total, String name) {
     return '$given sur $total partagés avec $name';
+  }
+
+  @override
+  String collectionGivenFraction(int given, int total) {
+    return '$given/$total';
   }
 
   @override

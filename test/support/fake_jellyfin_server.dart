@@ -33,12 +33,9 @@ class FakeJellyfinServer implements HttpClientAdapter {
     Duration? delay,
     Map<String, List<String>> headers = const {},
   }) {
-    _script.putIfAbsent(path, () => <_Reply>[]).add(_Reply(
-        json: json,
-        status: status,
-        failWith: failWith,
-        delay: delay,
-        headers: headers));
+    _script
+        .putIfAbsent(path, () => <_Reply>[])
+        .add(_Reply(json: json, status: status, failWith: failWith, delay: delay, headers: headers));
   }
 
   /// Queues a reply matched on the **query** as well as the path, and reused
@@ -71,12 +68,7 @@ class FakeJellyfinServer implements HttpClientAdapter {
       _Matcher(
         path: path,
         where: where,
-        reply: _Reply(
-            json: json,
-            status: status,
-            failWith: failWith,
-            delay: delay,
-            headers: headers),
+        reply: _Reply(json: json, status: status, failWith: failWith, delay: delay, headers: headers),
       ),
     );
   }
@@ -86,18 +78,11 @@ class FakeJellyfinServer implements HttpClientAdapter {
   /// [delay] makes a scripted call take measurable time, which is the only way
   /// to tell a bounded-parallel batch from a serial loop: both make the same
   /// requests, in the same order, and differ only in when.
-  void fallback({
-    Object? json,
-    int status = 200,
-    Duration? delay,
-    DioExceptionType? failWith,
-  }) {
-    _fallback =
-        _Reply(json: json, status: status, delay: delay, failWith: failWith);
+  void fallback({Object? json, int status = 200, Duration? delay, DioExceptionType? failWith}) {
+    _fallback = _Reply(json: json, status: status, delay: delay, failWith: failWith);
   }
 
-  int callsTo(String path) =>
-      requests.where((r) => r.path == path).length;
+  int callsTo(String path) => requests.where((r) => r.path == path).length;
 
   @override
   Future<ResponseBody> fetch(
@@ -109,8 +94,7 @@ class FakeJellyfinServer implements HttpClientAdapter {
 
     _Reply? reply;
     for (final matcher in _matchers) {
-      if (matcher.path == options.path &&
-          matcher.where(options.queryParameters)) {
+      if (matcher.path == options.path && matcher.where(options.queryParameters)) {
         reply = matcher.reply;
         break;
       }
@@ -160,13 +144,7 @@ class _Matcher {
 }
 
 class _Reply {
-  _Reply({
-    this.json,
-    this.status = 200,
-    this.failWith,
-    this.delay,
-    this.headers = const {},
-  });
+  _Reply({this.json, this.status = 200, this.failWith, this.delay, this.headers = const {}});
 
   final Object? json;
   final int status;
@@ -178,28 +156,15 @@ class _Reply {
 }
 
 /// A Jellyfin user DTO, with only the fields sign-in reads.
-Map<String, dynamic> userJson({
-  String id = 'user-1',
-  String name = 'Alex',
-  bool isAdministrator = true,
-}) =>
-    {
-      'Id': id,
-      'Name': name,
-      'Policy': {
-        'IsAdministrator': isAdministrator,
-        'IsDisabled': false,
-      },
-    };
+Map<String, dynamic> userJson({String id = 'user-1', String name = 'Alex', bool isAdministrator = true}) => {
+  'Id': id,
+  'Name': name,
+  'Policy': {'IsAdministrator': isAdministrator, 'IsDisabled': false},
+};
 
 /// An `AuthenticationResult` DTO.
 Map<String, dynamic> authResultJson({
   String token = 'token-abc123',
   String name = 'Alex',
   bool isAdministrator = true,
-}) =>
-    {
-      'AccessToken': token,
-      'ServerId': 'server-1',
-      'User': userJson(name: name, isAdministrator: isAdministrator),
-    };
+}) => {'AccessToken': token, 'ServerId': 'server-1', 'User': userJson(name: name, isAdministrator: isAdministrator)};

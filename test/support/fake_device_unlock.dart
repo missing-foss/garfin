@@ -13,10 +13,7 @@ import 'package:garfin/repositories/device_unlock.dart';
 /// lockout, a prompt the system took away. None of them can be arranged by
 /// tapping a fingerprint reader.
 class FakeDeviceUnlock implements DeviceUnlock {
-  FakeDeviceUnlock({
-    this.enforceable = true,
-    this.outcome = UnlockOutcome.unlocked,
-  });
+  FakeDeviceUnlock({this.enforceable = true, this.outcome = UnlockOutcome.unlocked});
 
   /// Whether the phone has a PIN, pattern or biometric at all.
   bool enforceable;

@@ -40,17 +40,12 @@ void main() {
   );
 
   KidSummary kid(String id, String name) => KidSummary(
-        user: JellyfinUser(
-          id: id,
-          name: name,
-          policy: const UserPolicy(
-            isAdministrator: false,
-            isDisabled: false,
-            allowedTags: ['t'],
-            blockedTags: [],
-          ),
-        ),
-      );
+    user: JellyfinUser(
+      id: id,
+      name: name,
+      policy: const UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['t'], blockedTags: []),
+    ),
+  );
 
   final emma = kid('kid-1', 'Emma');
   final liam = kid('kid-2', 'Liam');
@@ -68,35 +63,25 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          kidsOverviewProvider(session).overrideWith(
-            (ref) async {
-              ref.keepAlive(); // as the real body does
-              return KidsOverview(
-                shortlisted: [emma, liam],
-                withoutShortlist: const <UnshortlistedUser>[],
-              );
-            },
-          ),
-          childSessionsProvider(session)
-              .overrideWith((ref) async {
-                ref.keepAlive(); // as the real body does
-                return <ActiveSession>[];
-              }),
+          kidsOverviewProvider(session).overrideWith((ref) async {
+            ref.keepAlive(); // as the real body does
+            return KidsOverview(shortlisted: [emma, liam], withoutShortlist: const <UnshortlistedUser>[]);
+          }),
+          childSessionsProvider(session).overrideWith((ref) async {
+            ref.keepAlive(); // as the real body does
+            return <ActiveSession>[];
+          }),
           // Counted per child, so "opened Emma" and "fetched for Liam" are
           // distinguishable rather than one number.
           for (final childId in const ['kid-1', 'kid-2'])
-            childLibraryCountsProvider(
-              ChildLibrariesRequest(session: session, childId: childId),
-            ).overrideWith((ref) async {
+            childLibraryCountsProvider(ChildLibrariesRequest(session: session, childId: childId)).overrideWith((
+              ref,
+            ) async {
               ref.keepAlive(); // as the real body does
               fetches[childId] = (fetches[childId] ?? 0) + 1;
               return [
                 const LibraryVisibleCount(
-                  library: MediaLibrary(
-                    id: 'lib-films',
-                    name: 'Films',
-                    collectionType: 'movies',
-                  ),
+                  library: MediaLibrary(id: 'lib-films', name: 'Films', collectionType: 'movies'),
                   visible: 12,
                 ),
               ];
@@ -112,12 +97,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('nothing per-library is fetched until a row is opened',
-      (tester) async {
+  testWidgets('nothing per-library is fetched until a row is opened', (tester) async {
     await pumpScreen(tester);
 
-    expect(fetches, isEmpty,
-        reason: 'two children on screen and not one count requested');
+    expect(fetches, isEmpty, reason: 'two children on screen and not one count requested');
     expect(find.text('Films'), findsNothing);
   });
 
@@ -130,8 +113,7 @@ void main() {
     expect(find.text('Films'), findsOneWidget);
     expect(fetches['kid-1'], 1);
     // The half worth having: the other child's counts are still unasked.
-    expect(fetches.containsKey('kid-2'), isFalse,
-        reason: 'opening Emma must not fetch for Liam');
+    expect(fetches.containsKey('kid-2'), isFalse, reason: 'opening Emma must not fetch for Liam');
   });
 
   testWidgets('closing and reopening does not fetch twice', (tester) async {
@@ -147,7 +129,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Films'), findsOneWidget);
-    expect(fetches['kid-1'], 1,
-        reason: 'the answer is cached for the child, not re-asked per tap');
+    expect(fetches['kid-1'], 1, reason: 'the answer is cached for the child, not re-asked per tap');
   });
 }

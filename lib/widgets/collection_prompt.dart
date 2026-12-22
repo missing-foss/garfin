@@ -39,10 +39,7 @@ Future<bool?> askKeepSetTogether(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.assignSetTogetherBody(itemName, set.collection.name),
-              style: theme.textTheme.bodyMedium,
-            ),
+            Text(l10n.assignSetTogetherBody(itemName, set.collection.name), style: theme.textTheme.bodyMedium),
             const SizedBox(height: 8),
             // Stated, never asked. Answering *just this one* also labels the
             // collection itself: a set the child has no label for is invisible
@@ -53,9 +50,7 @@ Future<bool?> askKeepSetTogether(
             // for and whose only sensible answer is yes.
             Text(
               l10n.assignSetTogetherSetAppears(set.collection.name),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             // Bounded: a set can hold dozens, and a dialog that runs off the
@@ -83,9 +78,7 @@ Future<bool?> askKeepSetTogether(
                               // a blank: an unrated title can be held back by
                               // a cap all the same.
                               member.officialRating ?? l10n.libraryHintUnknownAge,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                              style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -97,10 +90,7 @@ Future<bool?> askKeepSetTogether(
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.assignSetTogetherJustThis),
-          ),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.assignSetTogetherJustThis)),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.assignSetTogetherAll(set.size)),

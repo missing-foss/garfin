@@ -70,17 +70,11 @@ class ItemDetailHead extends StatelessWidget {
   /// that was no longer on screen. So the poster also takes at most 35% of the
   /// window's height: 323dp on a Pixel 9, which still leaves it larger than the
   /// grid's, and on a short window it shrinks rather than burying the button.
-  static double posterWidthFor(
-    PosterSize size,
-    double available, {
-    double? windowHeight,
-  }) {
+  static double posterWidthFor(PosterSize size, double available, {double? windowHeight}) {
     final target = posterTargetWidth(size) * 1.2;
     final widthCap = available * 0.5;
     // 2:3 artwork, so a height budget is two-thirds of it in width.
-    final heightCap = windowHeight == null
-        ? double.infinity
-        : windowHeight * 0.35 * 2 / 3;
+    final heightCap = windowHeight == null ? double.infinity : windowHeight * 0.35 * 2 / 3;
     return [target, widthCap, heightCap].reduce((a, b) => a < b ? a : b);
   }
 
@@ -107,10 +101,7 @@ class ItemDetailHead extends StatelessWidget {
   ///
   /// An en dash with a space either side, as ruled.
   static String? yearAndDuration(LibraryItem item) {
-    final parts = [
-      if (item.productionYear case final year?) '$year',
-      ?durationLabel(item.runTimeTicks),
-    ];
+    final parts = [if (item.productionYear case final year?) '$year', ?durationLabel(item.runTimeTicks)];
     return parts.isEmpty ? null : parts.join(' \u2013 ');
   }
 
@@ -120,10 +111,7 @@ class ItemDetailHead extends StatelessWidget {
   /// **Unmatched is text, never a wrong flag and never a blank.** Measured on
   /// 12.1.0 with TMDB: seven names of eight matched the server's list; the
   /// eighth needed an alias. A historical country has no flag at all.
-  static List<CountryMark> countryMarks(
-    LibraryItem item,
-    CountryLookup countries,
-  ) => [
+  static List<CountryMark> countryMarks(LibraryItem item, CountryLookup countries) => [
     for (final name in item.productionLocations)
       if (name.trim().isNotEmpty)
         CountryMark(
@@ -145,18 +133,9 @@ class ItemDetailHead extends StatelessWidget {
   /// The code rather than a flag, here: the flag belongs to where a film was
   /// made, on the line above, and a flag inside the badge would read as the
   /// same fact twice.
-  static String? _rating(
-    AppLocalizations l10n,
-    String? rating,
-    Set<String> ladderNames,
-    Set<String> countryCodes,
-  ) {
+  static String? _rating(AppLocalizations l10n, String? rating, Set<String> ladderNames, Set<String> countryCodes) {
     if (rating == null || rating.trim().isEmpty) return null;
-    final code = ratingCountryCode(
-      rating,
-      ladderNames: ladderNames,
-      countryCodes: countryCodes,
-    );
+    final code = ratingCountryCode(rating, ladderNames: ladderNames, countryCodes: countryCodes);
     if (code == null) return rating;
     return l10n.detailRatingWithCountry(rating.substring(3), code);
   }
@@ -165,22 +144,13 @@ class ItemDetailHead extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final rating = _rating(
-      l10n,
-      item.officialRating,
-      ladderNames,
-      countries.codes,
-    );
+    final rating = _rating(l10n, item.officialRating, ladderNames, countries.codes);
     final marks = countryMarks(item, countries);
     final card = _FactCard(item: item, rating: rating, theme: theme, l10n: l10n);
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = posterWidthFor(
-          posterSize,
-          constraints.maxWidth,
-          windowHeight: MediaQuery.sizeOf(context).height,
-        );
+        final width = posterWidthFor(posterSize, constraints.maxWidth, windowHeight: MediaQuery.sizeOf(context).height);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -195,30 +165,17 @@ class ItemDetailHead extends StatelessWidget {
                 ),
               ),
             ),
-            if (title != null) ...[
-              const SizedBox(height: 12),
-              Center(child: title),
-            ],
+            if (title != null) ...[const SizedBox(height: 12), Center(child: title)],
             // The card's own value style, so moving these two out of it (#161)
             // changed where they sit and nothing about how they read.
             if (yearAndDuration(item) case final line?) ...[
               const SizedBox(height: 4),
               Center(
-                child: Text(
-                  line,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
+                child: Text(line, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
               ),
             ],
-            if (marks.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              _CountryLine(marks: marks, theme: theme),
-            ],
-            if (card.hasContent) ...[
-              const SizedBox(height: 12),
-              card,
-            ],
+            if (marks.isNotEmpty) ...[const SizedBox(height: 6), _CountryLine(marks: marks, theme: theme)],
+            if (card.hasContent) ...[const SizedBox(height: 12), card],
           ],
         );
       },
@@ -256,11 +213,7 @@ class _CountryLine extends StatelessWidget {
           Tooltip(
             message: mark.name,
             child: switch (mark.flag) {
-              final flag? => Text(
-                flag,
-                semanticsLabel: mark.name,
-                style: theme.textTheme.titleLarge,
-              ),
+              final flag? => Text(flag, semanticsLabel: mark.name, style: theme.textTheme.titleLarge),
               null => Text(mark.name, style: theme.textTheme.bodyMedium),
             },
           ),
@@ -273,12 +226,7 @@ class _CountryLine extends StatelessWidget {
 /// studios each behind an icon. **Every part is left out when the server has
 /// no value for it** (#160), and with nothing left there is no card.
 class _FactCard extends StatelessWidget {
-  const _FactCard({
-    required this.item,
-    required this.rating,
-    required this.theme,
-    required this.l10n,
-  });
+  const _FactCard({required this.item, required this.rating, required this.theme, required this.l10n});
 
   final LibraryItem item;
   final String? rating;
@@ -306,19 +254,19 @@ class _FactCard extends StatelessWidget {
           // label in the card collapses into a single announcement.
           child: MergeSemantics(
             child: Tooltip(
-            message: l10n.detailRating,
-            child: Semantics(
-              label: l10n.detailRating,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(
-                  border: Border.all(color: theme.colorScheme.onSurface, width: 1.5),
-                  borderRadius: BorderRadius.circular(4),
+              message: l10n.detailRating,
+              child: Semantics(
+                label: l10n.detailRating,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: theme.colorScheme.onSurface, width: 1.5),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(rating, style: theme.textTheme.labelLarge),
                 ),
-                child: Text(rating, style: theme.textTheme.labelLarge),
               ),
             ),
-          ),
           ),
         ),
       // Every one, never cut (#160).
@@ -375,11 +323,7 @@ class _FactCard extends StatelessWidget {
       elevation: 0,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
-          children: rows,
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: rows),
       ),
     );
   }
@@ -407,22 +351,17 @@ class _IconFact extends StatelessWidget {
     // Merged so a screen reader says "Audience, 8.3/10" as one fact.
     return MergeSemantics(
       child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Tooltip(
-          message: label,
-          child: Icon(
-            glyph,
-            size: 20,
-            semanticLabel: label,
-            color: theme.colorScheme.onSurfaceVariant,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Tooltip(
+            message: label,
+            child: Icon(glyph, size: 20, semanticLabel: label, color: theme.colorScheme.onSurfaceVariant),
           ),
-        ),
-        const SizedBox(width: 12),
-        // Expanded, so a long list of studios wraps under itself rather than
-        // running off the card.
-        Expanded(child: Text(value, style: style)),
-      ],
+          const SizedBox(width: 12),
+          // Expanded, so a long list of studios wraps under itself rather than
+          // running off the card.
+          Expanded(child: Text(value, style: style)),
+        ],
       ),
     );
   }
@@ -440,19 +379,14 @@ class _Poster extends StatelessWidget {
     final tag = item.primaryImageTag;
     final placeholder = ColoredBox(
       color: theme.colorScheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(Icons.movie_outlined, color: theme.colorScheme.outline),
-      ),
+      child: Center(child: Icon(Icons.movie_outlined, color: theme.colorScheme.outline)),
     );
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: tag == null
           ? placeholder
-          : ServerImage(
-              url: '${session.serverUrl}/Items/${item.id}/Images/Primary?tag=$tag',
-              placeholder: placeholder,
-            ),
+          : ServerImage(url: '${session.serverUrl}/Items/${item.id}/Images/Primary?tag=$tag', placeholder: placeholder),
     );
   }
 }

@@ -47,8 +47,7 @@ void main() {
       expect((await store()).refreshAfterWrite, isFalse);
     });
 
-    test('a value written by some later version reads as the default',
-        () async {
+    test('a value written by some later version reads as the default', () async {
       // Forward compatibility that fails toward asking rather than toward
       // deciding for the parent.
       final s = await store({
@@ -110,14 +109,8 @@ void main() {
     /// the tiles. Pinning the arithmetic here as well would only re-implement
     /// Flutter's delegate in the test, which is the copy that drifts.
     test('the order is the one a parent expects', () {
-      expect(
-        posterTargetWidth(PosterSize.large),
-        greaterThan(posterTargetWidth(PosterSize.regular)),
-      );
-      expect(
-        posterTargetWidth(PosterSize.regular),
-        greaterThan(posterTargetWidth(PosterSize.small)),
-      );
+      expect(posterTargetWidth(PosterSize.large), greaterThan(posterTargetWidth(PosterSize.regular)));
+      expect(posterTargetWidth(PosterSize.regular), greaterThan(posterTargetWidth(PosterSize.small)));
     });
   });
 
@@ -125,38 +118,21 @@ void main() {
     final emma = JellyfinUser(
       id: 'kid-1',
       name: 'Emma',
-      policy: const UserPolicy(
-        isAdministrator: false,
-        isDisabled: false,
-        allowedTags: ['kids-emma'],
-      ),
+      policy: const UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma']),
     );
-    final give = TagDiff([
-      TagChange(child: emma, label: 'kids-emma', adding: true),
-    ]);
-    final take = TagDiff([
-      TagChange(child: emma, label: 'kids-emma', adding: false),
-    ]);
+    final give = TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]);
+    final take = TagDiff([TagChange(child: emma, label: 'kids-emma', adding: false)]);
 
     test('ask is the default plan for an addition', () {
-      expect(
-        cascadePlanFor(diff: give, prompt: CollectionPrompt.ask),
-        CascadePlan.ask,
-      );
+      expect(cascadePlanFor(diff: give, prompt: CollectionPrompt.ask), CascadePlan.ask);
     });
 
     test('always cascades without asking', () {
-      expect(
-        cascadePlanFor(diff: give, prompt: CollectionPrompt.always),
-        CascadePlan.all,
-      );
+      expect(cascadePlanFor(diff: give, prompt: CollectionPrompt.always), CascadePlan.all);
     });
 
     test('never cascades nothing, and so looks nothing up', () {
-      expect(
-        cascadePlanFor(diff: give, prompt: CollectionPrompt.never),
-        CascadePlan.none,
-      );
+      expect(cascadePlanFor(diff: give, prompt: CollectionPrompt.never), CascadePlan.none);
     });
 
     test('a removal never cascades, whatever the setting says', () {

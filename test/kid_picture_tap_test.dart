@@ -48,12 +48,7 @@ void main() {
     user: const JellyfinUser(
       id: 'kid-1',
       name: 'Emma',
-      policy: UserPolicy(
-        isAdministrator: false,
-        isDisabled: false,
-        allowedTags: ['kids-emma'],
-        blockedTags: [],
-      ),
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
     ),
   );
 
@@ -68,20 +63,14 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: [emma],
-              withoutShortlist: const <UnshortlistedUser>[],
-            ),
+            (ref) async => KidsOverview(shortlisted: [emma], withoutShortlist: const <UnshortlistedUser>[]),
           ),
-          childSessionsProvider(session)
-              .overrideWith((ref) async => <ActiveSession>[]),
+          childSessionsProvider(session).overrideWith((ref) async => <ActiveSession>[]),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: HomeScreen(
-            state: const AuthSignedIn(session: session, verified: true),
-          ),
+          home: HomeScreen(state: const AuthSignedIn(session: session, verified: true)),
         ),
       ),
     );
@@ -89,8 +78,7 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(KidsScreen)));
   }
 
-  testWidgets('tapping the picture picks that child and opens the library',
-      (tester) async {
+  testWidgets('tapping the picture picks that child and opens the library', (tester) async {
     final container = await pumpShell(tester);
     expect(container.read(pickingForProvider), isNull);
     expect(container.read(homeTabProvider), HomeTab.kids);
@@ -125,8 +113,11 @@ void main() {
     // **Both halves of "has access to".** A label is what Garfin gives; the
     // rating cap silently overrides it, so the labels alone would show a child
     // titles their own account refuses them.
-    expect(container.read(libraryFiltersProvider).withinCap, isTrue,
-        reason: 'the cap is the other half of what the child can see');
+    expect(
+      container.read(libraryFiltersProvider).withinCap,
+      isTrue,
+      reason: 'the cap is the other half of what the child can see',
+    );
   });
 
   testWidgets('the giving grid is one tap away from there', (tester) async {
@@ -145,17 +136,20 @@ void main() {
     expect(container.read(libraryViewProvider), LibraryView.toGive);
   });
 
-  testWidgets('tapping the row beside the picture does not navigate',
-      (tester) async {
+  testWidgets('tapping the row beside the picture does not navigate', (tester) async {
     final container = await pumpShell(tester);
 
     // The child's name sits next to the picture, inside the same card.
     await tester.tap(find.text('Emma'));
     await tester.pumpAndSettle();
 
-    expect(container.read(homeTabProvider), HomeTab.kids,
-        reason: 'only the picture navigates; the rest of the row is not a '
-            'near-miss on it');
+    expect(
+      container.read(homeTabProvider),
+      HomeTab.kids,
+      reason:
+          'only the picture navigates; the rest of the row is not a '
+          'near-miss on it',
+    );
     expect(container.read(pickingForProvider), isNull);
   });
 

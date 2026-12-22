@@ -95,6 +95,30 @@ a safety control inside a menu would be wrong.
 **The age filter is a filter, not a recommendation engine.** It hides anything above the child's
 cap. No scoring, no suggestions. Keeps it honest about why a title appears.
 
+> **Superseded 2026-11-15.** Suggestions per child exist now, reversed by the owner on the
+> record. The paragraph's reason still governs them. There is no hidden score: each suggestion
+> meets one of four plain rules, in order, and shows the first one it meets as its
+> line. Same genre as a title the child watched, new on the server in the last 30 days, rated 7
+> or more on the server, part of a collection the child has started. Every suggestion stays
+> within the child's rating cap, or within their age where no cap is set, and a child with
+> neither gets none. The age filter itself is unchanged. See `UI-SPEC.md` § Kids.
+>
+> **Amended 2026-12-01: a fifth, last-resort rule.** *Within their age, not seen yet* names any
+> title the first four don't, so a child with an unusual history still gets something. It is a
+> reason, not a score: every suggestion still shows the rule it met as its line, and the only
+> ordering is by rule, then newest on the server, so a title only the fifth rule names comes
+> after every title another rule names. *Suggest more* and *Show suggestions* read further down
+> the server's own newest-first lists; they don't rank anything differently.
+>
+> **Amended 2026-12-01: two warning lines after the rules.** With a birth year, a title rated
+> **up to two years above the child's age** is suggested with its own line, *A bit above {name}'s
+> age (N+)*, after every other line; nothing past age+2 is suggested, a rating whose age can't be
+> read is left out, and nothing above the child's cap ever is. A title with **no age rating** is
+> suggested only with a children's signal (a children's genre, or a library whose name says it's
+> for children; *Animation* alone is not one), never of a kind the child's policy hides when
+> unrated, at most two per batch, always last, with the line *No age rating: check before
+> adding*. Access stays the parent's decision with *Add*.
+
 ---
 
 ## Tagging model
@@ -539,8 +563,8 @@ server most accounts have no cap at all. The hint exists for that case: nothing 
 parent is choosing, and a rating on the item plus a birth year they typed is enough to flag the
 obvious mismatches.
 
-It compares the item's `OfficialRating`, resolved through the server's own ladder, to the child's
-age. It never filters, and `test/library_tile_test.dart` asserts the tile survives every value of
+It compares the age the item's `OfficialRating` reads as (*Garfin's own table comes first*, below) to
+the child's age. It never filters, and `test/library_tile_test.dart` asserts the tile survives every value of
 the enum.
 
 **Ground rule 4 is untouched, and the distinction is worth keeping straight.** Rule 4 forbids
@@ -580,6 +604,50 @@ measured US ladder — 7, 10, 13, 14, 17, 18, 21 — and then jump to 1000 (`XXX
 (`Banned`), which are sentinels. Values outside 0–21 answer *not known*. The mapping is read from
 the ladder rather than hardcoded, because the ladder is locale-dependent, and `PG = 10` never
 meant "suitable at ten" in the first place.
+
+### Garfin's own table comes first (settled 2026-12-02)
+
+**The order is the table, then the server's ladder, then the reading rule.** A rating Garfin's table
+has reads as the table says, whatever the server's ladder scores it. A rating the table lacks takes
+the ladder, and only then the number in its name (`CH-12`, `12+`). The reading rule stays last
+because some rungs score differently from the number they carry: `M/12` scores 13 on 12.1, and the
+server's score is the one it enforces.
+
+**Every age names where it comes from**, read on 2026-12-02 from the issuing body's own pages:
+
+| System | Ratings | Age | From |
+|---|---|---|---|
+| French cinema | `TP`, `-12`, `-16`, `-18` | 0, 12, 16, 18 | the government's *Classification et signalétique du cinéma* |
+| French TV | `-10` | 10 | the government's *Classification et signalétique de la télévision* |
+| German | `FSK 0` … `FSK 18` | the number | the FSK's own page |
+| British | `12A`, `12`, `15`, `18`, `R18` | 12, 12, 15, 18, 18 | the BBFC's *Our age ratings* |
+| British | `U` | 0 | the BBFC's guidance: *unlikely to unsettle a four-year-old* |
+| US film | `NC-17` | 18 | the MPA: *No one 17 and under admitted* |
+| US film | `G`, `PG`, `PG-13`, `R` | 0, 10, 13, 17 | **the server's ladder**: the MPA states no age for them |
+| US TV | `TV-Y`, `TV-Y7`, `TV-G`, `TV-PG`, `TV-14` | 0, 7, 0, 10, 14 | **the server's ladder**: no official page could be read |
+| US TV | `TV-MA` | 18 | **where the server first shows it**: the ladder scores it 17 with sub-level 1, and at the default sub-level 0 a child sees it only from cap 18 |
+
+The US ladder ages are measured (`JELLYFIN-API.md`, *The US ratings the table takes from the
+ladder*). **Swiss `CH-x` has no official list of ages**: the law is partly in force and the industry
+has until about January 2027 to publish its rules. Until then its number is read by the reading rule,
+which the server enforces the same way; revisit when the rules are published.
+
+**One system per name.** `PG` is a US 10. Its British reading, 8 from the BBFC's guidance (*should
+generally not unsettle a child aged around eight*), is kept beside the table for the parent to choose
+(the rating-table design, §2), never used to look a rating up. So a bare `PG` reads as 10 even where the
+server's built-in `GB` list (read in the 12.4.0 binary, not measured live) scores it 8, until the
+parent moves it.
+
+**Two answers changed, both in the direction the hint already errs.** `NC-17` reads as 18, not the
+ladder's 17. And a rating the table has keeps its age when the ladder fails to load: a 4-year-old
+sees an `R` as above their age instead of *not known*. A rating the table lacks still answers *not
+known* then.
+
+**`TV-MA` reads as 18 (decided 2026-12-04).** The ladder scores it 17, but with sub-level 1, and a
+child whose sub-level is left at the default 0 sees it only from cap 18 (measured on 12.4.0 and
+10.11.11, `JELLYFIN-API.md`). Read as 17, a 17-year-old was told *within their age* for a title the
+server hides from them. The other way, showing the sub-level, would put a second number beside every
+age for one rating; 18 errs the way the rest of the table does.
 
 ## The Library grid's two filters (settled 2026-08-05)
 

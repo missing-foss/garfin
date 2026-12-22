@@ -22,10 +22,7 @@ void main() {
 
   group('header value', () {
     test('carries every field, token first, when signed in', () {
-      final header = MediaBrowserAuthInterceptor.buildHeader(
-        identity: identity,
-        token: 'token-abc',
-      );
+      final header = MediaBrowserAuthInterceptor.buildHeader(identity: identity, token: 'token-abc');
 
       expect(
         header,
@@ -35,8 +32,7 @@ void main() {
     });
 
     test('omits Token entirely when signed out', () {
-      final header =
-          MediaBrowserAuthInterceptor.buildHeader(identity: identity);
+      final header = MediaBrowserAuthInterceptor.buildHeader(identity: identity);
 
       // Not `Token=""`. Some Jellyfin versions read an empty token as a failed
       // authentication and answer 401 to calls meant to be anonymous — which
@@ -50,13 +46,9 @@ void main() {
       // The device name is the one field that comes from the platform rather
       // than from Garfin. A stray quote would end the parameter early; a
       // newline would let the rest be read as a separate header.
-      const hostile = DeviceIdentity(
-        deviceId: 'device-1',
-        deviceName: 'Pixel" , Injected="yes\r\nX-Evil: 1',
-      );
+      const hostile = DeviceIdentity(deviceId: 'device-1', deviceName: 'Pixel" , Injected="yes\r\nX-Evil: 1');
 
-      final header =
-          MediaBrowserAuthInterceptor.buildHeader(identity: hostile);
+      final header = MediaBrowserAuthInterceptor.buildHeader(identity: hostile);
 
       // The hostile text survives as *text* — that is fine and deliberate. What
       // must not survive is its structure: no line break to start a second
@@ -75,10 +67,11 @@ void main() {
 
   group('interceptor', () {
     test('attaches the header exactly once, on every request', () async {
-      final server = FakeJellyfinServer()
-        ..fallback(json: true);
-      final api = JellyfinApiFactory(identity: identity, adapter: server)
-          .create(baseUrl: 'http://host:8096', readToken: () => 'token-abc');
+      final server = FakeJellyfinServer()..fallback(json: true);
+      final api = JellyfinApiFactory(
+        identity: identity,
+        adapter: server,
+      ).create(baseUrl: 'http://host:8096', readToken: () => 'token-abc');
 
       await api.quickConnectEnabled();
       await api.quickConnectEnabled();
@@ -98,20 +91,14 @@ void main() {
     });
 
     test('replaces an Authorization header a caller already set', () {
-      final interceptor = MediaBrowserAuthInterceptor(
-        identity: identity,
-        readToken: () => 'token-fresh',
-      );
+      final interceptor = MediaBrowserAuthInterceptor(identity: identity, readToken: () => 'token-fresh');
       // A retry that reuses its RequestOptions, or a caller setting one by
       // hand. Either way exactly one header must go out, and it must be the
       // current one — a stale token appended alongside a fresh one is the
       // failure this guards.
       final options = RequestOptions(
         path: '/Users/Me',
-        headers: <String, dynamic>{
-          MediaBrowserAuthInterceptor.headerName:
-              'MediaBrowser Token="token-stale"',
-        },
+        headers: <String, dynamic>{MediaBrowserAuthInterceptor.headerName: 'MediaBrowser Token="token-stale"'},
       );
 
       interceptor.onRequest(options, RequestInterceptorHandler());
@@ -125,8 +112,10 @@ void main() {
     test('picks up a sign-in without the client being rebuilt', () async {
       String? token;
       final server = FakeJellyfinServer()..fallback(json: true);
-      final api = JellyfinApiFactory(identity: identity, adapter: server)
-          .create(baseUrl: 'http://host:8096', readToken: () => token);
+      final api = JellyfinApiFactory(
+        identity: identity,
+        adapter: server,
+      ).create(baseUrl: 'http://host:8096', readToken: () => token);
 
       await api.quickConnectEnabled();
       token = 'token-later';
@@ -134,10 +123,7 @@ void main() {
 
       final headerName = MediaBrowserAuthInterceptor.headerName;
       expect(server.requests.first.headers[headerName], isNot(contains('Token=')));
-      expect(
-        server.requests.last.headers[headerName],
-        contains('Token="token-later"'),
-      );
+      expect(server.requests.last.headers[headerName], contains('Token="token-later"'));
     });
   });
 }

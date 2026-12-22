@@ -35,19 +35,17 @@ void main() {
 
   setUp(() {
     server = FakeJellyfinServer();
-    api = JellyfinApiFactory(identity: identity, adapter: server)
-        .create(baseUrl: serverUrl, readToken: () => 'token');
+    api = JellyfinApiFactory(identity: identity, adapter: server).create(baseUrl: serverUrl, readToken: () => 'token');
   });
 
-  void movesTo(String? location, {String path = '/Users/Me'}) =>
-      server.onQuery(
-        path,
-        (_) => true,
-        status: 301,
-        headers: {
-          if (location != null) 'location': [location],
-        },
-      );
+  void movesTo(String? location, {String path = '/Users/Me'}) => server.onQuery(
+    path,
+    (_) => true,
+    status: 301,
+    headers: {
+      if (location != null) 'location': [location],
+    },
+  );
 
   Future<JellyfinException> failure() async {
     try {
@@ -71,8 +69,7 @@ void main() {
     final error = await failure();
 
     expect(error.kind, JellyfinErrorKind.moved);
-    expect(error.detail, 'https://host:8920',
-        reason: 'the request path comes back off: this is what a parent types');
+    expect(error.detail, 'https://host:8920', reason: 'the request path comes back off: this is what a parent types');
   });
 
   test('a relative Location is resolved against the server', () async {
@@ -102,29 +99,14 @@ void main() {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
     expect(
-      jellyfinErrorText(
-        l10n,
-        const JellyfinException(
-          JellyfinErrorKind.moved,
-          detail: 'https://host',
-        ),
-      ),
+      jellyfinErrorText(l10n, const JellyfinException(JellyfinErrorKind.moved, detail: 'https://host')),
       contains('https://host'),
     );
-    expect(
-      jellyfinErrorText(
-        l10n,
-        const JellyfinException(JellyfinErrorKind.moved),
-      ),
-      l10n.errorMovedNoAddress,
-    );
+    expect(jellyfinErrorText(l10n, const JellyfinException(JellyfinErrorKind.moved)), l10n.errorMovedNoAddress);
   });
 
-  test('a stored session whose server moved stays signed in, and says so',
-      () async {
-    FlutterSecureStorage.setMockInitialValues(
-      <String, String>{'jellyfin_access_token': 'token-abc'},
-    );
+  test('a stored session whose server moved stays signed in, and says so', () async {
+    FlutterSecureStorage.setMockInitialValues(<String, String>{'jellyfin_access_token': 'token-abc'});
     SharedPreferences.setMockInitialValues(<String, Object>{
       'server_url': serverUrl,
       'user_id': 'admin-1',
@@ -138,11 +120,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
         jellyfinApiFactoryProvider.overrideWith(
-          (ref) => JellyfinApiFactory(
-            identity: identity,
-            adapter: server,
-            signals: ref.watch(sessionSignalsProvider),
-          ),
+          (ref) => JellyfinApiFactory(identity: identity, adapter: server, signals: ref.watch(sessionSignalsProvider)),
         ),
       ],
     );
@@ -152,9 +130,7 @@ void main() {
     await pumpEventQueue();
 
     final state = c.read(authControllerProvider).value;
-    expect(state, isA<AuthSignedIn>(),
-        reason: 'an address change is not a refusal of the session');
-    expect((state! as AuthSignedIn).offlineReason?.kind,
-        JellyfinErrorKind.moved);
+    expect(state, isA<AuthSignedIn>(), reason: 'an address change is not a refusal of the session');
+    expect((state! as AuthSignedIn).offlineReason?.kind, JellyfinErrorKind.moved);
   });
 }

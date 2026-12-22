@@ -33,13 +33,11 @@ class CollectionSet {
 
   int get size => members.length;
 
-  List<String> get memberIds =>
-      members.map((m) => m.id).toList(growable: false);
+  List<String> get memberIds => members.map((m) => m.id).toList(growable: false);
 
   /// The members other than [itemId] — what the "keep the set together?"
   /// dialog lists.
-  List<LibraryItem> othersThan(String itemId) =>
-      members.where((m) => m.id != itemId).toList(growable: false);
+  List<LibraryItem> othersThan(String itemId) => members.where((m) => m.id != itemId).toList(growable: false);
 }
 
 /// Whether writing [diff] to a film should ask about the sets it belongs to.
@@ -66,10 +64,7 @@ bool cascadeAsks(TagDiff diff) => diff.additions.isNotEmpty;
 /// [CascadePlan.none] is also what makes *just the one title* cheap — with no
 /// cascade possible there is nothing to look up, and the collection index costs
 /// 1 + N requests.
-CascadePlan cascadePlanFor({
-  required TagDiff diff,
-  required CollectionPrompt prompt,
-}) {
+CascadePlan cascadePlanFor({required TagDiff diff, required CollectionPrompt prompt}) {
   if (!cascadeAsks(diff)) return CascadePlan.none;
   return switch (prompt) {
     CollectionPrompt.never => CascadePlan.none,
@@ -107,9 +102,8 @@ class CollectionIndex {
   /// **A film can belong to several**, and the list is built by walking every
   /// set because Jellyfin offers no way to ask the question directly — see
   /// `CollectionRepository`.
-  List<CollectionSet> setsContaining(String itemId) => sets
-      .where((set) => set.members.any((m) => m.id == itemId))
-      .toList(growable: false);
+  List<CollectionSet> setsContaining(String itemId) =>
+      sets.where((set) => set.members.any((m) => m.id == itemId)).toList(growable: false);
 
   /// Every item that belongs to some collection, once.
   ///
@@ -117,9 +111,9 @@ class CollectionIndex {
   /// and what the result line subtracts when it can — see
   /// `collapsedLibraryTotal`.
   Set<String> get allMemberIds => {
-        for (final set in sets)
-          for (final member in set.members) member.id,
-      };
+    for (final set in sets)
+      for (final member in set.members) member.id,
+  };
 
   CollectionSet? byId(String collectionId) {
     for (final set in sets) {
@@ -147,20 +141,12 @@ class CollectionIndex {
 /// count with one verb would be exactly backwards for half of them. A child
 /// Garfin refuses to interpret gets no answer at all rather than a guessed one.
 class CollectionGiven {
-  const CollectionGiven({
-    required this.labelled,
-    required this.total,
-    required this.mode,
-  });
+  const CollectionGiven({required this.labelled, required this.total, required this.mode});
 
   /// The child's answer for this set, or **null** when there is no verb to use
   /// — nobody picked, an account under no shortlist control, or one with both
   /// lists live.
-  static CollectionGiven? of({
-    required int labelled,
-    required int total,
-    required JellyfinUser? child,
-  }) {
+  static CollectionGiven? of({required int labelled, required int total, required JellyfinUser? child}) {
     final mode = child?.policy.shortlistMode;
     if (mode != ShortlistMode.allow && mode != ShortlistMode.block) return null;
     if (total == 0) return null;
@@ -179,8 +165,7 @@ class CollectionGiven {
   /// mode, so a block-list child has the members that are *not* labelled.
   /// [labelled] stays a literal count of labels because that is what the
   /// sentence reports; this is the number the repair offer turns on.
-  int get givenToChild =>
-      mode == ShortlistMode.block ? total - labelled : labelled;
+  int get givenToChild => mode == ShortlistMode.block ? total - labelled : labelled;
 
   /// Whether the container must carry the label for the child to open the set.
   ///

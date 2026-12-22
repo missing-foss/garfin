@@ -45,21 +45,15 @@ void main() {
   /// than one page now.
   const libraryTotal = pageSize * 4;
 
-  List<int> ids(int from, [int count = pageSize]) =>
-      [for (var i = 0; i < count; i++) from + i];
+  List<int> ids(int from, [int count = pageSize]) => [for (var i = 0; i < count; i++) from + i];
 
   Map<String, dynamic> page(List<int> ids, int total) => <String, dynamic>{
-        'TotalRecordCount': total,
-        'Items': [
-          for (final id in ids)
-            <String, dynamic>{
-              'Id': 'item-$id',
-              'Name': 'Item $id',
-              'Type': 'Movie',
-              'Tags': <String>[],
-            },
-        ],
-      };
+    'TotalRecordCount': total,
+    'Items': [
+      for (final id in ids)
+        <String, dynamic>{'Id': 'item-$id', 'Name': 'Item $id', 'Type': 'Movie', 'Tags': <String>[]},
+    ],
+  };
 
   late FakeJellyfinServer server;
 
@@ -70,11 +64,8 @@ void main() {
         // Resolved here for the same reason `main` resolves it: the provider
         // throws rather than building its own, so a test cannot accidentally
         // assert against a second store the app never used.
-        sharedPreferencesProvider
-            .overrideWithValue(await SharedPreferences.getInstance()),
-        deviceIdentityProvider.overrideWithValue(
-          const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-        ),
+        sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
+        deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
         // The real factory with a scripted transport, so the query building,
         // the interceptor and the parsing are all exercised — stubbing the API
         // would leave the layer under test unrun.
@@ -95,8 +86,7 @@ void main() {
     final container = await build();
     addTearDown(container.dispose);
 
-    final feed =
-        await container.read(libraryControllerProvider(session).future);
+    final feed = await container.read(libraryControllerProvider(session).future);
 
     expect(feed.entries, hasLength(pageSize));
     expect(feed.totalRecordCount, libraryTotal);
@@ -134,14 +124,8 @@ void main() {
     await container.read(libraryControllerProvider(session).future);
     await container.read(libraryControllerProvider(session).notifier).loadMore();
 
-    final seen = container
-        .read(libraryControllerProvider(session))
-        .value!
-        .entries
-        .map((e) => e.item.id)
-        .toList();
-    expect(seen, hasLength(pageSize * 2 - 1),
-        reason: 'item-\$pageSize arrived twice, listed once');
+    final seen = container.read(libraryControllerProvider(session)).value!.entries.map((e) => e.item.id).toList();
+    expect(seen, hasLength(pageSize * 2 - 1), reason: 'item-\$pageSize arrived twice, listed once');
     expect(seen.toSet(), hasLength(seen.length));
   });
 
@@ -173,9 +157,7 @@ void main() {
     await container.read(libraryControllerProvider(session).future);
     await container.read(libraryControllerProvider(session).notifier).loadMore();
 
-    expect(
-        container.read(libraryControllerProvider(session)).value!.hasMore,
-        isFalse);
+    expect(container.read(libraryControllerProvider(session)).value!.hasMore, isFalse);
   });
 
   test('the feed stops asking once the server has run out', () async {
@@ -187,8 +169,7 @@ void main() {
     final before = server.callsTo('/Items');
     await container.read(libraryControllerProvider(session).notifier).loadMore();
 
-    expect(server.callsTo('/Items'), before,
-        reason: 'nothing left to fetch, so nothing should be asked');
+    expect(server.callsTo('/Items'), before, reason: 'nothing left to fetch, so nothing should be asked');
   });
 
   test('changing a filter starts the grid again from the top', () async {
@@ -198,18 +179,16 @@ void main() {
 
     await container.read(libraryControllerProvider(session).future);
     await container.read(libraryControllerProvider(session).notifier).loadMore();
-    expect(container.read(libraryControllerProvider(session)).value!.entries,
-        hasLength(pageSize),
-        reason: 'the same fallback page again, deduplicated');
+    expect(
+      container.read(libraryControllerProvider(session)).value!.entries,
+      hasLength(pageSize),
+      reason: 'the same fallback page again, deduplicated',
+    );
 
-    container
-        .read(libraryFiltersProvider.notifier)
-        .set(const LibraryFilters(genre: 'Comedy'));
-    final feed =
-        await container.read(libraryControllerProvider(session).future);
+    container.read(libraryFiltersProvider.notifier).set(const LibraryFilters(genre: 'Comedy'));
+    final feed = await container.read(libraryControllerProvider(session).future);
 
-    expect(feed.entries, hasLength(pageSize),
-        reason: 'a new filter means a new first page, not an appended one');
+    expect(feed.entries, hasLength(pageSize), reason: 'a new filter means a new first page, not an appended one');
   });
 
   group('applying a share keeps your place (#120)', () {
@@ -228,40 +207,37 @@ void main() {
     void scriptPages({int total = pageSize * 40, int pages = 24}) {
       for (var p = 0; p < pages; p++) {
         final start = p * pageSize;
-        server.onQuery(
-          '/Items',
-          (q) => q['StartIndex'] == start,
-          json: page(ids(start + 1), total),
-        );
+        server.onQuery('/Items', (q) => q['StartIndex'] == start, json: page(ids(start + 1), total));
       }
     }
 
-    test('a refresh asks for the window that was open, not the first page',
-        () async {
+    test('a refresh asks for the window that was open, not the first page', () async {
       scriptPages();
       final container = await build();
       addTearDown(container.dispose);
 
       await container.read(libraryControllerProvider(session).future);
-      await container
-          .read(libraryControllerProvider(session).notifier)
-          .loadMore();
-      expect(container.read(libraryControllerProvider(session)).value!.entries,
-          hasLength(pageSize * 2),
-          reason: 'two pages, which is the place the parent scrolled to');
+      await container.read(libraryControllerProvider(session).notifier).loadMore();
+      expect(
+        container.read(libraryControllerProvider(session)).value!.entries,
+        hasLength(pageSize * 2),
+        reason: 'two pages, which is the place the parent scrolled to',
+      );
 
       // Exactly what the assign sheet does after a successful Apply.
       container.read(libraryRevisionProvider.notifier).bump();
-      final feed =
-          await container.read(libraryControllerProvider(session).future);
+      final feed = await container.read(libraryControllerProvider(session).future);
 
-      expect(feed.entries, hasLength(pageSize * 2),
-          reason: 'the window is restored; before this it came back holding '
-              'the first 24 and the rest could not be scrolled back to');
+      expect(
+        feed.entries,
+        hasLength(pageSize * 2),
+        reason:
+            'the window is restored; before this it came back holding '
+            'the first 24 and the rest could not be scrolled back to',
+      );
       // Asserted on the request, not only on the count: the entries could be
       // right for the wrong reason if something cached them.
-      expect(server.requests.last.queryParameters['Limit'], pageSize * 2,
-          reason: 'it asked for the window it had');
+      expect(server.requests.last.queryParameters['Limit'], pageSize * 2, reason: 'it asked for the window it had');
     });
 
     test('but a new filter still starts at the top', () async {
@@ -272,20 +248,13 @@ void main() {
       addTearDown(container.dispose);
 
       await container.read(libraryControllerProvider(session).future);
-      await container
-          .read(libraryControllerProvider(session).notifier)
-          .loadMore();
-      expect(container.read(libraryControllerProvider(session)).value!.entries,
-          hasLength(pageSize * 2));
+      await container.read(libraryControllerProvider(session).notifier).loadMore();
+      expect(container.read(libraryControllerProvider(session)).value!.entries, hasLength(pageSize * 2));
 
-      container
-          .read(libraryFiltersProvider.notifier)
-          .set(const LibraryFilters(genre: 'Comedy'));
-      final feed =
-          await container.read(libraryControllerProvider(session).future);
+      container.read(libraryFiltersProvider.notifier).set(const LibraryFilters(genre: 'Comedy'));
+      final feed = await container.read(libraryControllerProvider(session).future);
 
-      expect(feed.entries, hasLength(pageSize),
-          reason: 'a new list, so page one');
+      expect(feed.entries, hasLength(pageSize), reason: 'a new list, so page one');
       expect(server.requests.last.queryParameters['Limit'], pageSize);
     });
 
@@ -295,15 +264,11 @@ void main() {
       addTearDown(container.dispose);
 
       await container.read(libraryControllerProvider(session).future);
-      await container
-          .read(libraryControllerProvider(session).notifier)
-          .loadMore();
-      expect(container.read(libraryControllerProvider(session)).value!.entries,
-          hasLength(pageSize * 2));
+      await container.read(libraryControllerProvider(session).notifier).loadMore();
+      expect(container.read(libraryControllerProvider(session)).value!.entries, hasLength(pageSize * 2));
 
       container.read(libraryViewProvider.notifier).set(LibraryView.given);
-      final feed =
-          await container.read(libraryControllerProvider(session).future);
+      final feed = await container.read(libraryControllerProvider(session).future);
 
       expect(feed.entries, hasLength(pageSize));
     });
@@ -319,11 +284,9 @@ void main() {
       addTearDown(container.dispose);
 
       final repository = container.read(libraryRepositoryProvider(session));
-      final slice =
-          await repository.fetch(startIndex: 0, want: pageSize * 10);
+      final slice = await repository.fetch(startIndex: 0, want: pageSize * 10);
 
-      expect(slice.entries, hasLength(pageSize * 10),
-          reason: 'ten pages asked for is ten pages back');
+      expect(slice.entries, hasLength(pageSize * 10), reason: 'ten pages asked for is ten pages back');
     });
 
     test('and an ordinary call still asks for exactly one page', () async {
@@ -333,13 +296,10 @@ void main() {
       final container = await build();
       addTearDown(container.dispose);
 
-      final slice = await container
-          .read(libraryRepositoryProvider(session))
-          .fetch(startIndex: 0);
+      final slice = await container.read(libraryRepositoryProvider(session)).fetch(startIndex: 0);
 
       expect(slice.entries, hasLength(pageSize));
-      expect(server.callsTo('/Items'), 1,
-          reason: 'one page, one request — unchanged');
+      expect(server.callsTo('/Items'), 1, reason: 'one page, one request — unchanged');
     });
   });
 
@@ -355,17 +315,14 @@ void main() {
       final container = await build();
       addTearDown(container.dispose);
 
-      final feed =
-          await container.read(libraryControllerProvider(session).future);
+      final feed = await container.read(libraryControllerProvider(session).future);
 
       expect(feed.entries, hasLength(240));
-      expect(server.callsTo('/Items'), 1,
-          reason: '240 rows for one round trip, where 24 took ten');
+      expect(server.callsTo('/Items'), 1, reason: '240 rows for one round trip, where 24 took ten');
       expect(server.requests.first.queryParameters['Limit'], 240);
     });
 
-    test('the filtering window matches it, so a full page is one request too',
-        () async {
+    test('the filtering window matches it, so a full page is one request too', () async {
       // It was four times the page — a multiple that bought one round trip
       // when a quarter of the rows survived. At 240 that trade inverts: it
       // would fetch 960 to keep 240 on the common path, where most of a

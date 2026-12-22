@@ -24,11 +24,12 @@ void main() {
 
   ProviderContainer container(SharedPreferences prefs, {bool applies = true}) {
     pushed = <bool>[];
-    return ProviderContainer(overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      windowSecurityProvider
-          .overrideWithValue(_Recording(pushed, applies: applies)),
-    ]);
+    return ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        windowSecurityProvider.overrideWithValue(_Recording(pushed, applies: applies)),
+      ],
+    );
   }
 
   test('the default is protected', () async {
@@ -47,8 +48,11 @@ void main() {
 
     await store.setAllowScreenshots(true);
 
-    expect(AppSettingsStore(prefs).allowScreenshots, isTrue,
-        reason: 'a second store over the same preferences is the next launch');
+    expect(
+      AppSettingsStore(prefs).allowScreenshots,
+      isTrue,
+      reason: 'a second store over the same preferences is the next launch',
+    );
   });
 
   test('turning it on tells the window, not only the store', () async {
@@ -77,9 +81,7 @@ void main() {
     // parent looking at protection they believe they turned back on. So the
     // preference follows the window rather than leading it, and neither
     // direction can write through a push that did not apply.
-    SharedPreferences.setMockInitialValues(
-      <String, Object>{'unlock_allow_screenshots': true},
-    );
+    SharedPreferences.setMockInitialValues(<String, Object>{'unlock_allow_screenshots': true});
     final prefs = await SharedPreferences.getInstance();
     final c = container(prefs, applies: false);
     addTearDown(c.dispose);
@@ -88,11 +90,18 @@ void main() {
     await c.read(settingsProvider.notifier).setAllowScreenshots(false);
 
     expect(pushed, [false], reason: 'it did try');
-    expect(c.read(settingsProvider).allowScreenshots, isTrue,
-        reason: 'the switch stays where it was rather than claiming a state '
-            'the window is not in');
-    expect(AppSettingsStore(prefs).allowScreenshots, isTrue,
-        reason: 'and nothing was written for the next launch to believe');
+    expect(
+      c.read(settingsProvider).allowScreenshots,
+      isTrue,
+      reason:
+          'the switch stays where it was rather than claiming a state '
+          'the window is not in',
+    );
+    expect(
+      AppSettingsStore(prefs).allowScreenshots,
+      isTrue,
+      reason: 'and nothing was written for the next launch to believe',
+    );
   });
 }
 

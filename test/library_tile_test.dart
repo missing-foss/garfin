@@ -36,48 +36,43 @@ void main() {
     // A real tile: ~118dp at three columns, ~83dp at four, and 178dp at two
     // under 400dp. 160 is the historical default of these tests.
     double width = 160,
-  }) =>
-      tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: SizedBox(
-              width: width,
-              height: 300,
-              child: LibraryTile(
-                entry: LibraryEntry(
-                  item: LibraryItem(
-                    id: 'a',
-                    name: 'Paddington',
-                    type: type,
-                    tags: tags,
-                    childCount: childCount,
-                    recursiveItemCount: recursiveItemCount,
-                    officialRating: rating,
-                  ),
-                  state: state,
-                ),
-                serverUrl: 'http://host:8096',
-                childName: childName,
-                childId: childId,
-                holders: holders,
-                suitability: suitability,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: SizedBox(
+          width: width,
+          height: 300,
+          child: LibraryTile(
+            entry: LibraryEntry(
+              item: LibraryItem(
+                id: 'a',
+                name: 'Paddington',
+                type: type,
+                tags: tags,
+                childCount: childCount,
+                recursiveItemCount: recursiveItemCount,
+                officialRating: rating,
               ),
+              state: state,
             ),
+            serverUrl: 'http://host:8096',
+            childName: childName,
+            childId: childId,
+            holders: holders,
+            suitability: suitability,
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   testWidgets('the scraper\'s tags never reach the screen', (tester) async {
     // Measured on 10.11.11: a film tagged for a child also carried
     // "kidnapping" and "alien abduction" from the metadata provider. Rendering
     // the tag list would put those under a child's face.
-    await pump(
-      tester,
-      LibraryItemState.given,
-      tags: const ['kidnapping', 'alien abduction', 'kids-emma'],
-    );
+    await pump(tester, LibraryItemState.given, tags: const ['kidnapping', 'alien abduction', 'kids-emma']);
     await tester.pumpAndSettle();
 
     expect(find.text('kidnapping'), findsNothing);
@@ -86,8 +81,7 @@ void main() {
     expect(find.text('Paddington'), findsOneWidget);
   });
 
-  testWidgets('held back and blocked badge; a plain share does not',
-      (tester) async {
+  testWidgets('held back and blocked badge; a plain share does not', (tester) async {
     // **Inverted from what this asserted, deliberately.** It required a
     // "Given" badge. A shared title now says so with the child's own face —
     // asked for directly: "when an item has been shared it says so on the
@@ -100,8 +94,11 @@ void main() {
     // as a holder at all, so nothing else could carry `blocked`.
     // The holder inline rather than through the group's helper: that lives in
     // the faces group, and this test is above it.
-    await pump(tester, LibraryItemState.given,
-        holders: const [ItemHolder(userId: 'id-Emma', name: 'Emma')]);
+    await pump(
+      tester,
+      LibraryItemState.given,
+      holders: const [ItemHolder(userId: 'id-Emma', name: 'Emma')],
+    );
     await tester.pumpAndSettle();
     expect(find.text('Given'), findsNothing);
     expect(find.text('E'), findsOneWidget, reason: 'the face is the badge now');
@@ -116,8 +113,7 @@ void main() {
     expect(find.text('Blocked'), findsOneWidget);
   });
 
-  testWidgets('not-given carries no badge, because most tiles are not-given',
-      (tester) async {
+  testWidgets('not-given carries no badge, because most tiles are not-given', (tester) async {
     await pump(tester, LibraryItemState.notGiven);
     await tester.pumpAndSettle();
 
@@ -126,8 +122,7 @@ void main() {
     expect(find.text('Blocked'), findsNothing);
   });
 
-  testWidgets('the held-back explanation offers a reason, never asserts one',
-      (tester) async {
+  testWidgets('the held-back explanation offers a reason, never asserts one', (tester) async {
     // The server does not say why it hid an item — a folder permission looks
     // identical to a rating cap from here. A tile that asserted the cause would
     // send a parent to change the wrong setting.
@@ -140,10 +135,8 @@ void main() {
   });
 
   group('the age hint (#43)', () {
-    testWidgets('above their age is said plainly, naming the child',
-        (tester) async {
-      await pump(tester, LibraryItemState.notGiven,
-          suitability: AgeSuitability.aboveAge, rating: 'PG-13');
+    testWidgets('above their age is said plainly, naming the child', (tester) async {
+      await pump(tester, LibraryItemState.notGiven, suitability: AgeSuitability.aboveAge, rating: 'PG-13');
       await tester.pumpAndSettle();
 
       expect(find.text("Above Emma's age"), findsOneWidget);
@@ -157,29 +150,24 @@ void main() {
       // only interested by classifications". The badge was on a large share of
       // the grid, and a marker that common is one the eye learns to skip —
       // taking the ones that mean something with it.
-      await pump(tester, LibraryItemState.notGiven,
-          suitability: AgeSuitability.unknown);
+      await pump(tester, LibraryItemState.notGiven, suitability: AgeSuitability.unknown);
       await tester.pumpAndSettle();
       expect(find.text('No age rating'), findsNothing);
 
-      await pump(tester, LibraryItemState.notGiven,
-          suitability: AgeSuitability.suitsAge, rating: 'G');
+      await pump(tester, LibraryItemState.notGiven, suitability: AgeSuitability.suitsAge, rating: 'G');
       await tester.pumpAndSettle();
       expect(find.text('No age rating'), findsNothing);
 
       // The control, and the reason this is a change of copy rather than the
       // hint being switched off: the one state that is worth a second look
       // still speaks.
-      await pump(tester, LibraryItemState.notGiven,
-          suitability: AgeSuitability.aboveAge, rating: '15');
+      await pump(tester, LibraryItemState.notGiven, suitability: AgeSuitability.aboveAge, rating: '15');
       await tester.pumpAndSettle();
       expect(find.text("Above Emma's age"), findsOneWidget);
     });
 
-    testWidgets('a suitable title is not badged — that is most of the grid',
-        (tester) async {
-      await pump(tester, LibraryItemState.notGiven,
-          suitability: AgeSuitability.suitsAge, rating: 'G');
+    testWidgets('a suitable title is not badged — that is most of the grid', (tester) async {
+      await pump(tester, LibraryItemState.notGiven, suitability: AgeSuitability.suitsAge, rating: 'G');
       await tester.pumpAndSettle();
 
       expect(find.textContaining('age'), findsNothing);
@@ -187,8 +175,7 @@ void main() {
 
     testWidgets('no child selected means no hint at all', (tester) async {
       // There is no age to compare against, so there is nothing to say.
-      await pump(tester, LibraryItemState.unknown,
-          childName: null, suitability: AgeSuitability.unknown);
+      await pump(tester, LibraryItemState.unknown, childName: null, suitability: AgeSuitability.unknown);
       await tester.pumpAndSettle();
 
       expect(find.text('No age rating'), findsNothing);
@@ -199,8 +186,7 @@ void main() {
       for (final s in AgeSuitability.values) {
         await pump(tester, LibraryItemState.notGiven, suitability: s);
         await tester.pumpAndSettle();
-        expect(find.text('Paddington'), findsOneWidget,
-            reason: 'the tile disappeared for $s');
+        expect(find.text('Paddington'), findsOneWidget, reason: 'the tile disappeared for $s');
       }
     });
   });
@@ -215,10 +201,8 @@ void main() {
         LibraryItemState.unknown,
         childName: null,
         holders: [
-          holder('Emma',
-              avatarUrl: 'http://host:8096/Users/id-Emma/Images/Primary?tag=t1'),
-          holder('Léo',
-              avatarUrl: 'http://host:8096/Users/id-Leo/Images/Primary?tag=t2'),
+          holder('Emma', avatarUrl: 'http://host:8096/Users/id-Emma/Images/Primary?tag=t1'),
+          holder('Léo', avatarUrl: 'http://host:8096/Users/id-Leo/Images/Primary?tag=t2'),
         ],
       );
       await tester.pumpAndSettle();
@@ -231,27 +215,19 @@ void main() {
       expect(images, contains(contains('/Users/id-Leo/Images/Primary')));
     });
 
-    testWidgets('with no child selected, which is the case it exists for',
-        (tester) async {
+    testWidgets('with no child selected, which is the case it exists for', (tester) async {
       // The reason #84 was raised: a parent scanning the grid before picking
       // anyone gets nothing today. Every other marker on this tile is silent
       // without a selection, and this one must not be.
-      await pump(
-        tester,
-        LibraryItemState.unknown,
-        childName: null,
-        holders: [holder('Emma')],
-      );
+      await pump(tester, LibraryItemState.unknown, childName: null, holders: [holder('Emma')]);
       await tester.pumpAndSettle();
 
       expect(find.text('E'), findsOneWidget);
     });
 
-    testWidgets('a child with no picture still gets their initial',
-        (tester) async {
+    testWidgets('a child with no picture still gets their initial', (tester) async {
       // #79's fallback, reused rather than reimplemented.
-      await pump(tester, LibraryItemState.unknown,
-          childName: null, holders: [holder('Léo')]);
+      await pump(tester, LibraryItemState.unknown, childName: null, holders: [holder('Léo')]);
       await tester.pumpAndSettle();
 
       expect(find.byType(CachedNetworkImage), findsNothing);
@@ -273,13 +249,7 @@ void main() {
         tester,
         LibraryItemState.unknown,
         childName: null,
-        holders: [
-          holder('Emma'),
-          holder('Léo'),
-          holder('Sam'),
-          holder('Ada'),
-          holder('Zoé'),
-        ],
+        holders: [holder('Emma'), holder('Léo'), holder('Sam'), holder('Ada'), holder('Zoé')],
       );
       await tester.pumpAndSettle();
 
@@ -316,8 +286,7 @@ void main() {
       final tile = tester.getRect(find.byType(LibraryTile));
       final chip = tester.getRect(find.text('+1'));
       expect(chip.right, lessThanOrEqualTo(tile.right));
-      expect(tester.getRect(find.text('E')).left,
-          greaterThanOrEqualTo(tile.left));
+      expect(tester.getRect(find.text('E')).left, greaterThanOrEqualTo(tile.left));
       expect(tester.takeException(), isNull);
     });
 
@@ -326,19 +295,12 @@ void main() {
       // straight over "Held back", and nothing errored — the row simply won an
       // argument it should lose. Four columns is narrower still, ~83dp.
 
-      testWidgets('the row gives way rather than painting over the badge',
-          (tester) async {
+      testWidgets('the row gives way rather than painting over the badge', (tester) async {
         await pump(
           tester,
           LibraryItemState.givenButHidden,
           width: 83,
-          holders: [
-            holder('Emma'),
-            holder('Léo'),
-            holder('Sam'),
-            holder('Ada'),
-            holder('Zoé'),
-          ],
+          holders: [holder('Emma'), holder('Léo'), holder('Sam'), holder('Ada'), holder('Zoé')],
         );
         await tester.pumpAndSettle();
 
@@ -358,8 +320,7 @@ void main() {
         expect(semantics.label, contains('Given to Emma'));
       });
 
-      testWidgets('at every width, nothing in the row lands on the badge',
-          (tester) async {
+      testWidgets('at every width, nothing in the row lands on the badge', (tester) async {
         // Widths rather than one width, and an overlap check rather than a
         // count: how many circles fit depends on how wide the badge's text
         // measures, and the font in a widget test is not the font on the
@@ -375,13 +336,7 @@ void main() {
             tester,
             LibraryItemState.givenButHidden,
             width: width,
-            holders: [
-              holder('Emma'),
-              holder('Léo'),
-              holder('Sam'),
-              holder('Ada'),
-              holder('Zoé'),
-            ],
+            holders: [holder('Emma'), holder('Léo'), holder('Sam'), holder('Ada'), holder('Zoé')],
           );
           await tester.pumpAndSettle();
 
@@ -403,23 +358,15 @@ void main() {
           // A `+N` never appears alone, at any width: without a face beside it
           // the same glyph would mean "N in total" rather than "N more".
           if (find.textContaining('+').evaluate().isNotEmpty) {
-            expect(find.byType(UserAvatar), findsWidgets,
-                reason: 'a bare count with no face at ${width}dp');
+            expect(find.byType(UserAvatar), findsWidgets, reason: 'a bare count with no face at ${width}dp');
           }
-          expect(tester.takeException(), isNull,
-              reason: 'the top row overflowed at ${width}dp');
+          expect(tester.takeException(), isNull, reason: 'the top row overflowed at ${width}dp');
         }
       });
 
-      testWidgets('a large poster gets larger faces, a small one does not',
-          (tester) async {
+      testWidgets('a large poster gets larger faces, a small one does not', (tester) async {
         Future<double> faceWidthAt(double width) async {
-          await pump(
-            tester,
-            LibraryItemState.given,
-            width: width,
-            holders: [holder('Emma')],
-          );
+          await pump(tester, LibraryItemState.given, width: width, holders: [holder('Emma')]);
           await tester.pumpAndSettle();
           return tester.getRect(find.byType(UserAvatar).first).width;
         }
@@ -437,8 +384,7 @@ void main() {
         expect(await faceWidthAt(360), greaterThan(at118));
       });
 
-      testWidgets('the faces stop growing before they compete with the title',
-          (tester) async {
+      testWidgets('the faces stop growing before they compete with the title', (tester) async {
         // Unbounded would be the easy mistake: a poster is capped at 360, but
         // the row is handed a width, not a promise, and a clamp is cheaper to
         // keep than an assumption about who calls it.
@@ -456,12 +402,7 @@ void main() {
         // raising it and watching all 39 still pass. The pair has to straddle
         // that saturation, not sit above it.
         Future<double> faceWidthAt(double width) async {
-          await pump(
-            tester,
-            LibraryItemState.given,
-            width: width,
-            holders: [holder('Emma')],
-          );
+          await pump(tester, LibraryItemState.given, width: width, holders: [holder('Emma')]);
           await tester.pumpAndSettle();
           return tester.getRect(find.byType(UserAvatar).first).width;
         }
@@ -484,17 +425,10 @@ void main() {
             tester,
             LibraryItemState.givenButHidden,
             width: width,
-            holders: [
-              holder('Emma'),
-              holder('Léo'),
-              holder('Sam'),
-              holder('Ada'),
-              holder('Zoé'),
-            ],
+            holders: [holder('Emma'), holder('Léo'), holder('Sam'), holder('Ada'), holder('Zoé')],
           );
           await tester.pumpAndSettle();
-          return find.byType(UserAvatar).evaluate().length +
-              find.textContaining('+').evaluate().length;
+          return find.byType(UserAvatar).evaluate().length + find.textContaining('+').evaluate().length;
         }
 
         final narrow = await circlesAt(83);
@@ -503,8 +437,7 @@ void main() {
         expect(narrow, lessThanOrEqualTo(4));
       });
 
-      testWidgets('no badge means the whole width is the row\'s',
-          (tester) async {
+      testWidgets('no badge means the whole width is the row\'s', (tester) async {
         // The case #84 is about: no child selected, so no badge exists at all
         // and even an 83dp tile carries three faces and a count.
         await pump(
@@ -512,13 +445,7 @@ void main() {
           LibraryItemState.unknown,
           width: 83,
           childName: null,
-          holders: [
-            holder('Emma'),
-            holder('Léo'),
-            holder('Sam'),
-            holder('Ada'),
-            holder('Zoé'),
-          ],
+          holders: [holder('Emma'), holder('Léo'), holder('Sam'), holder('Ada'), holder('Zoé')],
         );
         await tester.pumpAndSettle();
 
@@ -529,17 +456,11 @@ void main() {
       });
     });
 
-    testWidgets('a screen reader is told, in words, and told "given"',
-        (tester) async {
+    testWidgets('a screen reader is told, in words, and told "given"', (tester) async {
       // Ground rule 4 in a sentence: the label is on the item. Whether the
       // child can *see* it is the server's answer and depends on their age
       // limit too, so the copy must not claim it.
-      await pump(
-        tester,
-        LibraryItemState.unknown,
-        childName: null,
-        holders: [holder('Emma'), holder('Léo')],
-      );
+      await pump(tester, LibraryItemState.unknown, childName: null, holders: [holder('Emma'), holder('Léo')]);
       await tester.pumpAndSettle();
 
       final semantics = tester.getSemantics(find.byType(LibraryTile));
@@ -548,21 +469,14 @@ void main() {
       expect(semantics.label, isNot(contains('sees')));
     });
 
-    testWidgets('and told about every one of them, not the three on screen',
-        (tester) async {
+    testWidgets('and told about every one of them, not the three on screen', (tester) async {
       // The chip is a space constraint. A spoken label has no corner to run
       // out of, so "+2" there would lose two names for nothing.
       await pump(
         tester,
         LibraryItemState.unknown,
         childName: null,
-        holders: [
-          holder('Emma'),
-          holder('Léo'),
-          holder('Sam'),
-          holder('Ada'),
-          holder('Zoé'),
-        ],
+        holders: [holder('Emma'), holder('Léo'), holder('Sam'), holder('Ada'), holder('Zoé')],
       );
       await tester.pumpAndSettle();
 
@@ -572,17 +486,11 @@ void main() {
       expect(semantics.label, isNot(contains('+2')));
     });
 
-    testWidgets('the held-back explanation survives alongside the faces',
-        (tester) async {
+    testWidgets('the held-back explanation survives alongside the faces', (tester) async {
       // Two different facts about the same tile: Emma has been given it and
       // the server is not showing it to her, while Léo has it too. Losing
       // either one would be the tile telling a partial truth.
-      await pump(
-        tester,
-        LibraryItemState.givenButHidden,
-        childId: 'id-Emma',
-        holders: [holder('Emma'), holder('Léo')],
-      );
+      await pump(tester, LibraryItemState.givenButHidden, childId: 'id-Emma', holders: [holder('Emma'), holder('Léo')]);
       await tester.pumpAndSettle();
 
       final semantics = tester.getSemantics(find.byType(LibraryTile));
@@ -590,8 +498,7 @@ void main() {
       expect(semantics.label, contains('Given to Léo'));
     });
 
-    testWidgets('the selected child is not named twice in one breath',
-        (tester) async {
+    testWidgets('the selected child is not named twice in one breath', (tester) async {
       // "Emma has this, but the server isn't showing it to them … Given to
       // Emma" reads as a contradiction to anyone who has not internalised the
       // given-versus-visible split. The badge has already spoken about the
@@ -620,34 +527,21 @@ void main() {
       expect(find.text('E'), findsOneWidget);
     });
 
-    testWidgets('but she is named when no badge speaks for her',
-        (tester) async {
+    testWidgets('but she is named when no badge speaks for her', (tester) async {
       // **The regression this closes.** With the plain-share badge gone,
       // dropping her unconditionally left the tile saying "Given to Léo" and
       // nothing about Emma — which reads as *not given to Emma*, a confident
       // wrong statement about a named child.
-      await pump(
-        tester,
-        LibraryItemState.given,
-        childId: 'id-Emma',
-        holders: [holder('Emma'), holder('Léo')],
-      );
+      await pump(tester, LibraryItemState.given, childId: 'id-Emma', holders: [holder('Emma'), holder('Léo')]);
       await tester.pumpAndSettle();
 
       final semantics = tester.getSemantics(find.byType(LibraryTile));
-      expect(semantics.label, contains('Emma'),
-          reason: 'nothing else on this tile says it out loud any more');
+      expect(semantics.label, contains('Emma'), reason: 'nothing else on this tile says it out loud any more');
       expect(semantics.label, contains('Léo'));
     });
 
-    testWidgets('a title only the selected child has says it once',
-        (tester) async {
-      await pump(
-        tester,
-        LibraryItemState.given,
-        childId: 'id-Emma',
-        holders: [holder('Emma')],
-      );
+    testWidgets('a title only the selected child has says it once', (tester) async {
+      await pump(tester, LibraryItemState.given, childId: 'id-Emma', holders: [holder('Emma')]);
       await tester.pumpAndSettle();
 
       final semantics = tester.getSemantics(find.byType(LibraryTile));
@@ -656,12 +550,10 @@ void main() {
       // the plain-share badge gone there is only one place left to say it, so
       // the sentence is where it belongs.
       expect(semantics.label, contains('Given to Emma'));
-      expect('Given to'.allMatches(semantics.label).length, 1,
-          reason: 'once, which was always the point');
+      expect('Given to'.allMatches(semantics.label).length, 1, reason: 'once, which was always the point');
     });
 
-    testWidgets('the row keeps the front of the list when it cannot keep all',
-        (tester) async {
+    testWidgets('the row keeps the front of the list when it cannot keep all', (tester) async {
       // **This replaces "the row never replaces the state badge", whose
       // premise is now the opposite of the behaviour**: for a plain share the
       // row *is* the badge.
@@ -679,21 +571,13 @@ void main() {
         tester,
         LibraryItemState.given,
         width: 83,
-        holders: [
-          holder('Emma'),
-          holder('Ana'),
-          holder('Leo'),
-          holder('Sam'),
-          holder('Zoe'),
-        ],
+        holders: [holder('Emma'), holder('Ana'), holder('Leo'), holder('Sam'), holder('Zoe')],
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('E'), findsOneWidget,
-          reason: 'the first holder is the one that fits');
+      expect(find.text('E'), findsOneWidget, reason: 'the first holder is the one that fits');
       expect(find.text('Z'), findsNothing);
-      expect(find.textContaining('+'), findsOneWidget,
-          reason: 'the rest collapse rather than disappearing silently');
+      expect(find.textContaining('+'), findsOneWidget, reason: 'the rest collapse rather than disappearing silently');
     });
   });
 
@@ -705,17 +589,17 @@ void main() {
     // nothing errored. The same defect #84 fixed at the top edge.
 
     Future<void> pumpBottom(WidgetTester tester, double width) => pump(
-          tester,
-          LibraryItemState.notGiven,
-          width: width,
-          type: 'BoxSet',
-          childCount: 7,
-          // `aboveAge` rather than `unknown`: this group is about two badges
-          // colliding, not about which badge, and `unknown` no longer draws
-          // one at all.
-          suitability: AgeSuitability.aboveAge,
-          rating: '15',
-        );
+      tester,
+      LibraryItemState.notGiven,
+      width: width,
+      type: 'BoxSet',
+      childCount: 7,
+      // `aboveAge` rather than `unknown`: this group is about two badges
+      // colliding, not about which badge, and `unknown` no longer draws
+      // one at all.
+      suitability: AgeSuitability.aboveAge,
+      rating: '15',
+    );
 
     testWidgets('at every width, the two never share a pixel', (tester) async {
       for (final width in <double>[83, 110, 118, 178]) {
@@ -724,15 +608,12 @@ void main() {
 
         final hint = tester.getRect(find.text("Above Emma's age"));
         final count = tester.getRect(find.text('7 titles'));
-        expect(hint.overlaps(count), isFalse,
-            reason: 'they collided at ${width}dp');
-        expect(tester.takeException(), isNull,
-            reason: 'the bottom row overflowed at ${width}dp');
+        expect(hint.overlaps(count), isFalse, reason: 'they collided at ${width}dp');
+        expect(tester.takeException(), isNull, reason: 'the bottom row overflowed at ${width}dp');
       }
     });
 
-    testWidgets('and both survive — neither is dropped to make room',
-        (tester) async {
+    testWidgets('and both survive — neither is dropped to make room', (tester) async {
       // The top edge drops faces when it runs out of room, because a `+N`
       // stands for them. Neither of these has anything that stands for it, so
       // the narrow answer is to stack rather than to hide.
@@ -740,15 +621,12 @@ void main() {
         await pumpBottom(tester, width);
         await tester.pumpAndSettle();
 
-        expect(find.text("Above Emma's age"), findsOneWidget,
-            reason: 'the hint went missing at ${width}dp');
-        expect(find.text('7 titles'), findsOneWidget,
-            reason: 'the count went missing at ${width}dp');
+        expect(find.text("Above Emma's age"), findsOneWidget, reason: 'the hint went missing at ${width}dp');
+        expect(find.text('7 titles'), findsOneWidget, reason: 'the count went missing at ${width}dp');
       }
     });
 
-    testWidgets('side by side when there is room, stacked when there is not',
-        (tester) async {
+    testWidgets('side by side when there is room, stacked when there is not', (tester) async {
       // 400dp rather than a real tile width, deliberately: how much fits
       // depends on how wide the badge text measures, and the font in a widget
       // test is not the font on the phone — rendered with the shipped fonts
@@ -763,26 +641,25 @@ void main() {
       await tester.pumpAndSettle();
       final wideHint = tester.getRect(find.text("Above Emma's age"));
       final wideCount = tester.getRect(find.text('7 titles'));
-      expect(wideHint.center.dy, closeTo(wideCount.center.dy, 1),
-          reason: 'a wide tile should keep them on one line');
-      expect(wideHint.left, lessThan(wideCount.left),
-          reason: 'the hint keeps the left corner it has always had');
+      expect(wideHint.center.dy, closeTo(wideCount.center.dy, 1), reason: 'a wide tile should keep them on one line');
+      expect(wideHint.left, lessThan(wideCount.left), reason: 'the hint keeps the left corner it has always had');
 
       await pumpBottom(tester, 83);
       await tester.pumpAndSettle();
       final narrowHint = tester.getRect(find.text("Above Emma's age"));
       final narrowCount = tester.getRect(find.text('7 titles'));
-      expect(narrowCount.center.dy, greaterThan(narrowHint.center.dy),
-          reason: 'a narrow tile should stack them, count below');
+      expect(
+        narrowCount.center.dy,
+        greaterThan(narrowHint.center.dy),
+        reason: 'a narrow tile should stack them, count below',
+      );
     });
 
-    testWidgets('a lone count keeps the corner it has always had',
-        (tester) async {
+    testWidgets('a lone count keeps the corner it has always had', (tester) async {
       // With no child selected there is no age hint, so the count is alone in
       // the row — and that is the state the app opens in. Raised in review and
       // unverified there; this is the check.
-      await pump(tester, LibraryItemState.unknown,
-          width: 178, childName: null, type: 'BoxSet', childCount: 7);
+      await pump(tester, LibraryItemState.unknown, width: 178, childName: null, type: 'BoxSet', childCount: 7);
       await tester.pumpAndSettle();
 
       // Relative rather than to the pixel: `find.text` measures the label
@@ -790,14 +667,11 @@ void main() {
       // an assertion about that padding.
       final tile = tester.getRect(find.byType(LibraryTile));
       final count = tester.getRect(find.text('7 titles'));
-      expect(count.center.dx, greaterThan(tile.center.dx),
-          reason: 'the count moved off the right-hand corner');
+      expect(count.center.dx, greaterThan(tile.center.dx), reason: 'the count moved off the right-hand corner');
     });
 
-    testWidgets('a film with no collection count is unaffected',
-        (tester) async {
-      await pump(tester, LibraryItemState.notGiven,
-          width: 83, suitability: AgeSuitability.aboveAge, rating: '15');
+    testWidgets('a film with no collection count is unaffected', (tester) async {
+      await pump(tester, LibraryItemState.notGiven, width: 83, suitability: AgeSuitability.aboveAge, rating: '15');
       await tester.pumpAndSettle();
 
       expect(find.text("Above Emma's age"), findsOneWidget);
@@ -807,12 +681,7 @@ void main() {
   });
 
   testWidgets('a collection says how many titles it holds', (tester) async {
-    await pump(
-      tester,
-      LibraryItemState.notGiven,
-      type: 'BoxSet',
-      childCount: 7,
-    );
+    await pump(tester, LibraryItemState.notGiven, type: 'BoxSet', childCount: 7);
     await tester.pumpAndSettle();
 
     expect(find.text('7 titles'), findsOneWidget);
@@ -822,20 +691,14 @@ void main() {
   /// the one tile whose tap does something different from every other tile.
   group('a collection says so out loud (#99)', () {
     testWidgets('names the kind as well as the number', (tester) async {
-      await pump(
-        tester,
-        LibraryItemState.notGiven,
-        type: 'BoxSet',
-        childCount: 7,
-      );
+      await pump(tester, LibraryItemState.notGiven, type: 'BoxSet', childCount: 7);
       await tester.pumpAndSettle();
 
       final label = tester.getSemantics(find.byType(LibraryTile)).label;
       expect(label, contains('Collection, 7 titles'));
       // Right after the name: what the thing *is* comes before what has been
       // done with it.
-      expect(label.indexOf('Collection, 7 titles'),
-          greaterThan(label.indexOf('Paddington')));
+      expect(label.indexOf('Collection, 7 titles'), greaterThan(label.indexOf('Paddington')));
     });
 
     testWidgets('a film says neither', (tester) async {
@@ -863,28 +726,16 @@ void main() {
     /// Not a claim about a child, unlike the badge and the held-back sentence
     /// — so it does not wait for a selection the way those do (#96).
     testWidgets('is spoken with nobody picked', (tester) async {
-      await pump(
-        tester,
-        LibraryItemState.unknown,
-        type: 'BoxSet',
-        childCount: 7,
-        childName: null,
-      );
+      await pump(tester, LibraryItemState.unknown, type: 'BoxSet', childCount: 7, childName: null);
       await tester.pumpAndSettle();
 
-      expect(tester.getSemantics(find.byType(LibraryTile)).label,
-          contains('Collection, 7 titles'));
+      expect(tester.getSemantics(find.byType(LibraryTile)).label, contains('Collection, 7 titles'));
     });
 
     /// The held-back branch returns early and composes its own sentence, so it
     /// is the one place the new part could silently go missing.
     testWidgets('survives the held-back sentence', (tester) async {
-      await pump(
-        tester,
-        LibraryItemState.givenButHidden,
-        type: 'BoxSet',
-        childCount: 7,
-      );
+      await pump(tester, LibraryItemState.givenButHidden, type: 'BoxSet', childCount: 7);
       await tester.pumpAndSettle();
 
       final label = tester.getSemantics(find.byType(LibraryTile)).label;
@@ -912,8 +763,7 @@ void main() {
     });
 
     testWidgets('a collection has one, in the tertiary tone', (tester) async {
-      await pump(tester, LibraryItemState.notGiven,
-          type: 'BoxSet', childCount: 7);
+      await pump(tester, LibraryItemState.notGiven, type: 'BoxSet', childCount: 7);
       await tester.pumpAndSettle();
 
       expect(outline(), findsOneWidget);
@@ -924,15 +774,16 @@ void main() {
       // still fails on a line drawn in `primary`, which is the mistake this
       // catches. What it must not do is re-derive the colour by the same
       // expression the widget uses, which accepts whatever that returns.
-      final scheme = Theme.of(tester.element(find.byType(LibraryTile)))
-          .colorScheme;
-      expect(border.top.color, scheme.tertiary,
-          reason: 'the palette has no gold; tertiary is the tone this screen '
-              'already uses for "worth a second look"');
-      expect(border.top.width, 2,
-          reason: 'a hairline is what "too subtle" already looked like');
-      expect(border.isUniform, isTrue,
-          reason: 'the whole silhouette, which is what a corner marker was not');
+      final scheme = Theme.of(tester.element(find.byType(LibraryTile))).colorScheme;
+      expect(
+        border.top.color,
+        scheme.tertiary,
+        reason:
+            'the palette has no gold; tertiary is the tone this screen '
+            'already uses for "worth a second look"',
+      );
+      expect(border.top.width, 2, reason: 'a hairline is what "too subtle" already looked like');
+      expect(border.isUniform, isTrue, reason: 'the whole silhouette, which is what a corner marker was not');
     });
 
     testWidgets('painted over the artwork, not under it', (tester) async {
@@ -942,27 +793,23 @@ void main() {
       // the width are exactly right, and there is no line on the screen. It
       // would look like a colour that was too faint, which is the report this
       // change came from.
-      await pump(tester, LibraryItemState.notGiven,
-          type: 'BoxSet', childCount: 7);
+      await pump(tester, LibraryItemState.notGiven, type: 'BoxSet', childCount: 7);
       await tester.pumpAndSettle();
 
-      expect(tester.widget<DecoratedBox>(outline()).position,
-          DecorationPosition.foreground);
+      expect(tester.widget<DecoratedBox>(outline()).position, DecorationPosition.foreground);
     });
 
     testWidgets('and around the whole poster, not inside it', (tester) async {
       // The stack cost the poster its top-right corner, and the line does not.
       // Same rect, so the artwork is the size it is on a film.
-      await pump(tester, LibraryItemState.notGiven,
-          type: 'BoxSet', childCount: 7, width: 178);
+      await pump(tester, LibraryItemState.notGiven, type: 'BoxSet', childCount: 7, width: 178);
       await tester.pumpAndSettle();
 
       final poster = tester.getRect(find.byType(ClipRRect).first);
       expect(tester.getRect(outline()), poster);
     });
 
-    testWidgets('the badge and the faces are back in the tile\'s own corners',
-        (tester) async {
+    testWidgets('the badge and the faces are back in the tile\'s own corners', (tester) async {
       // They carried an offset for as long as a collection's poster was inset
       // for the sheets behind it. With the inset gone the offset would push
       // them *into* the artwork, so this is not a leftover that costs nothing.
@@ -971,20 +818,22 @@ void main() {
       // more; and holders, because `_HolderRow` renders a `SizedBox.shrink()`
       // for an empty list — an earlier version of this assertion measured a
       // row that was not in the tree.
-      await pump(tester, LibraryItemState.givenButHidden,
-          type: 'BoxSet',
-          childCount: 7,
-          width: 178,
-          holders: const [
-            ItemHolder(userId: 'kid-2', name: 'Leo'),
-            ItemHolder(userId: 'kid-3', name: 'Ana'),
-          ]);
+      await pump(
+        tester,
+        LibraryItemState.givenButHidden,
+        type: 'BoxSet',
+        childCount: 7,
+        width: 178,
+        holders: const [
+          ItemHolder(userId: 'kid-2', name: 'Leo'),
+          ItemHolder(userId: 'kid-3', name: 'Ana'),
+        ],
+      );
       await tester.pumpAndSettle();
 
       final tile = tester.getRect(find.byType(LibraryTile));
       final badge = tester.getRect(find.text('Held back'));
-      expect(badge.top - tile.top, lessThan(8),
-          reason: 'the badge sits on the tile inset, not below a sheet edge');
+      expect(badge.top - tile.top, lessThan(8), reason: 'the badge sits on the tile inset, not below a sheet edge');
 
       // The **rightmost** face: the left end of a row does not move when the
       // right inset does, which is how an earlier attempt at this passed on
@@ -994,8 +843,7 @@ void main() {
           .evaluate()
           .map((e) => tester.getRect(find.byWidget(e.widget)).right)
           .reduce((a, b) => a > b ? a : b);
-      expect(tile.right - rowRight, lessThan(8),
-          reason: 'and the faces reach the tile edge, not a sheet edge');
+      expect(tile.right - rowRight, lessThan(8), reason: 'and the faces reach the tile edge, not a sheet edge');
     });
   });
 
@@ -1006,15 +854,16 @@ void main() {
       // `RecursiveItemCount: 5`. Reusing the collection badge would read the
       // first and print "2 titles" for a show holding five of neither, so the
       // fixture carries both numbers and they are deliberately different.
-      await pump(tester, LibraryItemState.notGiven,
-          type: 'Series', childCount: 2, recursiveItemCount: 5);
+      await pump(tester, LibraryItemState.notGiven, type: 'Series', childCount: 2, recursiveItemCount: 5);
       await tester.pumpAndSettle();
 
       expect(find.text('5 episodes'), findsOneWidget);
-      expect(find.text('2 episodes'), findsNothing,
-          reason: 'two is the seasons, and the seasons are not the answer');
-      expect(find.textContaining(RegExp(r'\d+ titles')), findsNothing,
-          reason: 'a series holds episodes; titles is the collection noun');
+      expect(find.text('2 episodes'), findsNothing, reason: 'two is the seasons, and the seasons are not the answer');
+      expect(
+        find.textContaining(RegExp(r'\d+ titles')),
+        findsNothing,
+        reason: 'a series holds episodes; titles is the collection noun',
+      );
     });
 
     testWidgets('a film has no episode badge', (tester) async {
@@ -1024,13 +873,11 @@ void main() {
       await pump(tester, LibraryItemState.notGiven);
       await tester.pumpAndSettle();
 
-      expect(find.text('Paddington'), findsOneWidget,
-          reason: 'the tile is drawn; it is the badge that is absent');
+      expect(find.text('Paddington'), findsOneWidget, reason: 'the tile is drawn; it is the badge that is absent');
       expect(find.textContaining(RegExp(r'\d+ episodes')), findsNothing);
     });
 
-    testWidgets('and neither does a show whose size was not asked for',
-        (tester) async {
+    testWidgets('and neither does a show whose size was not asked for', (tester) async {
       // `RecursiveItemCount` is absent unless `Fields` names it. Absent is not
       // zero, so nothing is invented for the corner — the same rule the
       // collection badge follows.
@@ -1041,25 +888,21 @@ void main() {
       expect(find.textContaining(RegExp(r'\d+ episodes')), findsNothing);
     });
 
-    testWidgets('a screen reader is told what it is, and how big',
-        (tester) async {
-      await pump(tester, LibraryItemState.notGiven,
-          type: 'Series', childCount: 2, recursiveItemCount: 5);
+    testWidgets('a screen reader is told what it is, and how big', (tester) async {
+      await pump(tester, LibraryItemState.notGiven, type: 'Series', childCount: 2, recursiveItemCount: 5);
       await tester.pumpAndSettle();
 
       final label = tester.getSemantics(find.byType(LibraryTile)).label;
       expect(label, contains('Series, 5 episodes'));
     });
 
-    testWidgets('degrading to the noun alone when the count is missing',
-        (tester) async {
+    testWidgets('degrading to the noun alone when the count is missing', (tester) async {
       await pump(tester, LibraryItemState.notGiven, type: 'Series');
       await tester.pumpAndSettle();
 
       final label = tester.getSemantics(find.byType(LibraryTile)).label;
       expect(label, contains('Series'));
-      expect(label, isNot(contains('episodes')),
-          reason: 'no count was sent, so none is spoken');
+      expect(label, isNot(contains('episodes')), reason: 'no count was sent, so none is spoken');
     });
   });
 }

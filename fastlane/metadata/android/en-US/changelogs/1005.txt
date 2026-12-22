@@ -1,0 +1,4 @@
+- Suggestions on each child's card: up to five titles from your server, each with its reason. Add, Not now, or never for this child.
+- Age ratings in Settings: see how each rating reads, place the unknown ones, and tune a child's line with posters.
+- Titles with trickplay images can be given and taken back; Jellyfin refused them with an error 500.
+- Themed icon drawn as line art.

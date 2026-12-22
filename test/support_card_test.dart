@@ -38,17 +38,11 @@ void main() {
     user: const JellyfinUser(
       id: 'kid-1',
       name: 'Emma',
-      policy: UserPolicy(
-        isAdministrator: false,
-        isDisabled: false,
-        allowedTags: ['kids-emma'],
-        blockedTags: [],
-      ),
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
     ),
   );
 
-  const body =
-      "Garfin has saved 50 tag changes for you. If it's useful, a coffee helps.";
+  const body = "Garfin has saved 50 tag changes for you. If it's useful, a coffee helps.";
 
   Future<ProviderContainer> pump(
     WidgetTester tester,
@@ -64,14 +58,9 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: [emma],
-              withoutShortlist: const <UnshortlistedUser>[],
-            ),
+            (ref) async => KidsOverview(shortlisted: [emma], withoutShortlist: const <UnshortlistedUser>[]),
           ),
-          childSessionsProvider(
-            session,
-          ).overrideWith((ref) async => <ActiveSession>[]),
+          childSessionsProvider(session).overrideWith((ref) async => <ActiveSession>[]),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -96,20 +85,14 @@ void main() {
     expect(find.text(body), findsNothing);
   });
 
-  testWidgets('at 50 it appears once, and not on the next visit', (
-    tester,
-  ) async {
+  testWidgets('at 50 it appears once, and not on the next visit', (tester) async {
     final prefs = await prefsWith({'activity_total': 50});
     await pump(tester, prefs);
 
     expect(find.text(body), findsOneWidget);
     expect(find.text('Support on Ko-fi'), findsOneWidget);
     expect(find.text('Not now'), findsOneWidget);
-    expect(
-      prefs.getBool('support_card_shown'),
-      isTrue,
-      reason: 'marked as soon as it is drawn, answered or not',
-    );
+    expect(prefs.getBool('support_card_shown'), isTrue, reason: 'marked as soon as it is drawn, answered or not');
 
     // Leave Kids and come back, in the same run of the app.
     await pump(tester, prefs, home: const Scaffold(body: Text('Library')));
@@ -132,13 +115,8 @@ void main() {
     expect(find.text(body), findsNothing);
   });
 
-  testWidgets('shown once already: never again, however many actions', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      await prefsWith({'activity_total': 500, 'support_card_shown': true}),
-    );
+  testWidgets('shown once already: never again, however many actions', (tester) async {
+    await pump(tester, await prefsWith({'activity_total': 500, 'support_card_shown': true}));
 
     expect(find.text(body), findsNothing);
   });

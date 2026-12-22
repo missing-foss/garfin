@@ -126,10 +126,7 @@ class LibraryTile extends StatelessWidget {
                     position: DecorationPosition.foreground,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: theme.colorScheme.tertiary,
-                        width: _collectionOutline,
-                      ),
+                      border: Border.all(color: theme.colorScheme.tertiary, width: _collectionOutline),
                     ),
                     child: _clippedPoster(item),
                   )
@@ -164,8 +161,7 @@ class LibraryTile extends StatelessWidget {
                             // width evenly and wrap a badge that had room.
                             // This only caps the pathological case, where the
                             // badge wraps instead of overflowing.
-                            constraints:
-                                BoxConstraints(maxWidth: constraints.maxWidth),
+                            constraints: BoxConstraints(maxWidth: constraints.maxWidth),
                             child: _Badge(label: badge, tone: _tone(theme)),
                           ),
                         Expanded(
@@ -175,9 +171,7 @@ class LibraryTile extends StatelessWidget {
                             // label, in full. Left in the tree they would read
                             // as a string of stray initials between the title
                             // and the badge.
-                            child: ExcludeSemantics(
-                              child: _HolderRow(holders: holders),
-                            ),
+                            child: ExcludeSemantics(child: _HolderRow(holders: holders)),
                           ),
                         ),
                       ],
@@ -211,9 +205,7 @@ class LibraryTile extends StatelessWidget {
                   left: 4,
                   right: 4,
                   child: Wrap(
-                    alignment: _ageHint(l10n) == null
-                        ? WrapAlignment.end
-                        : WrapAlignment.spaceBetween,
+                    alignment: _ageHint(l10n) == null ? WrapAlignment.end : WrapAlignment.spaceBetween,
                     spacing: 4,
                     runSpacing: 4,
                     children: [
@@ -244,8 +236,7 @@ class LibraryTile extends StatelessWidget {
                       // `ChildCount`. Both mistakes were made here at once —
                       // see [collectionCountBadge] for where the fallback
                       // actually lives now.
-                      if (item.isCollection)
-                        ?(givenBadge ?? collectionCountBadge(context, item)),
+                      if (item.isCollection) ?(givenBadge ?? collectionCountBadge(context, item)),
                       // **A series says how many episodes it holds**, in the
                       // same corner and for the same reason a collection says
                       // how many titles — asked for directly, on the strength
@@ -270,12 +261,7 @@ class LibraryTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            item.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
           // **Why a row a parent did not search for is on the grid** (#147).
           // A set whose *member* matched is added to the results, and without
           // this line it reads as the app answering a different question.
@@ -284,8 +270,7 @@ class LibraryTile extends StatelessWidget {
               note!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
         ],
       ),
@@ -341,9 +326,9 @@ class LibraryTile extends StatelessWidget {
   /// The artwork, clipped. Identical for a film and for a collection — the
   /// line is drawn over it, not around a smaller poster.
   Widget _clippedPoster(LibraryItem item) => ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: _Poster(item: item, serverUrl: serverUrl),
-      );
+    borderRadius: BorderRadius.circular(8),
+    child: ItemPoster(item: item, serverUrl: serverUrl),
+  );
 
   /// The age hint, or null when there is nothing useful to say.
   ///
@@ -371,34 +356,31 @@ class LibraryTile extends StatelessWidget {
   }
 
   String? _badge(AppLocalizations l10n) => switch (entry.state) {
-        // **Nothing for a plain share: the child's own face says it.** They
-        // are a holder of this item, so their picture is already on the poster
-        // — first in the row — and a badge beside it was the same fact twice.
-        //
-        // The two that stay are the two a face cannot express.
-        // `givenButHidden` is the opposite of what a face implies: the label
-        // is there and the server is still not showing the title, which is
-        // the one state on this screen a parent most needs told. `blocked` is
-        // a block-list child, and `holdersOf` only ever collects allow-list
-        // children — they have no face here at any width, so the badge is the
-        // only thing that could say it.
-        LibraryItemState.given => null,
-        LibraryItemState.givenButHidden => l10n.libraryBadgeHeldBack,
-        LibraryItemState.blocked => l10n.libraryBadgeBlocked,
-        // Not-given is the default state of the grid, and badging it would
-        // put a marker on almost every tile — noise rather than signal. The
-        // same argument now covers `given`, one state along.
-        LibraryItemState.notGiven ||
-        LibraryItemState.available ||
-        LibraryItemState.unknown =>
-          null,
-      };
+    // **Nothing for a plain share: the child's own face says it.** They
+    // are a holder of this item, so their picture is already on the poster
+    // — first in the row — and a badge beside it was the same fact twice.
+    //
+    // The two that stay are the two a face cannot express.
+    // `givenButHidden` is the opposite of what a face implies: the label
+    // is there and the server is still not showing the title, which is
+    // the one state on this screen a parent most needs told. `blocked` is
+    // a block-list child, and `holdersOf` only ever collects allow-list
+    // children — they have no face here at any width, so the badge is the
+    // only thing that could say it.
+    LibraryItemState.given => null,
+    LibraryItemState.givenButHidden => l10n.libraryBadgeHeldBack,
+    LibraryItemState.blocked => l10n.libraryBadgeBlocked,
+    // Not-given is the default state of the grid, and badging it would
+    // put a marker on almost every tile — noise rather than signal. The
+    // same argument now covers `given`, one state along.
+    LibraryItemState.notGiven || LibraryItemState.available || LibraryItemState.unknown => null,
+  };
 
   Color _tone(ThemeData theme) => switch (entry.state) {
-        LibraryItemState.givenButHidden => theme.colorScheme.errorContainer,
-        LibraryItemState.blocked => theme.colorScheme.surfaceContainerHighest,
-        _ => theme.colorScheme.primaryContainer,
-      };
+    LibraryItemState.givenButHidden => theme.colorScheme.errorContainer,
+    LibraryItemState.blocked => theme.colorScheme.surfaceContainerHighest,
+    _ => theme.colorScheme.primaryContainer,
+  };
 
   /// What a screen reader says, including the explanation a sighted user gets
   /// from tapping.
@@ -411,20 +393,9 @@ class LibraryTile extends StatelessWidget {
     final shared = _holderSentence(l10n);
     final kind = _collectionKind(l10n);
     if (entry.state == LibraryItemState.givenButHidden && childName != null) {
-      return <String>[
-        name,
-        ?kind,
-        l10n.libraryHeldBackExplanation(childName!),
-        ?shared,
-      ].join('. ');
+      return <String>[name, ?kind, l10n.libraryHeldBackExplanation(childName!), ?shared].join('. ');
     }
-    final parts = <String>[
-      name,
-      ?kind,
-      ?_badge(l10n),
-      ?_ageHint(l10n),
-      ?shared,
-    ];
+    final parts = <String>[name, ?kind, ?_badge(l10n), ?_ageHint(l10n), ?shared];
     return parts.join('. ');
   }
 
@@ -451,15 +422,11 @@ class LibraryTile extends StatelessWidget {
       // The same shape one step along: a show is as much "not a film" as a set
       // is, and the badge that says so visually is not spoken.
       final episodes = entry.item.recursiveItemCount;
-      return episodes == null
-          ? l10n.librarySemanticSeriesAlone
-          : l10n.librarySemanticSeries(episodes);
+      return episodes == null ? l10n.librarySemanticSeriesAlone : l10n.librarySemanticSeries(episodes);
     }
     if (!entry.item.isCollection) return null;
     final count = entry.item.childCount;
-    return count == null
-        ? l10n.librarySemanticCollectionAlone
-        : l10n.librarySemanticCollection(count);
+    return count == null ? l10n.librarySemanticCollectionAlone : l10n.librarySemanticCollection(count);
   }
 
   /// Who *else* has it, said in words.
@@ -491,9 +458,7 @@ class LibraryTile extends StatelessWidget {
     // Emma* — a confident wrong statement about a named child, which is the
     // shape ground rule 4 exists to prevent.
     final spokenFor = _badge(l10n) != null;
-    final named = spokenFor
-        ? holders.where((h) => h.userId != childId)
-        : holders;
+    final named = spokenFor ? holders.where((h) => h.userId != childId) : holders;
     if (named.isEmpty) return null;
     return l10n.libraryHolders(named.map((h) => h.name).join(', '));
   }
@@ -558,15 +523,12 @@ class _HolderRow extends StatelessWidget {
 
   /// Unbounded width means an unconstrained parent, not a huge tile, so it
   /// scales by nothing -- the same reading [_slotsIn] gives it.
-  static double _scaleFor(double width) =>
-      width.isFinite ? (width / _scaleFrom).clamp(1.0, _maxScale) : 1.0;
+  static double _scaleFor(double width) => width.isFinite ? (width / _scaleFrom).clamp(1.0, _maxScale) : 1.0;
 
   /// The width [count] circles need: each costs the uncovered part, and the
   /// last one shows whole.
-  static double _widthFor(int count, [double scale = 1.0]) => count <= 0
-      ? 0
-      : (count - 1) * (_diameter * scale - _overlap * scale) +
-            _diameter * scale;
+  static double _widthFor(int count, [double scale = 1.0]) =>
+      count <= 0 ? 0 : (count - 1) * (_diameter * scale - _overlap * scale) + _diameter * scale;
 
   @override
   Widget build(BuildContext context) {
@@ -581,8 +543,7 @@ class _HolderRow extends StatelessWidget {
         // one too.
         final scale = _scaleFor(constraints.maxWidth);
         final slots = _slotsIn(constraints.maxWidth, scale);
-        final showsEveryone =
-            holders.length <= slots && holders.length <= _maxFaces;
+        final showsEveryone = holders.length <= slots && holders.length <= _maxFaces;
 
         // **A `+N` is never drawn alone.** Everywhere else it means "N more
         // than the faces you can see"; with no face beside it the same glyph
@@ -594,22 +555,12 @@ class _HolderRow extends StatelessWidget {
         // not here.
         if (!showsEveryone && slots < 2) return const SizedBox.shrink();
 
-        return _circles(
-          theme,
-          l10n,
-          faces: showsEveryone ? holders.length : slots - 1,
-          scale: scale,
-        );
+        return _circles(theme, l10n, faces: showsEveryone ? holders.length : slots - 1, scale: scale);
       },
     );
   }
 
-  Widget _circles(
-    ThemeData theme,
-    AppLocalizations l10n, {
-    required int faces,
-    required double scale,
-  }) {
+  Widget _circles(ThemeData theme, AppLocalizations l10n, {required int faces, required double scale}) {
     final hidden = holders.length - faces;
     final circles = faces + (hidden > 0 ? 1 : 0);
 
@@ -626,10 +577,7 @@ class _HolderRow extends StatelessWidget {
                 // dark poster is one shape rather than two — and posters are
                 // arbitrary images, so there is no colour to design against.
                 padding: EdgeInsets.all(_ring * scale),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.colorScheme.surface,
-                ),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: theme.colorScheme.surface),
                 child: i < faces
                     ? UserAvatar(
                         name: holders[i].name,
@@ -639,10 +587,7 @@ class _HolderRow extends StatelessWidget {
                         // whatever the radius, so the fallback needs telling.
                         textStyle: theme.textTheme.labelSmall,
                       )
-                    : _MoreCircle(
-                        label: l10n.libraryHoldersMore(hidden),
-                        radius: _radius * scale,
-                      ),
+                    : _MoreCircle(label: l10n.libraryHoldersMore(hidden), radius: _radius * scale),
               ),
             ),
         ],
@@ -683,19 +628,17 @@ class _MoreCircle extends StatelessWidget {
         // Two digits at a large text scale would otherwise spill out of the
         // circle: a household of twelve is unusual, not impossible.
         child: FittedBox(
-          child: Text(
-            label,
-            style: theme.textTheme.labelSmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
+          child: Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ),
       ),
     );
   }
 }
 
-class _Poster extends StatelessWidget {
-  const _Poster({required this.item, required this.serverUrl});
+/// An item's poster, or a placeholder when it has none. Public because a
+/// suggestion row on the Kids card draws the same poster.
+class ItemPoster extends StatelessWidget {
+  const ItemPoster({super.key, required this.item, required this.serverUrl});
 
   final LibraryItem item;
   final String serverUrl;
@@ -716,8 +659,7 @@ class _Poster extends StatelessWidget {
     final tag = item.primaryImageTag;
     if (tag == null) return placeholder;
 
-    final base =
-        serverUrl.endsWith('/') ? serverUrl.substring(0, serverUrl.length - 1) : serverUrl;
+    final base = serverUrl.endsWith('/') ? serverUrl.substring(0, serverUrl.length - 1) : serverUrl;
 
     return ServerImage(
       // The tag is what makes the URL change when the artwork does; without it
@@ -739,10 +681,7 @@ class _Badge extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: tone,
-        borderRadius: BorderRadius.circular(6),
-      ),
+      decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(6)),
       child: Text(label, style: theme.textTheme.labelSmall),
     );
   }

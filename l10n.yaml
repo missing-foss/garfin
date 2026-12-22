@@ -8,3 +8,10 @@ output-localization-file: app_localizations.dart
 output-dir: lib/l10n/gen
 nullable-getter: false
 untranslated-messages-file: lib/l10n/untranslated.txt
+# Flutter 3.50's generator still lists GlobalMaterialLocalizations and
+# GlobalCupertinoLocalizations from flutter_localizations, which 3.47 deprecated
+# in favour of material_ui and cupertino_ui. That list is
+# AppLocalizations.localizationsDelegates, which the app does not use
+# (lib/l10n/app_delegates.dart builds its own from material_ui), so the
+# generated files alone are told not to report it.
+header: "// ignore_for_file: deprecated_member_use"

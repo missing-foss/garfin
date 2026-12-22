@@ -25,11 +25,11 @@ void main() {
   }
 
   Map<String, Object?> release(String tag) => <String, Object?>{
-        'tag_name': tag,
-        'html_url': 'https://github.com/missing-foss/garfin/releases/tag/$tag',
-        'draft': false,
-        'prerelease': true,
-      };
+    'tag_name': tag,
+    'html_url': 'https://github.com/missing-foss/garfin/releases/tag/$tag',
+    'draft': false,
+    'prerelease': true,
+  };
 
   group('what leaves the phone', () {
     test('carries no Authorization header, and no token anywhere', () async {
@@ -45,14 +45,11 @@ void main() {
       await repo.check();
 
       final sent = github.requests.single;
-      expect(sent.headers.keys.map((k) => k.toLowerCase()),
-          isNot(contains('authorization')));
-      expect(sent.headers.keys.map((k) => k.toLowerCase()),
-          isNot(contains('x-emby-token')));
+      expect(sent.headers.keys.map((k) => k.toLowerCase()), isNot(contains('authorization')));
+      expect(sent.headers.keys.map((k) => k.toLowerCase()), isNot(contains('x-emby-token')));
       // Not just the header: nothing anywhere in the request may look like a
       // credential or name the household's server.
-      final everything =
-          '${sent.uri}${sent.headers}${sent.data ?? ''}'.toLowerCase();
+      final everything = '${sent.uri}${sent.headers}${sent.data ?? ''}'.toLowerCase();
       expect(everything, isNot(contains('mediabrowser')));
       expect(everything, isNot(contains('token')));
       expect(everything, isNot(contains('jellyfin')));
@@ -102,8 +99,7 @@ void main() {
 
     test('the running version is up to date', () async {
       final repo = build();
-      github.on(UpdateRepository.releasesUrl,
-          json: <dynamic>[release('v$appVersion')]);
+      github.on(UpdateRepository.releasesUrl, json: <dynamic>[release('v$appVersion')]);
 
       expect((await repo.check()).outcome, UpdateOutcome.upToDate);
     });
@@ -130,18 +126,15 @@ void main() {
       // useful sentence — "something went wrong" is not.
       for (final status in [403, 429]) {
         final repo = build();
-        github.on(UpdateRepository.releasesUrl,
-            status: status, json: <String, Object?>{'message': 'rate limited'});
+        github.on(UpdateRepository.releasesUrl, status: status, json: <String, Object?>{'message': 'rate limited'});
 
-        expect((await repo.check()).outcome, UpdateOutcome.rateLimited,
-            reason: '$status should read as rate limiting');
+        expect((await repo.check()).outcome, UpdateOutcome.rateLimited, reason: '$status should read as rate limiting');
       }
     });
 
     test('a request that never arrives is offline, not failure', () async {
       final repo = build();
-      github.on(UpdateRepository.releasesUrl,
-          failWith: DioExceptionType.connectionError);
+      github.on(UpdateRepository.releasesUrl, failWith: DioExceptionType.connectionError);
 
       expect((await repo.check()).outcome, UpdateOutcome.offline);
     });
@@ -149,14 +142,15 @@ void main() {
     test('an answer that makes no sense is a failure', () async {
       for (final body in <Object>[
         <String, Object?>{'message': 'Not Found'}, // not a list
-        <dynamic>[<String, Object?>{'no_tag_here': true}],
+        <dynamic>[
+          <String, Object?>{'no_tag_here': true},
+        ],
         <dynamic>[release('not-a-version')],
       ]) {
         final repo = build();
         github.on(UpdateRepository.releasesUrl, json: body);
 
-        expect((await repo.check()).outcome, UpdateOutcome.failed,
-            reason: 'unreadable body: $body');
+        expect((await repo.check()).outcome, UpdateOutcome.failed, reason: 'unreadable body: $body');
       }
     });
 

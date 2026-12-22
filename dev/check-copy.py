@@ -28,6 +28,13 @@ words when explaining the rule.
 Each locale carries its own list. A rule written only in English survives
 exactly one language, which is the point issue #1 raised about translator
 guidance.
+
+French also has one grammar rule that a translator cannot satisfy by hand:
+"de" and "que" elide before a vowel ("d'Emma", "qu'Inès"), and a name is
+only known at run time. So in French a String placeholder never follows
+"de" or "que" directly; the sentence is worded around it ("la liste
+attribuée à {name}"). Numbers are left alone. Placeholder types come from
+the template catalogue's metadata.
 """
 
 import json
@@ -66,12 +73,41 @@ def offending_terms(text: str, locale: str) -> list[str]:
     return found
 
 
+# French words that elide before a vowel and so cannot precede a name.
+ELIDING = {"fr": ["de", "que"]}
+
+
+def eliding_placeholders(text: str, locale: str, types: dict[str, str]) -> list[str]:
+    """The String placeholders that follow an eliding word in [text]."""
+    found = []
+    for word in ELIDING.get(locale, []):
+        for m in re.finditer(rf"(?<!\w){word}\s+\{{(\w+)\}}", text, re.IGNORECASE):
+            if types.get(m.group(1), "String") == "String":
+                found.append(f"{word} {{{m.group(1)}}}")
+    return found
+
+
+def placeholder_types(template: dict) -> dict[str, dict[str, str]]:
+    """Each key's placeholder types, from the template's @key metadata."""
+    out = {}
+    for key, meta in template.items():
+        if key.startswith("@") and not key.startswith("@@") and isinstance(meta, dict):
+            out[key[1:]] = {
+                name: (spec or {}).get("type", "String")
+                for name, spec in (meta.get("placeholders") or {}).items()
+            }
+    return out
+
+
 def main() -> int:
     arb_dir = pathlib.Path("lib/l10n")
     files = sorted(arb_dir.glob("*.arb"))
     if not files:
         print(f"no ARB catalogues found in {arb_dir} — did the l10n setup move?")
         return 1
+
+    template = arb_dir / "app_en.arb"
+    types = placeholder_types(json.loads(template.read_text(encoding="utf-8")))
 
     violations = 0
     for path in files:
@@ -88,12 +124,16 @@ def main() -> int:
             for term in offending_terms(value, locale):
                 print(f"{path}:{key}: banned term {term!r} in: {value!r}")
                 violations += 1
+            for hit in eliding_placeholders(value, locale, types.get(key, {})):
+                print(f"{path}:{key}: a name after an eliding word ({hit!r}) in: {value!r}")
+                violations += 1
 
     if violations:
         print(
-            f"\n{violations} copy-rule violation(s). See docs/DECISIONS.md "
+            f"\n{violations} copy-rule violation(s). A banned term: see docs/DECISIONS.md "
             "§ Voice — Garfin manages a shortlist, it does not make guarantees, "
-            "and it does not watch anyone."
+            "and it does not watch anyone. A name after an eliding word: word the "
+            "sentence around it, as this script's docstring says."
         )
         return 1
 

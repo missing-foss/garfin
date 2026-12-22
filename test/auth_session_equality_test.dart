@@ -16,12 +16,8 @@ import 'support/fake_jellyfin_server.dart';
 /// Every per-session family is keyed on [AuthSession]. These pin that two
 /// equal sessions are one key, and that a different token is another.
 void main() {
-  AuthSession session({String token = 'token-1'}) => AuthSession(
-        serverUrl: 'http://host:8096',
-        accessToken: token,
-        userId: 'admin-1',
-        userName: 'Parent',
-      );
+  AuthSession session({String token = 'token-1'}) =>
+      AuthSession(serverUrl: 'http://host:8096', accessToken: token, userId: 'admin-1', userName: 'Parent');
 
   ProviderContainer container() {
     const identity = DeviceIdentity(deviceId: 'd', deviceName: 't');
@@ -51,13 +47,7 @@ void main() {
     // forked the family into a second client.
     final c = container();
 
-    expect(
-      identical(
-        c.read(libraryApiProvider(session())),
-        c.read(libraryApiProvider(session())),
-      ),
-      isTrue,
-    );
+    expect(identical(c.read(libraryApiProvider(session())), c.read(libraryApiProvider(session()))), isTrue);
   });
 
   test('a request object wrapping equal sessions is one key too', () {
@@ -68,8 +58,7 @@ void main() {
     expect(a.hashCode, b.hashCode);
   });
 
-  test('a new token is a new key, so no client built for the old one is reused',
-      () {
+  test('a new token is a new key, so no client built for the old one is reused', () {
     final c = container();
 
     expect(session(token: 'token-1'), isNot(session(token: 'token-2')));
@@ -83,7 +72,6 @@ void main() {
   });
 
   test('the token stays out of toString', () {
-    expect(session(token: 'secret-token').toString(),
-        isNot(contains('secret-token')));
+    expect(session(token: 'secret-token').toString(), isNot(contains('secret-token')));
   });
 }

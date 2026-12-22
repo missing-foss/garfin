@@ -17,16 +17,10 @@ import 'package:garfin/app_info.dart';
 void main() {
   test('appVersion matches the version in pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    final match =
-        RegExp(r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)', multiLine: true)
-            .firstMatch(pubspec);
+    final match = RegExp(r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)', multiLine: true).firstMatch(pubspec);
 
     expect(match, isNotNull, reason: 'no `version:` line found in pubspec.yaml');
-    expect(
-      appVersion,
-      match!.group(1),
-      reason: 'bump lib/app_info.dart when you bump pubspec.yaml',
-    );
+    expect(appVersion, match!.group(1), reason: 'bump lib/app_info.dart when you bump pubspec.yaml');
   });
 
   /// The About screen groups the 201-package licence list into *what Garfin
@@ -42,9 +36,7 @@ void main() {
   /// `flutter_localizations` would open on nothing.
   test('directDependencies matches pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    final block = RegExp(r'^dependencies:$(.*?)^dev_dependencies:$',
-            multiLine: true, dotAll: true)
-        .firstMatch(pubspec);
+    final block = RegExp(r'^dependencies:$(.*?)^dev_dependencies:$', multiLine: true, dotAll: true).firstMatch(pubspec);
     expect(block, isNotNull, reason: 'no `dependencies:` block in pubspec.yaml');
 
     final lines = block!.group(1)!.split('\n');
@@ -62,12 +54,18 @@ void main() {
     }
     found.sort();
 
-    expect(found, isNotEmpty, reason: 'parsed no dependencies — the regex broke, '
-        'and an empty list would pass a comparison against an empty const');
+    expect(
+      found,
+      isNotEmpty,
+      reason:
+          'parsed no dependencies — the regex broke, '
+          'and an empty list would pass a comparison against an empty const',
+    );
     expect(
       directDependencies,
       found,
-      reason: 'update directDependencies in lib/app_info.dart when you add or '
+      reason:
+          'update directDependencies in lib/app_info.dart when you add or '
           'remove a dependency',
     );
   });

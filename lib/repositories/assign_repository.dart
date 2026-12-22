@@ -92,8 +92,7 @@ class CollectionPreflightException implements Exception {
   final List<String> unreadable;
 
   @override
-  String toString() =>
-      'CollectionPreflightException(${unreadable.length} unreadable)';
+  String toString() => 'CollectionPreflightException(${unreadable.length} unreadable)';
 }
 
 /// A removal that would take a child's label off the last item carrying it.
@@ -186,8 +185,8 @@ class AssignRepository {
               // The container's tags come from the fresh read above rather than
               // from a list row, so the toggle reflects the server now.
               : members.isNotEmpty &&
-                  tags.any((t) => ownedLower.contains(t.toLowerCase())) &&
-                  members.every((m) => m.hasAnyLabel(owned)),
+                    tags.any((t) => ownedLower.contains(t.toLowerCase())) &&
+                    members.every((m) => m.hasAnyLabel(owned)),
           visibleCount: await _api.visibleItemCount(userId: child.id),
           libraryTotal: libraryTotal,
         ),
@@ -217,10 +216,7 @@ class AssignRepository {
   /// Asked of the server, not of the membership the sheet already holds: the
   /// reversal after a partly-written set runs exactly when that membership is
   /// out of date.
-  Future<List<LastItemWarning>> lastItemWarningsFor(
-    TagDiff diff, {
-    required Set<String> touching,
-  }) async {
+  Future<List<LastItemWarning>> lastItemWarningsFor(TagDiff diff, {required Set<String> touching}) async {
     final warnings = <LastItemWarning>[];
 
     for (final change in diff.changes) {
@@ -229,25 +225,16 @@ class AssignRepository {
       if (change.adding) continue;
       if (change.child.policy.shortlistMode != ShortlistMode.allow) continue;
 
-      final count = await _api.taggedItemCount(
-        userId: _adminUserId,
-        tags: [change.label],
-      );
+      final count = await _api.taggedItemCount(userId: _adminUserId, tags: [change.label]);
       // More tagged items than this write touches: some survive it, whichever
       // they are.
       if (count > touching.length) continue;
 
       // Few enough to list. The warning is for the case where every one left
       // is one this write takes the label off.
-      final carrying = await _api.taggedItemIds(
-        userId: _adminUserId,
-        tags: [change.label],
-        limit: touching.length,
-      );
+      final carrying = await _api.taggedItemIds(userId: _adminUserId, tags: [change.label], limit: touching.length);
       if (carrying.every(touching.contains)) {
-        warnings.add(
-          LastItemWarning(child: change.child, label: change.label),
-        );
+        warnings.add(LastItemWarning(child: change.child, label: change.label));
       }
     }
 
@@ -266,10 +253,7 @@ class AssignRepository {
   /// The scraper's tags ride along untouched, which is not a nicety: measured,
   /// a film arrived carrying eighteen of them before Garfin added the
   /// nineteenth.
-  Future<AssignOutcome> apply({
-    required String itemId,
-    required TagDiff diff,
-  }) async {
+  Future<AssignOutcome> apply({required String itemId, required TagDiff diff}) async {
     if (!diff.isEmpty) {
       final name = await _writeOne(itemId, diff);
       await _record(diff: diff, itemId: itemId, itemName: name);
@@ -342,8 +326,10 @@ class AssignRepository {
     // Pre-flight, ground rule 5. Reads are free; a write is not.
     final unreadable = await _preflight(<String>[collectionId, ...memberIds]);
     if (unreadable.isNotEmpty) {
-      log.warning('collection write abandoned: ${unreadable.length} of '
-          '${memberIds.length + 1} items could not be read');
+      log.warning(
+        'collection write abandoned: ${unreadable.length} of '
+        '${memberIds.length + 1} items could not be read',
+      );
       throw CollectionPreflightException(unreadable);
     }
 
@@ -371,10 +357,8 @@ class AssignRepository {
       // what makes the set openable at all. Gating that on siblings would keep
       // the set invisible to exactly the child the write is helping, and would
       // reinstate the whole-set-or-nothing rule this entry removes.
-      final takeAway =
-          removals.changes.where((c) => !c.givesAccess).toList(growable: false);
-      final grants =
-          removals.changes.where((c) => c.givesAccess).toList(growable: false);
+      final takeAway = removals.changes.where((c) => !c.givesAccess).toList(growable: false);
+      final grants = removals.changes.where((c) => c.givesAccess).toList(growable: false);
       final held = await _labelsSiblingsStillHold(siblingIds, takeAway);
       final containerRemovals = TagDiff(<TagChange>[
         ...grants,
@@ -396,8 +380,14 @@ class AssignRepository {
       memberIds,
       (id) async => (id: id, name: await _tryWrite(id, diff)),
     );
-    final written = [for (final r in results) if (r.name != null) r.id];
-    final failed = [for (final r in results) if (r.name == null) r.id];
+    final written = [
+      for (final r in results)
+        if (r.name != null) r.id,
+    ];
+    final failed = [
+      for (final r in results)
+        if (r.name == null) r.id,
+    ];
 
     if (!additions.isEmpty) {
       // Only when the whole set is actually there. This is the marker, so
@@ -416,12 +406,7 @@ class AssignRepository {
       // and the sheet keeps it on screen with *finish the rest* / *put it all
       // back*. Recording it as done would put an Undo behind a claim that is
       // not true yet.
-      await _record(
-        diff: diff,
-        itemId: collectionId,
-        itemName: collectionName ?? '',
-        collectionSize: memberIds.length,
-      );
+      await _record(diff: diff, itemId: collectionId, itemName: collectionName ?? '', collectionSize: memberIds.length);
     }
 
     return BatchOutcome(
@@ -456,18 +441,13 @@ class AssignRepository {
   /// which costs an openable set holding fewer films than it did, against
   /// stranding films the parent never took back. Ground rule 5's instinct —
   /// never let a failed read decide a write in the destructive direction.
-  Future<Set<String>> _labelsSiblingsStillHold(
-    List<String> siblingIds,
-    List<TagChange> taking,
-  ) async {
+  Future<Set<String>> _labelsSiblingsStillHold(List<String> siblingIds, List<TagChange> taking) async {
     if (siblingIds.isEmpty || taking.isEmpty) return const <String>{};
     final labels = taking.map((c) => c.label.toLowerCase()).toSet();
-    final answers =
-        await mapBounded<String, Set<String>>(siblingIds, (id) async {
+    final answers = await mapBounded<String, Set<String>>(siblingIds, (id) async {
       try {
         final item = await _api.fullItem(userId: _adminUserId, itemId: id);
-        final tags =
-            readStringList(item, 'Tags').map((t) => t.toLowerCase()).toSet();
+        final tags = readStringList(item, 'Tags').map((t) => t.toLowerCase()).toSet();
         return labels.intersection(tags);
       } on Object {
         return labels;
@@ -502,17 +482,17 @@ class AssignRepository {
     // `tags` and then set `Tags` would post both, and which one the server
     // keeps is not something to find out on a child's library. Refused before
     // anything is posted, which the batch reports like any failed write.
-    if (item['Id'] != itemId ||
-        item.keys.any((k) => k != 'Tags' && k.toLowerCase() == 'tags')) {
+    if (item['Id'] != itemId || item.keys.any((k) => k != 'Tags' && k.toLowerCase() == 'tags')) {
       throw const JellyfinException(
         JellyfinErrorKind.server,
         message: 'item body not in the casing it is written back in',
       );
     }
 
-    // Mutate one key. Everything else in the map is carried back verbatim —
-    // no typed model in between, because a typed model is how a field goes
-    // missing from a full-object replace.
+    // Mutate one key. Everything else in the map is carried back verbatim, but
+    // for the one key [JellyfinApi.replaceItem] leaves out — no typed model in
+    // between, because a typed model is how a field goes missing from a
+    // full-object replace.
     item['Tags'] = diff.applyTo(readStringList(item, 'Tags'));
 
     await _api.replaceItem(itemId: itemId, item: item);
@@ -625,10 +605,7 @@ class AssignRepository {
     final children = diff.changes.map((change) => change.child).toList();
     final counts = await mapBounded<JellyfinUser, ({String id, int count})>(
       children,
-      (child) async => (
-        id: child.id,
-        count: await _api.visibleItemCount(userId: child.id),
-      ),
+      (child) async => (id: child.id, count: await _api.visibleItemCount(userId: child.id)),
     );
     return <String, int>{for (final entry in counts) entry.id: entry.count};
   }
@@ -650,10 +627,7 @@ class AssignRepository {
   /// library that was half a second of the server's time asked for and thrown
   /// away after every Undo. The Kids screen re-reads the counts anyway when it
   /// is invalidated.
-  Future<void> undo({
-    required String itemId,
-    required TagDiff diff,
-  }) async {
+  Future<void> undo({required String itemId, required TagDiff diff}) async {
     final reversed = reverse(diff);
     if (reversed.isEmpty) return;
     final name = await _writeOne(itemId, reversed);
@@ -669,23 +643,12 @@ class AssignRepository {
     required String collectionId,
     required List<String> memberIds,
     required TagDiff diff,
-  }) =>
-      applyToCollection(
-        collectionId: collectionId,
-        memberIds: memberIds,
-        diff: reverse(diff),
-      );
+  }) => applyToCollection(collectionId: collectionId, memberIds: memberIds, diff: reverse(diff));
 
   /// The same changes, pointing the other way.
   static TagDiff reverse(TagDiff diff) => TagDiff(
-        diff.changes
-            .map((c) => TagChange(
-                  child: c.child,
-                  label: c.label,
-                  adding: !c.adding,
-                ))
-            .toList(growable: false),
-      );
+    diff.changes.map((c) => TagChange(child: c.child, label: c.label, adding: !c.adding)).toList(growable: false),
+  );
 
   /// The label to **write**, in the policy's own casing.
   ///

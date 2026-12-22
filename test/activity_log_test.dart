@@ -26,33 +26,22 @@ import 'support/fake_jellyfin_server.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  JellyfinUser child(
-    String id,
-    String name, {
-    List<String> allowed = const [],
-    List<String> blocked = const [],
-  }) =>
+  JellyfinUser child(String id, String name, {List<String> allowed = const [], List<String> blocked = const []}) =>
       JellyfinUser(
         id: id,
         name: name,
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: allowed,
-          blockedTags: blocked,
-        ),
+        policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: allowed, blockedTags: blocked),
       );
 
   final emma = child('kid-1', 'Emma', allowed: const ['kids-emma']);
   final sam = child('kid-2', 'Sam', blocked: const ['block-sam']);
 
-  Map<String, dynamic> fullItem(String id, {String name = 'Paddington'}) =>
-      <String, dynamic>{
-        'Id': id,
-        'Name': name,
-        'Overview': 'A bear arrives in London.',
-        'Tags': <String>['scraper-tag'],
-      };
+  Map<String, dynamic> fullItem(String id, {String name = 'Paddington'}) => <String, dynamic>{
+    'Id': id,
+    'Name': name,
+    'Overview': 'A bear arrives in London.',
+    'Tags': <String>['scraper-tag'],
+  };
 
   late FakeJellyfinServer server;
   late ActivityStore store;
@@ -114,16 +103,12 @@ void main() {
       expect(entries, hasLength(2));
       // Ground rule 3: the same act — adding a label — gave to one child and
       // took from the other, and the log says what happened to each of them.
-      expect(
-        {for (final e in entries) e.childName: e.gaveAccess},
-        {'Emma': true, 'Sam': false},
-      );
+      expect({for (final e in entries) e.childName: e.gaveAccess}, {'Emma': true, 'Sam': false});
     });
 
     test('a collection is one entry, not one per title', () async {
       const members = ['film-1', 'film-2', 'film-3'];
-      server.on('/Users/admin-1/Items/set-1',
-          json: fullItem('set-1', name: 'Back to the Future'));
+      server.on('/Users/admin-1/Items/set-1', json: fullItem('set-1', name: 'Back to the Future'));
       for (final id in members) {
         server.on('/Users/admin-1/Items/$id', json: fullItem(id, name: id));
       }
@@ -156,8 +141,7 @@ void main() {
       // Garfin cannot back: the label can be changed in the web admin or from a
       // second phone, which this screen already admits it cannot see.
       scriptItem('item-1');
-      final give =
-          TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]);
+      final give = TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]);
 
       await repository.apply(itemId: 'item-1', diff: give);
       await repository.undo(itemId: 'item-1', diff: give);
@@ -166,20 +150,17 @@ void main() {
       expect(entries, hasLength(2));
       // Newest first: the undo, then the original, unchanged.
       expect(entries.first.gaveAccess, isFalse);
-      expect(entries.last.gaveAccess, isTrue,
-          reason: 'the original entry is a record, not a status');
+      expect(entries.last.gaveAccess, isTrue, reason: 'the original entry is a record, not a status');
       expect(entries.last.itemId, 'item-1');
       expect(entries.last.label, 'kids-emma');
     });
 
-    test('undoing twice is safe, and honest about having happened twice',
-        () async {
+    test('undoing twice is safe, and honest about having happened twice', () async {
       // Idempotence is what makes an entry undoable however old it is: the
       // second undo removes a label that is already gone and changes nothing.
       // It is still an action Garfin performed, so it is still recorded.
       scriptItem('item-1');
-      final give =
-          TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]);
+      final give = TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]);
 
       await repository.apply(itemId: 'item-1', diff: give);
       await repository.undo(itemId: 'item-1', diff: give);
@@ -238,15 +219,17 @@ void main() {
       final store = ActivityStore(await SharedPreferences.getInstance());
 
       for (var i = 0; i < 3; i++) {
-        await store.add(ActivityEntry(
-          itemId: 'item-$i',
-          itemName: 'Item $i',
-          childId: 'kid-1',
-          childName: 'Emma',
-          label: 'kids-emma',
-          gaveAccess: true,
-          at: DateTime(2026, 8, 6, 10 + i),
-        ));
+        await store.add(
+          ActivityEntry(
+            itemId: 'item-$i',
+            itemName: 'Item $i',
+            childId: 'kid-1',
+            childName: 'Emma',
+            label: 'kids-emma',
+            gaveAccess: true,
+            at: DateTime(2026, 8, 6, 10 + i),
+          ),
+        );
       }
 
       expect(store.read().map((e) => e.itemId), ['item-2', 'item-1', 'item-0']);
@@ -258,15 +241,17 @@ void main() {
       final store = ActivityStore(prefs);
 
       for (var i = 0; i < ActivityStore.maxEntries + 20; i++) {
-        await store.add(ActivityEntry(
-          itemId: 'item-$i',
-          itemName: 'Item $i',
-          childId: 'kid-1',
-          childName: 'Emma',
-          label: 'kids-emma',
-          gaveAccess: true,
-          at: DateTime(2026, 8, 6),
-        ));
+        await store.add(
+          ActivityEntry(
+            itemId: 'item-$i',
+            itemName: 'Item $i',
+            childId: 'kid-1',
+            childName: 'Emma',
+            label: 'kids-emma',
+            gaveAccess: true,
+            at: DateTime(2026, 8, 6),
+          ),
+        );
       }
 
       final entries = store.read();
@@ -275,69 +260,74 @@ void main() {
       expect(entries.map((e) => e.itemId), isNot(contains('item-0')));
     });
 
-    test('the lifetime total keeps counting past the bound and past a clear',
-        () async {
+    test('the lifetime total keeps counting past the bound and past a clear', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final store = ActivityStore(await SharedPreferences.getInstance());
 
       for (var i = 0; i < ActivityStore.maxEntries + 20; i++) {
-        await store.add(ActivityEntry(
-          itemId: 'item-$i',
-          itemName: 'Item $i',
-          childId: 'kid-1',
-          childName: 'Emma',
-          label: 'kids-emma',
-          gaveAccess: true,
-          at: DateTime(2026, 8, 6),
-        ));
+        await store.add(
+          ActivityEntry(
+            itemId: 'item-$i',
+            itemName: 'Item $i',
+            childId: 'kid-1',
+            childName: 'Emma',
+            label: 'kids-emma',
+            gaveAccess: true,
+            at: DateTime(2026, 8, 6),
+          ),
+        );
       }
       expect(store.total, ActivityStore.maxEntries + 20);
 
       await store.clear();
       expect(store.read(), isEmpty);
-      expect(store.total, ActivityStore.maxEntries + 20,
-          reason: 'clearing the history does not undo the work');
+      expect(store.total, ActivityStore.maxEntries + 20, reason: 'clearing the history does not undo the work');
     });
 
     test('an install from before the total starts from its log', () async {
-      final line = jsonEncode(ActivityEntry(
-        itemId: 'item-1',
-        itemName: 'Paddington',
-        childId: 'kid-1',
-        childName: 'Emma',
-        label: 'kids-emma',
-        gaveAccess: true,
-        at: DateTime(2026, 8, 6),
-      ).toJson());
+      final line = jsonEncode(
+        ActivityEntry(
+          itemId: 'item-1',
+          itemName: 'Paddington',
+          childId: 'kid-1',
+          childName: 'Emma',
+          label: 'kids-emma',
+          gaveAccess: true,
+          at: DateTime(2026, 8, 6),
+        ).toJson(),
+      );
       SharedPreferences.setMockInitialValues(<String, Object>{
         'activity_log': <String>[line, line, line],
       });
       final store = ActivityStore(await SharedPreferences.getInstance());
       expect(store.total, 3);
 
-      await store.add(ActivityEntry(
-        itemId: 'item-2',
-        itemName: 'Paddington 2',
-        childId: 'kid-1',
-        childName: 'Emma',
-        label: 'kids-emma',
-        gaveAccess: true,
-        at: DateTime(2026, 8, 7),
-      ));
+      await store.add(
+        ActivityEntry(
+          itemId: 'item-2',
+          itemName: 'Paddington 2',
+          childId: 'kid-1',
+          childName: 'Emma',
+          label: 'kids-emma',
+          gaveAccess: true,
+          at: DateTime(2026, 8, 7),
+        ),
+      );
       expect(store.total, 4);
     });
 
-    test('an install from before the total keeps its count through a clear',
-        () async {
-      final line = jsonEncode(ActivityEntry(
-        itemId: 'item-1',
-        itemName: 'Paddington',
-        childId: 'kid-1',
-        childName: 'Emma',
-        label: 'kids-emma',
-        gaveAccess: true,
-        at: DateTime(2026, 8, 6),
-      ).toJson());
+    test('an install from before the total keeps its count through a clear', () async {
+      final line = jsonEncode(
+        ActivityEntry(
+          itemId: 'item-1',
+          itemName: 'Paddington',
+          childId: 'kid-1',
+          childName: 'Emma',
+          label: 'kids-emma',
+          gaveAccess: true,
+          at: DateTime(2026, 8, 6),
+        ).toJson(),
+      );
       SharedPreferences.setMockInitialValues(<String, Object>{
         'activity_log': <String>[line, line, line],
       });
@@ -355,15 +345,17 @@ void main() {
         'activity_log': <String>[
           'not json at all',
           jsonEncode(<String, dynamic>{'itemId': 'item-1'}), // no date
-          jsonEncode(ActivityEntry(
-            itemId: 'item-2',
-            itemName: 'Paddington',
-            childId: 'kid-1',
-            childName: 'Emma',
-            label: 'kids-emma',
-            gaveAccess: true,
-            at: DateTime(2026, 8, 6),
-          ).toJson()),
+          jsonEncode(
+            ActivityEntry(
+              itemId: 'item-2',
+              itemName: 'Paddington',
+              childId: 'kid-1',
+              childName: 'Emma',
+              label: 'kids-emma',
+              gaveAccess: true,
+              at: DateTime(2026, 8, 6),
+            ).toJson(),
+          ),
         ],
       });
       final store = ActivityStore(await SharedPreferences.getInstance());
@@ -385,15 +377,13 @@ void main() {
         collectionSize: 3,
       );
 
-      final back = ActivityEntry.fromJson(
-          jsonDecode(jsonEncode(entry.toJson())) as Map<String, dynamic>)!;
+      final back = ActivityEntry.fromJson(jsonDecode(jsonEncode(entry.toJson())) as Map<String, dynamic>)!;
 
       expect(back.itemId, entry.itemId);
       expect(back.childName, 'Sam');
       expect(back.gaveAccess, isFalse);
       expect(back.collectionSize, 3);
-      expect(back.at.toUtc(), entry.at.toUtc(),
-          reason: 'stored as UTC, shown in local time');
+      expect(back.at.toUtc(), entry.at.toUtc(), reason: 'stored as UTC, shown in local time');
     });
 
     test('the membership of a collection is never stored', () async {

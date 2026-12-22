@@ -29,11 +29,7 @@ import 'error_notice.dart';
 /// code back, and says plainly that it cannot check the device. That is the
 /// same blindness as approving in Jellyfin's own web UI, and the copy does not
 /// pretend otherwise.
-Future<void> showDeviceSignInSheet(
-  BuildContext context, {
-  required AuthSession session,
-  required JellyfinUser child,
-}) =>
+Future<void> showDeviceSignInSheet(BuildContext context, {required AuthSession session, required JellyfinUser child}) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -74,20 +70,12 @@ class _DeviceSignInSheetState extends ConsumerState<_DeviceSignInSheet> {
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          0,
-          16,
-          16 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.deviceSignInTitle(widget.child.name),
-              style: theme.textTheme.titleLarge,
-            ),
+            Text(l10n.deviceSignInTitle(widget.child.name), style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(l10n.deviceSignInHow, style: theme.textTheme.bodyMedium),
             // Measured: approving outside the child's hours **succeeds**
@@ -100,8 +88,7 @@ class _DeviceSignInSheetState extends ConsumerState<_DeviceSignInSheet> {
               const SizedBox(height: 8),
               Text(
                 l10n.deviceSignInOutsideHours(widget.child.name),
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
             ],
             const SizedBox(height: 16),
@@ -112,13 +99,9 @@ class _DeviceSignInSheetState extends ConsumerState<_DeviceSignInSheet> {
               keyboardType: TextInputType.number,
               maxLength: 6,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: theme.textTheme.headlineSmall
-                  ?.copyWith(fontFamily: 'RobotoMono', letterSpacing: 4),
+              style: theme.textTheme.headlineSmall?.copyWith(fontFamily: 'RobotoMono', letterSpacing: 4),
               textAlign: TextAlign.center,
-              decoration: InputDecoration(
-                labelText: l10n.deviceSignInCodeLabel,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(labelText: l10n.deviceSignInCodeLabel, border: const OutlineInputBorder()),
               onChanged: (_) => setState(() => _error = null),
             ),
             if (_error case final error?) ...[
@@ -129,11 +112,7 @@ class _DeviceSignInSheetState extends ConsumerState<_DeviceSignInSheet> {
             FilledButton(
               onPressed: _code.text.length == 6 && !_working ? _approve : null,
               child: _working
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
+                  ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : Text(l10n.deviceSignInApprove),
             ),
           ],
@@ -151,9 +130,7 @@ class _DeviceSignInSheetState extends ConsumerState<_DeviceSignInSheet> {
   /// the same way the grid offers a reason for a held-back title without
   /// claiming to know one.
   String _errorText(AppLocalizations l10n, JellyfinException error) =>
-      error.kind == JellyfinErrorKind.server
-          ? l10n.errorQuickConnectRefused
-          : jellyfinErrorText(l10n, error);
+      error.kind == JellyfinErrorKind.server ? l10n.errorQuickConnectRefused : jellyfinErrorText(l10n, error);
 
   /// Ground rule 6: this mints a session on a device, which is consequential
   /// and not obviously reversible from where the parent is standing.
@@ -177,10 +154,7 @@ class _DeviceSignInSheetState extends ConsumerState<_DeviceSignInSheet> {
           children: [
             Text(
               l10n.deviceSignInConfirmCode(code),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontFamily: 'RobotoMono', letterSpacing: 3),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFamily: 'RobotoMono', letterSpacing: 3),
             ),
             const SizedBox(height: 12),
             // Not a disclaimer: it is the one thing the parent knows that
@@ -190,14 +164,8 @@ class _DeviceSignInSheetState extends ConsumerState<_DeviceSignInSheet> {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.deviceSignInApprove),
-          ),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.cancelAction)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.deviceSignInApprove)),
         ],
       ),
     );
@@ -210,22 +178,16 @@ class _DeviceSignInSheetState extends ConsumerState<_DeviceSignInSheet> {
     try {
       await ref
           .read(jellyfinApiFactoryProvider)
-          .create(
-            baseUrl: widget.session.serverUrl,
-            readToken: () => widget.session.accessToken,
-          )
+          .create(baseUrl: widget.session.serverUrl, readToken: () => widget.session.accessToken)
           .approveQuickConnect(code: code, userId: widget.child.id);
       if (!mounted) return;
       navigator.pop();
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.deviceSignInDone(widget.child.name))),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.deviceSignInDone(widget.child.name))));
     } on JellyfinException catch (error) {
       if (mounted) setState(() => _error = error);
     } on Object {
       if (mounted) {
-        setState(() =>
-            _error = const JellyfinException(JellyfinErrorKind.server));
+        setState(() => _error = const JellyfinException(JellyfinErrorKind.server));
       }
     } finally {
       if (mounted) setState(() => _working = false);

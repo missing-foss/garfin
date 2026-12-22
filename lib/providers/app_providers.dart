@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../repositories/auth_repository.dart';
 import '../repositories/birth_year_store.dart';
+import '../repositories/suggestion_choices_store.dart';
 import '../repositories/window_security.dart';
 import '../repositories/device_identity.dart';
 import '../repositories/device_warning.dart';
@@ -23,29 +24,23 @@ import '../repositories/session_signals.dart';
 /// instance would give a test a *second* `SharedPreferences` and make a
 /// storage assertion pass against a store the app never used.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
-  (ref) => throw UnimplementedError(
-    'override sharedPreferencesProvider in main() or in the test',
-  ),
+  (ref) => throw UnimplementedError('override sharedPreferencesProvider in main() or in the test'),
 );
 
 final deviceIdentityProvider = Provider<DeviceIdentity>(
-  (ref) => throw UnimplementedError(
-    'override deviceIdentityProvider in main() or in the test',
-  ),
+  (ref) => throw UnimplementedError('override deviceIdentityProvider in main() or in the test'),
 );
 
 /// Where the access token goes. Nothing else in the app constructs a
 /// `FlutterSecureStorage`.
-final secureStorageProvider = Provider<FlutterSecureStorage>(
-  (ref) => const FlutterSecureStorage(),
-);
+final secureStorageProvider = Provider<FlutterSecureStorage>((ref) => const FlutterSecureStorage());
 
-final tokenStoreProvider = Provider<TokenStore>(
-  (ref) => SecureTokenStore(ref.watch(secureStorageProvider)),
-);
+final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore(ref.watch(secureStorageProvider)));
 
-final birthYearStoreProvider = Provider<BirthYearStore>(
-  (ref) => BirthYearStore(ref.watch(sharedPreferencesProvider)),
+final birthYearStoreProvider = Provider<BirthYearStore>((ref) => BirthYearStore(ref.watch(sharedPreferencesProvider)));
+
+final suggestionChoicesStoreProvider = Provider<SuggestionChoicesStore>(
+  (ref) => SuggestionChoicesStore(ref.watch(sharedPreferencesProvider)),
 );
 
 final serverSettingsStoreProvider = Provider<ServerSettingsStore>(
@@ -53,9 +48,7 @@ final serverSettingsStoreProvider = Provider<ServerSettingsStore>(
 );
 
 /// The window's capture flag, overridable in tests.
-final windowSecurityProvider = Provider<WindowSecurity>(
-  (ref) => const WindowSecurity(),
-);
+final windowSecurityProvider = Provider<WindowSecurity>((ref) => const WindowSecurity());
 
 /// The certified-device warning, overridable in tests.
 ///
@@ -67,19 +60,14 @@ final deviceWarningProvider = Provider<DeviceWarning>((ref) => DeviceWarning());
 ///
 /// Asked once and cached: it is a property of the device's Android version,
 /// which does not change while the app is running.
-final recentsCoveredProvider = FutureProvider<bool>(
-  (ref) => ref.watch(windowSecurityProvider).isRecentsCovered(),
-);
+final recentsCoveredProvider = FutureProvider<bool>((ref) => ref.watch(windowSecurityProvider).isRecentsCovered());
 
 /// The relay every authenticated client reports to, and the auth controller
 /// listens on. See [SessionSignals].
 final sessionSignalsProvider = Provider<SessionSignals>((ref) => SessionSignals());
 
 final jellyfinApiFactoryProvider = Provider<JellyfinApiFactory>(
-  (ref) => JellyfinApiFactory(
-    identity: ref.watch(deviceIdentityProvider),
-    signals: ref.watch(sessionSignalsProvider),
-  ),
+  (ref) => JellyfinApiFactory(identity: ref.watch(deviceIdentityProvider), signals: ref.watch(sessionSignalsProvider)),
 );
 
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -88,5 +76,6 @@ final authRepositoryProvider = Provider<AuthRepository>(
     tokenStore: ref.watch(tokenStoreProvider),
     settings: ref.watch(serverSettingsStoreProvider),
     birthYears: ref.watch(birthYearStoreProvider),
+    suggestionChoices: ref.watch(suggestionChoicesStoreProvider),
   ),
 );

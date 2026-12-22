@@ -48,15 +48,12 @@ class LabelClashNotice extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.label_outline,
-                    color: theme.colorScheme.onTertiaryContainer),
+                Icon(Icons.label_outline, color: theme.colorScheme.onTertiaryContainer),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     l10n.kidsLabelClashHeading,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.onTertiaryContainer,
-                    ),
+                    style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onTertiaryContainer),
                   ),
                 ),
               ],
@@ -65,9 +62,7 @@ class LabelClashNotice extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 _sentence(l10n, collision),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onTertiaryContainer,
-                ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onTertiaryContainer),
               ),
             ],
           ],
@@ -79,9 +74,7 @@ class LabelClashNotice extends StatelessWidget {
   static String _sentence(AppLocalizations l10n, LabelCollision collision) {
     final names = _names(collision);
     final labels = collision.labels.join(', ');
-    return collision.crossesModes
-        ? l10n.kidsLabelClashCrossing(names, labels)
-        : l10n.kidsLabelClashSame(names, labels);
+    return collision.crossesModes ? l10n.kidsLabelClashCrossing(names, labels) : l10n.kidsLabelClashSame(names, labels);
   }
 
   /// Each child once, in first-seen order.

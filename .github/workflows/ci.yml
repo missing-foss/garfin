@@ -50,11 +50,11 @@ jobs:
       # Flutter's Android build tooling is Gradle underneath (same as
       # trobar-android) and needs a JDK — pin it explicitly rather than
       # trusting whatever the runner image happens to default to.
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: ${{ steps.tools.outputs.java }}
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ steps.tools.outputs.flutter }}
       - run: flutter pub get

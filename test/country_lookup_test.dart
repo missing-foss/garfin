@@ -36,8 +36,7 @@ void main() {
 
     test('finds a two- or three-letter code', () {
       expect(lookup.codeFor('FR'), 'FR');
-      expect(lookup.codeFor('USA'), 'US',
-          reason: 'a provider writing USA needs no alias');
+      expect(lookup.codeFor('USA'), 'US', reason: 'a provider writing USA needs no alias');
     });
 
     test("finds TMDB's United States of America through the alias", () {
@@ -94,10 +93,7 @@ void main() {
 
     test('countries() reads the server list into a lookup', () async {
       final server = FakeJellyfinServer()
-        ..on('/Localization/Countries', json: [
-          row('FR', 'FRA', 'France'),
-          row('US', 'USA', 'United States'),
-        ]);
+        ..on('/Localization/Countries', json: [row('FR', 'FRA', 'France'), row('US', 'USA', 'United States')]);
 
       final countries = await apiWith(server).countries();
 
@@ -109,8 +105,7 @@ void main() {
     test('a reply that is not a list is an error, not an empty lookup', () {
       // The provider turns an error into an empty lookup on purpose; the API
       // must not decide that for it by answering empty itself.
-      final server = FakeJellyfinServer()
-        ..on('/Localization/Countries', json: {'unexpected': true});
+      final server = FakeJellyfinServer()..on('/Localization/Countries', json: {'unexpected': true});
 
       expect(apiWith(server).countries(), throwsA(isA<Object>()));
     });

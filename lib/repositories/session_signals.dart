@@ -24,10 +24,7 @@ class SessionSignals {
   void Function()? _onUnauthorized;
   void Function()? _onReachable;
 
-  void attach({
-    required void Function() onUnauthorized,
-    required void Function() onReachable,
-  }) {
+  void attach({required void Function() onUnauthorized, required void Function() onReachable}) {
     _onUnauthorized = onUnauthorized;
     _onReachable = onReachable;
   }

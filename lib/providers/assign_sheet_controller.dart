@@ -22,12 +22,7 @@ import 'settings_providers.dart';
 /// Ground rule 5: never a silent rollback. The two offers are *finish the rest*
 /// and *remove all*, both idempotent and both theirs to make.
 class AssignUnfinished {
-  const AssignUnfinished({
-    required this.set,
-    required this.outcome,
-    required this.diff,
-    required this.libraryTotal,
-  });
+  const AssignUnfinished({required this.set, required this.outcome, required this.diff, required this.libraryTotal});
 
   final CollectionSet set;
   final BatchOutcome outcome;
@@ -53,8 +48,7 @@ class AssignNotice {
   final int? unreadable;
 
   @override
-  bool operator ==(Object other) =>
-      other is AssignNotice && other.unreadable == unreadable;
+  bool operator ==(Object other) => other is AssignNotice && other.unreadable == unreadable;
 
   @override
   int get hashCode => unreadable.hashCode;
@@ -113,9 +107,7 @@ class AssignSheetState {
           label: row.label,
           // Allow mode: access means the label is present. Block mode: access
           // means it is absent.
-          adding: row.child.policy.shortlistMode == ShortlistMode.allow
-              ? wanted
-              : !wanted,
+          adding: row.child.policy.shortlistMode == ShortlistMode.allow ? wanted : !wanted,
         ),
       );
     }
@@ -167,9 +159,7 @@ abstract interface class AssignSheetHost {
 /// The assign sheet's apply flow, out of the widget so it can be driven
 /// without one.
 final assignSheetControllerProvider = NotifierProvider.autoDispose
-    .family<AssignSheetController, AssignSheetState, AssignRequest>(
-      AssignSheetController.new,
-    );
+    .family<AssignSheetController, AssignSheetState, AssignRequest>(AssignSheetController.new);
 
 class AssignSheetController extends Notifier<AssignSheetState> {
   AssignSheetController(this.request);
@@ -245,9 +235,7 @@ class AssignSheetController extends Notifier<AssignSheetState> {
       // set that has said they want the film alone, and this is the one place
       // that answer is expressible.
       final prompt = ref.read(settingsProvider).collectionPrompt;
-      if (fromCollection != null &&
-          prompt != CollectionPrompt.never &&
-          diff.additions.isNotEmpty) {
+      if (fromCollection != null && prompt != CollectionPrompt.never && diff.additions.isNotEmpty) {
         final originSet = await _awaitSet(host, fromCollection);
         if (!alive()) return;
         if (originSet != null) {
@@ -262,12 +250,7 @@ class AssignSheetController extends Notifier<AssignSheetState> {
       return;
     }
     for (final set in sets) {
-      final finished = await _runBatch(
-        host,
-        set,
-        diff,
-        libraryTotal: libraryTotal,
-      );
+      final finished = await _runBatch(host, set, diff, libraryTotal: libraryTotal);
       if (!finished || !alive()) return;
     }
   }
@@ -275,56 +258,30 @@ class AssignSheetController extends Notifier<AssignSheetState> {
   /// Ground rule 5's *finish the rest*: the same write again. Tag writes are
   /// idempotent, so the titles that landed are untouched and the ones that did
   /// not are retried — which is the whole of "retry that item".
-  Future<void> finishUnfinished(
-    AssignSheetHost host,
-    AssignUnfinished unfinished,
-  ) => _runBatch(
-    host,
-    unfinished.set,
-    unfinished.diff,
-    libraryTotal: unfinished.libraryTotal,
-  );
+  Future<void> finishUnfinished(AssignSheetHost host, AssignUnfinished unfinished) =>
+      _runBatch(host, unfinished.set, unfinished.diff, libraryTotal: unfinished.libraryTotal);
 
   /// Ground rule 5's *remove all*: a fresh forward write in the other
   /// direction, not a restore. Reversing an addition is a removal, and it can
   /// strip a child's last label exactly as Apply can.
-  Future<void> reverseUnfinished(
-    AssignSheetHost host,
-    AssignUnfinished unfinished,
-  ) async {
+  Future<void> reverseUnfinished(AssignSheetHost host, AssignUnfinished unfinished) async {
     final reversed = AssignRepository.reverse(unfinished.diff);
-    if (!await _confirmLastItem(
-      host,
-      reversed,
-      touching: wholeSet(unfinished.set),
-    )) {
+    if (!await _confirmLastItem(host, reversed, touching: wholeSet(unfinished.set))) {
       return;
     }
     if (!ref.mounted || !host.mounted) return;
-    await _runBatch(
-      host,
-      unfinished.set,
-      reversed,
-      libraryTotal: unfinished.libraryTotal,
-    );
+    await _runBatch(host, unfinished.set, reversed, libraryTotal: unfinished.libraryTotal);
   }
 
   /// Every item a write to [set] takes a label off: the members and the
   /// container.
-  static Set<String> wholeSet(CollectionSet set) => {
-    set.collection.id,
-    ...set.memberIds,
-  };
+  static Set<String> wholeSet(CollectionSet set) => {set.collection.id, ...set.memberIds};
 
-  AssignRepository get _repository =>
-      ref.read(assignRepositoryProvider(request.session));
+  AssignRepository get _repository => ref.read(assignRepositoryProvider(request.session));
 
   /// Sets [preparing] for the length of [work], so the button shows a spinner
   /// while the tap waits on something before it can write.
-  Future<T> _preparingFor<T>(
-    AssignSheetHost host,
-    Future<T> Function() work,
-  ) async {
+  Future<T> _preparingFor<T>(AssignSheetHost host, Future<T> Function() work) async {
     state = state._with(preparing: true);
     try {
       return await work();
@@ -339,27 +296,17 @@ class AssignSheetController extends Notifier<AssignSheetState> {
   /// removal before any dialog can appear, and asked with the button still
   /// reading *Apply* that was a round trip of a tap doing nothing visible —
   /// the symptom [AssignSheetState.preparing] exists for.
-  Future<bool> _confirmLastItem(
-    AssignSheetHost host,
-    TagDiff diff, {
-    required Set<String> touching,
-  }) =>
+  Future<bool> _confirmLastItem(AssignSheetHost host, TagDiff diff, {required Set<String> touching}) =>
       _preparingFor(host, () => host.confirmLastItem(diff, touching: touching));
 
   /// Asks, once per set this film belongs to, whether to keep it together.
   ///
   /// Null means the parent dismissed a dialog rather than answering it, which
   /// cancels the whole write — a dismissal is not "just this one".
-  Future<List<CollectionSet>?> _askAboutSets(
-    AssignSheetHost host,
-    TagDiff diff,
-  ) async {
+  Future<List<CollectionSet>?> _askAboutSets(AssignSheetHost host, TagDiff diff) async {
     // Ground rule 6 and Settings → Labels, in one place. `none` decides without
     // a lookup, which is what keeps *just the one title* cheap.
-    final plan = cascadePlanFor(
-      diff: diff,
-      prompt: ref.read(settingsProvider).collectionPrompt,
-    );
+    final plan = cascadePlanFor(diff: diff, prompt: ref.read(settingsProvider).collectionPrompt);
     if (plan == CascadePlan.none) return const [];
 
     final accepted = <CollectionSet>[];
@@ -390,17 +337,14 @@ class AssignSheetController extends Notifier<AssignSheetState> {
   /// An index that failed to build answers "no sets", which declines to cascade
   /// rather than guessing — the same thing a parent pressing *Just this one*
   /// would get.
-  Future<List<CollectionSet>> _sets(AssignSheetHost host) =>
-      _preparingFor(host, () async {
-        try {
-          final index = await ref.read(
-            collectionIndexProvider(request.session).future,
-          );
-          return index.setsContaining(_item.id);
-        } on Object {
-          return const [];
-        }
-      });
+  Future<List<CollectionSet>> _sets(AssignSheetHost host) => _preparingFor(host, () async {
+    try {
+      final index = await ref.read(collectionIndexProvider(request.session).future);
+      return index.setsContaining(_item.id);
+    } on Object {
+      return const [];
+    }
+  });
 
   /// The membership of [collection], waited for.
   ///
@@ -411,14 +355,8 @@ class AssignSheetController extends Notifier<AssignSheetState> {
   ///
   /// Also the membership of the set this sheet is *for*, when it is one:
   /// Apply waits for it the same way rather than reading it half-loaded.
-  Future<CollectionSet?> _awaitSet(
-    AssignSheetHost host,
-    LibraryItem collection,
-  ) {
-    final request = CollectionRequest(
-      session: this.request.session,
-      collection: collection,
-    );
+  Future<CollectionSet?> _awaitSet(AssignSheetHost host, LibraryItem collection) {
+    final request = CollectionRequest(session: this.request.session, collection: collection);
     return _preparingFor(host, () async {
       try {
         return await ref.read(collectionSetProvider(request).future);
@@ -434,16 +372,9 @@ class AssignSheetController extends Notifier<AssignSheetState> {
   /// Phase 3's condition is *what this write was asked to do*, so the container
   /// follows as soon as that one film lands; the siblings are passed so a
   /// removal can tell whether any label would be left behind.
-  Future<void> _runPartial(
-    AssignSheetHost host,
-    CollectionSet set,
-    TagDiff diff, {
-    required int libraryTotal,
-  }) async {
+  Future<void> _runPartial(AssignSheetHost host, CollectionSet set, TagDiff diff, {required int libraryTotal}) async {
     final repository = _repository;
-    final siblings = set.memberIds
-        .where((id) => id != _item.id)
-        .toList(growable: false);
+    final siblings = set.memberIds.where((id) => id != _item.id).toList(growable: false);
 
     _startWrite();
     try {
@@ -459,11 +390,8 @@ class AssignSheetController extends Notifier<AssignSheetState> {
         diff: diff,
         counts: Future<Map<String, int>>.value(outcome.counts),
         libraryTotal: libraryTotal,
-        undo: () => repository.undoCollection(
-          collectionId: set.collection.id,
-          memberIds: <String>[_item.id],
-          diff: diff,
-        ),
+        undo: () =>
+            repository.undoCollection(collectionId: set.collection.id, memberIds: <String>[_item.id], diff: diff),
         // The film and the container it was given from: what the partial
         // write labelled, and so what its Undo takes back.
         touching: {set.collection.id, _item.id},
@@ -475,11 +403,7 @@ class AssignSheetController extends Notifier<AssignSheetState> {
     }
   }
 
-  Future<void> _runSingle(
-    AssignSheetHost host,
-    TagDiff diff,
-    int libraryTotal,
-  ) async {
+  Future<void> _runSingle(AssignSheetHost host, TagDiff diff, int libraryTotal) async {
     final repository = _repository;
     _startWrite();
     try {
@@ -507,12 +431,7 @@ class AssignSheetController extends Notifier<AssignSheetState> {
   ///
   /// Returns whether the set finished; a partly-written set keeps the sheet
   /// open with the fix-forward offer rather than closing over the top of it.
-  Future<bool> _runBatch(
-    AssignSheetHost host,
-    CollectionSet set,
-    TagDiff diff, {
-    required int libraryTotal,
-  }) async {
+  Future<bool> _runBatch(AssignSheetHost host, CollectionSet set, TagDiff diff, {required int libraryTotal}) async {
     final repository = _repository;
 
     _startWrite();
@@ -527,12 +446,7 @@ class AssignSheetController extends Notifier<AssignSheetState> {
 
       if (!outcome.isComplete) {
         state = state._with(
-          unfinished: () => AssignUnfinished(
-            set: set,
-            outcome: outcome,
-            diff: diff,
-            libraryTotal: libraryTotal,
-          ),
+          unfinished: () => AssignUnfinished(set: set, outcome: outcome, diff: diff, libraryTotal: libraryTotal),
         );
         return false;
       }
@@ -543,11 +457,7 @@ class AssignSheetController extends Notifier<AssignSheetState> {
         // count at the end is a small share of it and deferring gains nothing.
         counts: Future<Map<String, int>>.value(outcome.counts),
         libraryTotal: libraryTotal,
-        undo: () => repository.undoCollection(
-          collectionId: set.collection.id,
-          memberIds: set.memberIds,
-          diff: diff,
-        ),
+        undo: () => repository.undoCollection(collectionId: set.collection.id, memberIds: set.memberIds, diff: diff),
         touching: wholeSet(set),
       );
       return true;
@@ -555,10 +465,7 @@ class AssignSheetController extends Notifier<AssignSheetState> {
       // Nothing was written, and saying so is the whole point: the parent needs
       // to know the set is untouched rather than half-done.
       if (!ref.mounted || !host.mounted) return false;
-      state = state._with(
-        unfinished: () => null,
-        notice: () => AssignNotice.preflightFailed(error.unreadable.length),
-      );
+      state = state._with(unfinished: () => null, notice: () => AssignNotice.preflightFailed(error.unreadable.length));
       return false;
     } on Object {
       // Anything else — the counts re-fetch, a dropped connection — leaves the

@@ -35,8 +35,7 @@ class UnlockGate extends ConsumerStatefulWidget {
   ConsumerState<UnlockGate> createState() => _UnlockGateState();
 }
 
-class _UnlockGateState extends ConsumerState<UnlockGate>
-    with WidgetsBindingObserver {
+class _UnlockGateState extends ConsumerState<UnlockGate> with WidgetsBindingObserver {
   /// Whether the post-frame callback that asks for the warning has been
   /// scheduled for this gate.
   ///

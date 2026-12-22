@@ -27,8 +27,7 @@ Future<bool> confirmLastItem(
   required Set<String> touching,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final warnings =
-      await repository.lastItemWarningsFor(diff, touching: touching);
+  final warnings = await repository.lastItemWarningsFor(diff, touching: touching);
 
   for (final warning in warnings) {
     if (!context.mounted) return false;
@@ -38,14 +37,8 @@ Future<bool> confirmLastItem(
         title: Text(l10n.assignLastItemTitle(warning.child.name)),
         content: Text(l10n.assignLastItemBody(warning.child.name)),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.assignLastItemConfirm),
-          ),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.cancelAction)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.assignLastItemConfirm)),
         ],
       ),
     );

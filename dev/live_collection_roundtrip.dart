@@ -54,29 +54,20 @@ void main() {
   final refreshAfterWrite = env['GARFIN_REFRESH_AFTER_WRITE'] == 'true';
 
   test('a collection write, round-tripped against a live server', () async {
-    if (server == null ||
-        token == null ||
-        adminId == null ||
-        collectionId == null ||
-        childId == null) {
-      fail('set GARFIN_SERVER, GARFIN_TOKEN, GARFIN_ADMIN_ID, '
-          'GARFIN_COLLECTION_ID and GARFIN_CHILD_ID — see the header of '
-          'this file');
+    if (server == null || token == null || adminId == null || collectionId == null || childId == null) {
+      fail(
+        'set GARFIN_SERVER, GARFIN_TOKEN, GARFIN_ADMIN_ID, '
+        'GARFIN_COLLECTION_ID and GARFIN_CHILD_ID — see the header of '
+        'this file',
+      );
     }
 
     final api = JellyfinApiFactory(
-      identity: const DeviceIdentity(
-        deviceId: 'roundtrip-probe',
-        deviceName: 'Garfin round-trip',
-      ),
+      identity: const DeviceIdentity(deviceId: 'roundtrip-probe', deviceName: 'Garfin round-trip'),
     ).create(baseUrl: server, readToken: () => token);
 
     final collections = CollectionRepository(api: api, adminUserId: adminId);
-    final assign = AssignRepository(
-      api: api,
-      adminUserId: adminId,
-      refreshAfterWrite: refreshAfterWrite,
-    );
+    final assign = AssignRepository(api: api, adminUserId: adminId, refreshAfterWrite: refreshAfterWrite);
 
     final index = await collections.index();
     final set = index.byId(collectionId);
@@ -85,15 +76,9 @@ void main() {
     final child = JellyfinUser(
       id: childId,
       name: 'Probe',
-      policy: UserPolicy(
-        isAdministrator: false,
-        isDisabled: false,
-        allowedTags: [label],
-      ),
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: [label]),
     );
-    final give = TagDiff([
-      TagChange(child: child, label: label, adding: true),
-    ]);
+    final give = TagDiff([TagChange(child: child, label: label, adding: true)]);
 
     final ids = <String>[collectionId, ...set.memberIds];
 
@@ -105,23 +90,19 @@ void main() {
       return out;
     }
 
-    void report(
-      String what,
-      Map<String, Map<String, dynamic>> before,
-      Map<String, Map<String, dynamic>> after,
-    ) {
+    void report(String what, Map<String, Map<String, dynamic>> before, Map<String, Map<String, dynamic>> after) {
       stdout.writeln('\n=== $what ===');
       for (final id in ids) {
         final b = before[id]!;
         final a = after[id]!;
         final lost = b.keys.toSet().difference(a.keys.toSet());
         final gained = a.keys.toSet().difference(b.keys.toSet());
-        final changed = b.keys
-            .where((k) => a.containsKey(k) && '${b[k]}' != '${a[k]}')
-            .toList();
+        final changed = b.keys.where((k) => a.containsKey(k) && '${b[k]}' != '${a[k]}').toList();
         stdout.writeln('${b['Type']} "${b['Name']}"');
-        stdout.writeln('  fields ${b.length} -> ${a.length}   '
-            'LOST $lost  GAINED $gained  CHANGED $changed');
+        stdout.writeln(
+          '  fields ${b.length} -> ${a.length}   '
+          'LOST $lost  GAINED $gained  CHANGED $changed',
+        );
         stdout.writeln('  Tags ${b['Tags']} -> ${a['Tags']}');
         // Ground rule 2: the change is the tag and the server's own Etag.
         // Anything else in CHANGED is a field this write corrupted.
@@ -131,20 +112,20 @@ void main() {
       }
     }
 
-    stdout.writeln('collection "${set.collection.name}", '
-        '${set.size} members, label "$label", '
-        'refreshAfterWrite=$refreshAfterWrite');
+    stdout.writeln(
+      'collection "${set.collection.name}", '
+      '${set.size} members, label "$label", '
+      'refreshAfterWrite=$refreshAfterWrite',
+    );
 
     final before = await snapshot();
-    final outcome = await assign.applyToCollection(
-      collectionId: collectionId,
-      memberIds: set.memberIds,
-      diff: give,
-    );
+    final outcome = await assign.applyToCollection(collectionId: collectionId, memberIds: set.memberIds, diff: give);
     final afterWrite = await snapshot();
     report('after applyToCollection', before, afterWrite);
-    stdout.writeln('outcome: ${outcome.written.length} written, '
-        '${outcome.failed.length} failed, setMarked=${outcome.setMarked}');
+    stdout.writeln(
+      'outcome: ${outcome.written.length} written, '
+      '${outcome.failed.length} failed, setMarked=${outcome.setMarked}',
+    );
 
     expect(outcome.isComplete, isTrue);
     for (final id in ids) {
@@ -166,31 +147,31 @@ void main() {
       );
     } on CollectionPreflightException catch (error) {
       refused = true;
-      stdout.writeln('\npre-flight refused the batch: '
-          '${error.unreadable.length} unreadable');
+      stdout.writeln(
+        '\npre-flight refused the batch: '
+        '${error.unreadable.length} unreadable',
+      );
     }
     expect(refused, isTrue);
     final afterRefusal = await snapshot();
     for (final id in ids) {
-      expect(afterRefusal[id]!['Tags'], afterWrite[id]!['Tags'],
-          reason: 'an abandoned batch must not have written anything');
+      expect(
+        afterRefusal[id]!['Tags'],
+        afterWrite[id]!['Tags'],
+        reason: 'an abandoned batch must not have written anything',
+      );
     }
-    stdout.writeln('nothing changed: the label is still on all '
-        '${ids.length} items');
+    stdout.writeln(
+      'nothing changed: the label is still on all '
+      '${ids.length} items',
+    );
 
     // And back off again, as the forward write Undo actually is.
-    await assign.undoCollection(
-      collectionId: collectionId,
-      memberIds: set.memberIds,
-      diff: give,
-    );
+    await assign.undoCollection(collectionId: collectionId, memberIds: set.memberIds, diff: give);
     final afterUndo = await snapshot();
     report('after undoCollection', afterWrite, afterUndo);
     for (final id in ids) {
-      expect(
-        (afterUndo[id]!['Tags'] as List).map((t) => '$t'.toLowerCase()),
-        isNot(contains(label.toLowerCase())),
-      );
+      expect((afterUndo[id]!['Tags'] as List).map((t) => '$t'.toLowerCase()), isNot(contains(label.toLowerCase())));
     }
     stdout.writeln('\nthe library is back where it started');
   });

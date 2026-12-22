@@ -30,21 +30,13 @@ void main() {
     userName: 'Parent',
   );
 
-  JellyfinUser user(String id, String name, {List<String> allowed = const []}) =>
-      JellyfinUser(
-        id: id,
-        name: name,
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: allowed,
-          blockedTags: const [],
-        ),
-      );
+  JellyfinUser user(String id, String name, {List<String> allowed = const []}) => JellyfinUser(
+    id: id,
+    name: name,
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: allowed, blockedTags: const []),
+  );
 
-  KidSummary kid(String id, String name) => KidSummary(
-        user: user(id, name, allowed: const ['t']),
-      );
+  KidSummary kid(String id, String name) => KidSummary(user: user(id, name, allowed: const ['t']));
 
   Future<void> pump(
     WidgetTester tester, {
@@ -59,14 +51,10 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: shortlisted,
-              withoutShortlist: withoutShortlist,
-            ),
-          ),
-          childSessionsProvider(session)
-              .overrideWith((ref) async => <ActiveSession>[]),
+          kidsOverviewProvider(
+            session,
+          ).overrideWith((ref) async => KidsOverview(shortlisted: shortlisted, withoutShortlist: withoutShortlist)),
+          childSessionsProvider(session).overrideWith((ref) async => <ActiveSession>[]),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -82,27 +70,26 @@ void main() {
     /// The ordinary first run: a server with accounts, none of them managed.
     /// Distinct from "no accounts at all", which is the only case the screen
     /// used to say anything about.
-    testWidgets('invites the parent to set one up in Jellyfin',
-        (tester) async {
+    testWidgets('invites the parent to set one up in Jellyfin', (tester) async {
       await pump(
         tester,
         shortlisted: const [],
-        withoutShortlist: [
-          UnshortlistedUser(user: user('u1', 'Dad'), avatarUrl: null),
-        ],
+        withoutShortlist: [UnshortlistedUser(user: user('u1', 'Dad'), avatarUrl: null)],
       );
 
       expect(find.text('Nobody to look after yet'), findsOneWidget);
       expect(find.textContaining('already have a shortlist'), findsOneWidget);
-      expect(find.text('How parental controls work in Jellyfin'),
-          findsOneWidget);
+      expect(find.text('How parental controls work in Jellyfin'), findsOneWidget);
     });
 
     testWidgets('and is gone the moment there is a child', (tester) async {
       await pump(tester, shortlisted: [kid('kid-1', 'Emma')]);
 
-      expect(find.text('Nobody to look after yet'), findsNothing,
-          reason: 'an invitation that outstays its case is clutter');
+      expect(
+        find.text('Nobody to look after yet'),
+        findsNothing,
+        reason: 'an invitation that outstays its case is clutter',
+      );
       expect(find.text('Emma'), findsOneWidget);
     });
   });
@@ -122,10 +109,8 @@ void main() {
     testWidgets('and the card actually uses it', (tester) async {
       await pump(tester, shortlisted: [kid('kid-1', 'Emma')]);
 
-      final avatar =
-          tester.widget<UserAvatar>(find.byType(UserAvatar).first);
-      expect(avatar.radius, kidAvatarRadius(1),
-          reason: 'the rule is only worth having if the card reads it');
+      final avatar = tester.widget<UserAvatar>(find.byType(UserAvatar).first);
+      expect(avatar.radius, kidAvatarRadius(1), reason: 'the rule is only worth having if the card reads it');
     });
   });
 }

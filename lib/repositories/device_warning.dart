@@ -38,9 +38,7 @@ import '../logging.dart';
 class DeviceWarning {
   DeviceWarning([this._channel = _default]);
 
-  static const _default = MethodChannel(
-    'org.missing_foss.garfin/device_warning',
-  );
+  static const _default = MethodChannel('org.missing_foss.garfin/device_warning');
 
   final MethodChannel _channel;
 

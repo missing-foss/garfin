@@ -54,44 +54,31 @@ void main() {
   );
 
   AssignRow rowFor(int i) => AssignRow(
-        child: JellyfinUser(
-          id: 'kid-$i',
-          name: 'Kid $i',
-          policy: UserPolicy(
-            isAdministrator: false,
-            isDisabled: false,
-            allowedTags: ['kids-$i'],
-            blockedTags: const [],
-          ),
-        ),
-        label: 'kids-$i',
-        hasLabel: false,
-        visibleCount: 24,
-        libraryTotal: 400,
-      );
+    child: JellyfinUser(
+      id: 'kid-$i',
+      name: 'Kid $i',
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-$i'], blockedTags: const []),
+    ),
+    label: 'kids-$i',
+    hasLabel: false,
+    visibleCount: 24,
+    libraryTotal: 400,
+  );
 
   /// Opens the real sheet for [kids] children with [picked] chosen, or
   /// Everyone when it is null. Returns the container, so a test can change
   /// whom the parent is picking for while the sheet is open.
-  Future<ProviderContainer> openSheet(
-    WidgetTester tester, {
-    required int kids,
-    String? picked,
-  }) async {
+  Future<ProviderContainer> openSheet(WidgetTester tester, {required int kids, String? picked}) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        deviceIdentityProvider.overrideWithValue(
-          const DeviceIdentity(deviceId: 'device-1', deviceName: 'Test'),
-        ),
-        assignRowsProvider(const AssignRequest(session: session, item: film))
-            .overrideWith(
-          (ref) async => [for (var i = 1; i <= kids; i++) rowFor(i)],
-        ),
-        collectionIndexProvider(session)
-            .overrideWith((ref) async => const CollectionIndex.empty()),
+        deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'device-1', deviceName: 'Test')),
+        assignRowsProvider(
+          const AssignRequest(session: session, item: film),
+        ).overrideWith((ref) async => [for (var i = 1; i <= kids; i++) rowFor(i)]),
+        collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
       ],
     );
     addTearDown(container.dispose);
@@ -107,8 +94,7 @@ void main() {
             body: Builder(
               builder: (context) => Center(
                 child: TextButton(
-                  onPressed: () =>
-                      showAssignSheet(context, session: session, item: film),
+                  onPressed: () => showAssignSheet(context, session: session, item: film),
                   child: const Text('open'),
                 ),
               ),
@@ -132,13 +118,10 @@ void main() {
 
   /// The children's names, top to bottom.
   List<String> order(WidgetTester tester) => [
-        for (final tile
-            in tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)))
-          (tile.title! as Text).data!,
-      ];
+    for (final tile in tester.widgetList<SwitchListTile>(find.byType(SwitchListTile))) (tile.title! as Text).data!,
+  ];
 
-  testWidgets('the picked child first, the rest in the server order',
-      (tester) async {
+  testWidgets('the picked child first, the rest in the server order', (tester) async {
     tall(tester);
     await openSheet(tester, kids: 3, picked: 'kid-3');
 
@@ -156,16 +139,14 @@ void main() {
     expect(order(tester), ['Kid 2', 'Kid 1', 'Kid 3']);
   });
 
-  testWidgets('on a phone the picked row is on screen without a scroll',
-      (tester) async {
+  testWidgets('on a phone the picked row is on screen without a scroll', (tester) async {
     // A Pixel 9 Pro at its default display size, which is the reference the
     // report was made on.
     const dpr = 1280 / 412;
     tester.view.physicalSize = const Size(1280, 2850);
     tester.view.devicePixelRatio = dpr;
     tester.view.padding = const FakeViewPadding(top: 24 * dpr, bottom: 24 * dpr);
-    tester.view.viewPadding =
-        const FakeViewPadding(top: 24 * dpr, bottom: 24 * dpr);
+    tester.view.viewPadding = const FakeViewPadding(top: 24 * dpr, bottom: 24 * dpr);
     addTearDown(tester.view.reset);
 
     // The last of eight: under the server's order, the row furthest down.
@@ -173,8 +154,7 @@ void main() {
 
     final row = tester.getRect(find.widgetWithText(SwitchListTile, 'Kid 8'));
     final apply = tester.getRect(find.byType(FilledButton));
-    expect(row.bottom, lessThanOrEqualTo(apply.top),
-        reason: 'the picked row must clear Apply before any scroll');
+    expect(row.bottom, lessThanOrEqualTo(apply.top), reason: 'the picked row must clear Apply before any scroll');
     expect(row.top, greaterThanOrEqualTo(0));
   });
 }

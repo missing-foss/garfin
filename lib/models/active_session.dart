@@ -103,8 +103,7 @@ class ActiveSession {
   ///
   /// Empty is treated as absent: a blank line above the episode name would
   /// read as a missing title rather than as a film.
-  String? get showName =>
-      (seriesName != null && seriesName!.isNotEmpty) ? seriesName : null;
+  String? get showName => (seriesName != null && seriesName!.isNotEmpty) ? seriesName : null;
 
   /// Which image the card should draw, or null when there is none to draw.
   ///
@@ -175,10 +174,8 @@ class ActiveSession {
       nowPlayingImageTag: playing == null ? null : _primaryImageTag(playing),
       seriesName: playing == null ? null : readString(playing, 'SeriesName'),
       seriesId: playing == null ? null : _nonEmpty(playing, 'SeriesId'),
-      seriesPrimaryImageTag:
-          playing == null ? null : _nonEmpty(playing, 'SeriesPrimaryImageTag'),
-      positionTicks:
-          playState == null ? null : readInt(playState, 'PositionTicks'),
+      seriesPrimaryImageTag: playing == null ? null : _nonEmpty(playing, 'SeriesPrimaryImageTag'),
+      positionTicks: playState == null ? null : readInt(playState, 'PositionTicks'),
       runTimeTicks: playing == null ? null : readInt(playing, 'RunTimeTicks'),
       isPaused: playState != null && readBool(playState, 'IsPaused'),
     );
@@ -218,10 +215,7 @@ class NowPlayingArtwork {
   final String imageTag;
 
   @override
-  bool operator ==(Object other) =>
-      other is NowPlayingArtwork &&
-      other.itemId == itemId &&
-      other.imageTag == imageTag;
+  bool operator ==(Object other) => other is NowPlayingArtwork && other.itemId == itemId && other.imageTag == imageTag;
 
   @override
   int get hashCode => Object.hash(itemId, imageTag);

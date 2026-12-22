@@ -12,6 +12,7 @@ import 'package:garfin/models/authentication_result.dart';
 import 'package:garfin/models/quick_connect.dart';
 import 'package:garfin/repositories/auth_repository.dart';
 import 'package:garfin/repositories/birth_year_store.dart';
+import 'package:garfin/repositories/suggestion_choices_store.dart';
 import 'package:garfin/repositories/device_identity.dart';
 import 'package:garfin/repositories/jellyfin_api.dart';
 import 'package:garfin/repositories/quick_connect_session.dart';
@@ -77,6 +78,7 @@ void main() {
       tokenStore: const SecureTokenStore(FlutterSecureStorage()),
       settings: ServerSettingsStore(prefs),
       birthYears: BirthYearStore(prefs),
+      suggestionChoices: SuggestionChoicesStore(prefs),
     );
 
     // Everything, including `fine` — the Quick Connect poll logs at that level.
@@ -117,11 +119,7 @@ void main() {
   void expectAbsent(Iterable<String> haystack, Set<String> needles, String where) {
     final joined = haystack.join('\x00');
     for (final needle in needles) {
-      expect(
-        joined,
-        isNot(contains(needle)),
-        reason: '$needle reached $where',
-      );
+      expect(joined, isNot(contains(needle)), reason: '$needle reached $where');
     }
   }
 
@@ -131,16 +129,11 @@ void main() {
         '/Users/AuthenticateByName',
         json: authResultJson(token: token, name: 'Alex'),
       );
-      await repository.signInWithPassword(
-        serverUrl: serverUrl,
-        username: 'alex',
-        password: password,
-      );
+      await repository.signInWithPassword(serverUrl: serverUrl, username: 'alex', password: password);
     });
 
     test('the access token is in secure storage, and only there', () {
-      expect(secureData.values, contains(token),
-          reason: 'the token must survive a restart, so it has to be stored');
+      expect(secureData.values, contains(token), reason: 'the token must survive a restart, so it has to be stored');
       expectAbsent(prefsContents(), {token}, 'shared_preferences');
     });
 
@@ -162,8 +155,7 @@ void main() {
       // `credentials` and it is covered here for free.
       expectAbsent(prefsContents(), credentials, 'shared_preferences');
       expectAbsent(loggedContents(), credentials, 'the logger');
-      expectAbsent(secureContents(), {password, secret},
-          'flutter_secure_storage');
+      expectAbsent(secureContents(), {password, secret}, 'flutter_secure_storage');
     });
   });
 
@@ -171,15 +163,15 @@ void main() {
     setUp(() async {
       server
         ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': secret})
-        ..on('/QuickConnect/Connect',
-            failWith: DioExceptionType.connectionError)
+        ..on('/QuickConnect/Connect', failWith: DioExceptionType.connectionError)
         ..on('/QuickConnect/Connect', json: {'Authenticated': true})
-        ..on('/Users/AuthenticateWithQuickConnect',
-            json: authResultJson(token: token, name: 'Alex'));
+        ..on(
+          '/Users/AuthenticateWithQuickConnect',
+          json: authResultJson(token: token, name: 'Alex'),
+        );
 
       final session = QuickConnectSession(
-        api: JellyfinApiFactory(identity: identity, adapter: server)
-            .create(baseUrl: serverUrl),
+        api: JellyfinApiFactory(identity: identity, adapter: server).create(baseUrl: serverUrl),
         initialInterval: const Duration(milliseconds: 2),
         maxInterval: const Duration(milliseconds: 4),
         timeout: const Duration(milliseconds: 500),
@@ -199,8 +191,11 @@ void main() {
     test('the secret never reaches the logger', () {
       // The failed poll in this flow logs at `fine` — that path exists, and it
       // is the one most likely to carry a URI with `?secret=` in it.
-      expect(records.any((r) => r.level == Level.FINE), isTrue,
-          reason: 'the tolerated-failure log path must actually have run');
+      expect(
+        records.any((r) => r.level == Level.FINE),
+        isTrue,
+        reason: 'the tolerated-failure log path must actually have run',
+      );
       expectAbsent(loggedContents(), {secret}, 'the logger');
     });
 
@@ -216,8 +211,7 @@ void main() {
       // `credentials` and it is covered here for free.
       expectAbsent(prefsContents(), credentials, 'shared_preferences');
       expectAbsent(loggedContents(), credentials, 'the logger');
-      expectAbsent(secureContents(), {password, secret},
-          'flutter_secure_storage');
+      expectAbsent(secureContents(), {password, secret}, 'flutter_secure_storage');
     });
   });
 
@@ -225,22 +219,12 @@ void main() {
     test('no model puts a credential in toString()', () {
       // These end up in Riverpod state, in exception messages, and in whatever
       // an uncaught error handler prints. `toString()` is the crash path.
-      final result = AuthenticationResult.fromJson(
-        authResultJson(token: token, name: 'Alex'),
-      );
+      final result = AuthenticationResult.fromJson(authResultJson(token: token, name: 'Alex'));
 
       expect(result.toString(), isNot(contains(token)));
+      expect(const QuickConnectInitiation(code: '123456', secret: secret).toString(), isNot(contains(secret)));
       expect(
-        const QuickConnectInitiation(code: '123456', secret: secret).toString(),
-        isNot(contains(secret)),
-      );
-      expect(
-        const AuthSession(
-          serverUrl: serverUrl,
-          accessToken: token,
-          userId: 'u1',
-          userName: 'Alex',
-        ).toString(),
+        const AuthSession(serverUrl: serverUrl, accessToken: token, userId: 'u1', userName: 'Alex').toString(),
         isNot(contains(token)),
       );
     });

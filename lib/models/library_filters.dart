@@ -145,8 +145,7 @@ class LibraryFilters {
   /// hop and reorders it against the other queries the screen issues. Measured
   /// — doing so unconditionally turned three passing count tests red, because
   /// the count and the grid swapped places in the sequence.
-  bool get needsResolve =>
-      searchScope != SearchScope.title && hasSearch;
+  bool get needsResolve => searchScope != SearchScope.title && hasSearch;
 
   /// A search that cannot match anything, because nothing resolved.
   ///
@@ -156,22 +155,11 @@ class LibraryFilters {
   /// library — a search for a name nobody is credited under would look exactly
   /// like a search that was never applied. That is the failure this whole
   /// screen exists to avoid, arriving through a different door.
-  bool get isImpossible =>
-      searchScope != SearchScope.title &&
-      hasSearch &&
-      (resolvedSearchValue ?? '').isEmpty;
+  bool get isImpossible => searchScope != SearchScope.title && hasSearch && (resolvedSearchValue ?? '').isEmpty;
 
-  bool get isEmpty =>
-      type == null && genre == null && decade == null && !withinCap &&
-      !hasSearch;
+  bool get isEmpty => type == null && genre == null && decade == null && !withinCap && !hasSearch;
 
-  int get activeCount => [
-        type != null,
-        genre != null,
-        decade != null,
-        withinCap,
-        hasSearch,
-      ].where((on) => on).length;
+  int get activeCount => [type != null, genre != null, decade != null, withinCap, hasSearch].where((on) => on).length;
 
   /// The years a decade covers, for the `years=` parameter.
   ///
@@ -180,8 +168,7 @@ class LibraryFilters {
   /// value — silently returning 0 — while `years=` takes a comma and answers
   /// **400** to a pipe. One is wrong loudly and the other quietly, so neither
   /// delimiter is a house style: it is per parameter.
-  List<int> get decadeYears =>
-      decade == null ? const [] : [for (var i = 0; i < 10; i++) decade! + i];
+  List<int> get decadeYears => decade == null ? const [] : [for (var i = 0; i < 10; i++) decade! + i];
 
   LibraryFilters copyWith({
     Object? type = _keep,
@@ -191,22 +178,20 @@ class LibraryFilters {
     Object? searchTerm = _keep,
     SearchScope? searchScope,
     Object? resolvedSearchValue = _keep,
-  }) =>
-      LibraryFilters(
-        // `_keep` rather than null-means-keep, so a filter can be *cleared*.
-        // With the usual pattern, "no genre" and "leave the genre alone" are
-        // the same argument and one of them becomes unreachable.
-        type: identical(type, _keep) ? this.type : type as String?,
-        genre: identical(genre, _keep) ? this.genre : genre as String?,
-        decade: identical(decade, _keep) ? this.decade : decade as int?,
-        withinCap: withinCap ?? this.withinCap,
-        searchTerm:
-            identical(searchTerm, _keep) ? this.searchTerm : searchTerm as String?,
-        searchScope: searchScope ?? this.searchScope,
-        resolvedSearchValue: identical(resolvedSearchValue, _keep)
-            ? this.resolvedSearchValue
-            : resolvedSearchValue as String?,
-      );
+  }) => LibraryFilters(
+    // `_keep` rather than null-means-keep, so a filter can be *cleared*.
+    // With the usual pattern, "no genre" and "leave the genre alone" are
+    // the same argument and one of them becomes unreachable.
+    type: identical(type, _keep) ? this.type : type as String?,
+    genre: identical(genre, _keep) ? this.genre : genre as String?,
+    decade: identical(decade, _keep) ? this.decade : decade as int?,
+    withinCap: withinCap ?? this.withinCap,
+    searchTerm: identical(searchTerm, _keep) ? this.searchTerm : searchTerm as String?,
+    searchScope: searchScope ?? this.searchScope,
+    resolvedSearchValue: identical(resolvedSearchValue, _keep)
+        ? this.resolvedSearchValue
+        : resolvedSearchValue as String?,
+  );
 
   static const _keep = Object();
 
@@ -242,7 +227,5 @@ class LibraryFilters {
       other.resolvedSearchValue == resolvedSearchValue;
 
   @override
-  int get hashCode =>
-      Object.hash(type, genre, decade, withinCap, searchTerm, searchScope,
-          resolvedSearchValue);
+  int get hashCode => Object.hash(type, genre, decade, withinCap, searchTerm, searchScope, resolvedSearchValue);
 }

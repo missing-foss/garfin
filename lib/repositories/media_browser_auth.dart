@@ -25,10 +25,7 @@ typedef TokenReader = String? Function();
 /// session Jellyfin creates ends up attached to the right entry in
 /// Dashboard → Devices. Those requests carry every field except `Token`.
 class MediaBrowserAuthInterceptor extends Interceptor {
-  MediaBrowserAuthInterceptor({
-    required this.identity,
-    required this.readToken,
-  });
+  MediaBrowserAuthInterceptor({required this.identity, required this.readToken});
 
   final DeviceIdentity identity;
   final TokenReader readToken;
@@ -45,19 +42,13 @@ class MediaBrowserAuthInterceptor extends Interceptor {
     // it *replaced*. Two Authorization headers on one request is not "belt and
     // braces" — dio would join them with a comma and Jellyfin would parse the
     // pair as one malformed value.
-    options.headers[headerName] = buildHeader(
-      identity: identity,
-      token: readToken(),
-    );
+    options.headers[headerName] = buildHeader(identity: identity, token: readToken());
     handler.next(options);
   }
 
   /// Builds the header value. Public so tests can assert on it without a
   /// round-trip through `Dio`.
-  static String buildHeader({
-    required DeviceIdentity identity,
-    String? token,
-  }) {
+  static String buildHeader({required DeviceIdentity identity, String? token}) {
     final parts = <String>[
       // Token first when present, matching the documented form. Omitted rather
       // than sent empty when signed out: Jellyfin treats `Token=""` as an
@@ -80,6 +71,5 @@ class MediaBrowserAuthInterceptor extends Interceptor {
   /// newline would let it be read as a further *header*. Dropping the offending
   /// characters is right here: these values are labels, and a mangled label is
   /// better than a request Jellyfin rejects or misreads.
-  static String _quote(String value) =>
-      value.replaceAll(RegExp(r'[\x00-\x1f\x7f"\\]'), '');
+  static String _quote(String value) => value.replaceAll(RegExp(r'[\x00-\x1f\x7f"\\]'), '');
 }

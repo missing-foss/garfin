@@ -40,8 +40,7 @@ String? readString(Map<String, dynamic> json, String name) {
 ///
 /// Absent means false everywhere Garfin uses this, and that is the safe
 /// direction: `IsAdministrator` missing must not read as "administrator".
-bool readBool(Map<String, dynamic> json, String name) =>
-    readField(json, name) == true;
+bool readBool(Map<String, dynamic> json, String name) => readField(json, name) == true;
 
 /// [readField] for a nested object.
 Map<String, dynamic>? readMap(Map<String, dynamic> json, String name) {
@@ -93,4 +92,3 @@ double? readDouble(Map<String, dynamic> json, String name) {
   if (value is int) return value.toDouble();
   return null;
 }
-

@@ -33,21 +33,13 @@ void main() {
     userName: 'Parent',
   );
 
-  JellyfinUser user(String id, String name, {List<String> allowed = const []}) =>
-      JellyfinUser(
-        id: id,
-        name: name,
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: allowed,
-          blockedTags: const [],
-        ),
-      );
+  JellyfinUser user(String id, String name, {List<String> allowed = const []}) => JellyfinUser(
+    id: id,
+    name: name,
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: allowed, blockedTags: const []),
+  );
 
-  KidSummary kid(String id, String name) => KidSummary(
-        user: user(id, name, allowed: const ['t']),
-      );
+  KidSummary kid(String id, String name) => KidSummary(user: user(id, name, allowed: const ['t']));
 
   /// The household this screen is about: one managed child, and the adults.
   final unmanaged = <UnshortlistedUser>[
@@ -56,10 +48,7 @@ void main() {
     UnshortlistedUser(user: user('u3', 'Guest'), avatarUrl: null),
   ];
 
-  Future<void> pump(
-    WidgetTester tester, {
-    required List<KidSummary> shortlisted,
-  }) async {
+  Future<void> pump(WidgetTester tester, {required List<KidSummary> shortlisted}) async {
     await tester.binding.setSurfaceSize(const Size(412, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -68,14 +57,10 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: shortlisted,
-              withoutShortlist: unmanaged,
-            ),
-          ),
-          childSessionsProvider(session)
-              .overrideWith((ref) async => <ActiveSession>[]),
+          kidsOverviewProvider(
+            session,
+          ).overrideWith((ref) async => KidsOverview(shortlisted: shortlisted, withoutShortlist: unmanaged)),
+          childSessionsProvider(session).overrideWith((ref) async => <ActiveSession>[]),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -87,27 +72,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('accounts with no rule are not named beside the children',
-      (tester) async {
+  testWidgets('accounts with no rule are not named beside the children', (tester) async {
     await pump(tester, shortlisted: [kid('kid-1', 'Emma')]);
 
-    expect(find.text('Emma'), findsOneWidget,
-        reason: 'the managed child is the subject of the screen');
+    expect(find.text('Emma'), findsOneWidget, reason: 'the managed child is the subject of the screen');
     for (final name in const ['Dad', 'Mum', 'Guest']) {
-      expect(find.text(name), findsNothing,
-          reason: '$name is not under a rule, so the screen says nothing of them');
+      expect(find.text(name), findsNothing, reason: '$name is not under a rule, so the screen says nothing of them');
     }
     // Not "no rows" but "no trace": the section that used to introduce them is
     // gone with them, and a heading left behind would be worse than the rows.
     expect(find.text('No shortlist yet'), findsNothing);
-    expect(
-      find.textContaining('Set their shortlist up in Jellyfin'),
-      findsNothing,
-    );
+    expect(find.textContaining('Set their shortlist up in Jellyfin'), findsNothing);
   });
 
-  testWidgets('and the invitation still fires when none of them is managed',
-      (tester) async {
+  testWidgets('and the invitation still fires when none of them is managed', (tester) async {
     // The case that keeps the roster carrying accounts it will not draw. With
     // the data dropped rather than merely hidden, this is indistinguishable
     // from an empty server and the invitation is the wrong one.

@@ -28,8 +28,10 @@ void main() {
 
   setUp(() {
     server = FakeJellyfinServer();
-    api = JellyfinApiFactory(identity: identity, adapter: server)
-        .create(baseUrl: 'http://host:8096', readToken: () => 'token');
+    api = JellyfinApiFactory(
+      identity: identity,
+      adapter: server,
+    ).create(baseUrl: 'http://host:8096', readToken: () => 'token');
   });
 
   /// [total] items in all, served [pageSize] at a time from `StartIndex`,
@@ -44,16 +46,13 @@ void main() {
   }) {
     for (var start = 0; start <= total; start += pageSize) {
       final from = start;
-      final end = stopAt != null && from >= stopAt
-          ? from
-          : (from + pageSize > total ? total : from + pageSize);
+      final end = stopAt != null && from >= stopAt ? from : (from + pageSize > total ? total : from + pageSize);
       server.onQuery(
         '/Items',
         (q) => matching(q) && q['StartIndex'] == from,
         json: <String, dynamic>{
           'Items': [
-            for (var i = from; i < end; i++)
-              <String, dynamic>{'Id': '$type-$i', 'Name': '$type $i', 'Type': type},
+            for (var i = from; i < end; i++) <String, dynamic>{'Id': '$type-$i', 'Name': '$type $i', 'Type': type},
           ],
           'TotalRecordCount': total,
         },
@@ -65,45 +64,39 @@ void main() {
   bool sets(Map<String, dynamic> q) => q['IncludeItemTypes'] == 'BoxSet';
 
   List<int> starts() => [
-        for (final r in server.requests)
-          if (r.path == '/Items') r.queryParameters['StartIndex'] as int,
-      ];
+    for (final r in server.requests)
+      if (r.path == '/Items') r.queryParameters['StartIndex'] as int,
+  ];
 
   test('a set of 600 is read whole, a page at a time', () async {
     serve(members, total: 600, type: 'Movie');
 
-    final got =
-        await api.collectionMembers(userId: 'admin-1', collectionId: 'set-1');
+    final got = await api.collectionMembers(userId: 'admin-1', collectionId: 'set-1');
 
     expect(got, hasLength(600));
-    expect(got.map((m) => m.id).toSet(), hasLength(600),
-        reason: 'each member once, none twice');
+    expect(got.map((m) => m.id).toSet(), hasLength(600), reason: 'each member once, none twice');
     expect(starts(), [0, 500]);
   });
 
   test('a set that fits one page is one request', () async {
     serve(members, total: 3, type: 'Movie');
 
-    final got =
-        await api.collectionMembers(userId: 'admin-1', collectionId: 'set-1');
+    final got = await api.collectionMembers(userId: 'admin-1', collectionId: 'set-1');
 
     expect(got, hasLength(3));
     expect(starts(), [0], reason: 'no empty page asked for after the last');
   });
 
-  test('a listing that stops short throws rather than returning a part',
-      () async {
+  test('a listing that stops short throws rather than returning a part', () async {
     serve(members, total: 600, type: 'Movie', stopAt: 500);
 
     await expectLater(
       api.collectionMembers(userId: 'admin-1', collectionId: 'set-1'),
-      throwsA(isA<JellyfinException>()
-          .having((e) => e.kind, 'kind', JellyfinErrorKind.server)),
+      throwsA(isA<JellyfinException>().having((e) => e.kind, 'kind', JellyfinErrorKind.server)),
     );
   });
 
-  test('a listing that ignores StartIndex throws rather than repeating',
-      () async {
+  test('a listing that ignores StartIndex throws rather than repeating', () async {
     // The same first page whatever is asked for. Read naively, the repeats
     // would pile up to the total and hand over 600 "members" that are 500
     // films, some twice.
@@ -112,8 +105,7 @@ void main() {
       members,
       json: <String, dynamic>{
         'Items': [
-          for (var i = 0; i < 500; i++)
-            <String, dynamic>{'Id': 'Movie-$i', 'Name': 'Movie $i', 'Type': 'Movie'},
+          for (var i = 0; i < 500; i++) <String, dynamic>{'Id': 'Movie-$i', 'Name': 'Movie $i', 'Type': 'Movie'},
         ],
         'TotalRecordCount': 600,
       },
@@ -126,8 +118,7 @@ void main() {
     expect(starts(), [0, 500], reason: 'it stops at the first page that adds nothing');
   });
 
-  test('a member removed between pages: refused, not read one short',
-      () async {
+  test('a member removed between pages: refused, not read one short', () async {
     // Page one sees 600. Before page two, one of the first 500 is removed:
     // the rest shift left, so the page starting at 500 begins with what was
     // member 501, and the total says 599. Counting alone, 500 + 99 reaches
@@ -138,8 +129,7 @@ void main() {
         (q) => members(q) && q['StartIndex'] == 0,
         json: <String, dynamic>{
           'Items': [
-            for (var i = 0; i < 500; i++)
-              <String, dynamic>{'Id': 'Movie-$i', 'Name': 'Movie $i', 'Type': 'Movie'},
+            for (var i = 0; i < 500; i++) <String, dynamic>{'Id': 'Movie-$i', 'Name': 'Movie $i', 'Type': 'Movie'},
           ],
           'TotalRecordCount': 600,
         },
@@ -149,8 +139,7 @@ void main() {
         (q) => members(q) && q['StartIndex'] == 500,
         json: <String, dynamic>{
           'Items': [
-            for (var i = 501; i < 600; i++)
-              <String, dynamic>{'Id': 'Movie-$i', 'Name': 'Movie $i', 'Type': 'Movie'},
+            for (var i = 501; i < 600; i++) <String, dynamic>{'Id': 'Movie-$i', 'Name': 'Movie $i', 'Type': 'Movie'},
           ],
           'TotalRecordCount': 599,
         },
@@ -158,8 +147,7 @@ void main() {
 
     await expectLater(
       api.collectionMembers(userId: 'admin-1', collectionId: 'set-1'),
-      throwsA(isA<JellyfinException>()
-          .having((e) => e.kind, 'kind', JellyfinErrorKind.server)),
+      throwsA(isA<JellyfinException>().having((e) => e.kind, 'kind', JellyfinErrorKind.server)),
     );
   });
 

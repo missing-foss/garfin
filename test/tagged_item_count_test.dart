@@ -46,16 +46,19 @@ void main() {
     expect(types.toSet(), {'Movie', 'Series', 'BoxSet'});
   });
 
-  test('and never about episodes or seasons, which inherit the series\' label',
-      () async {
+  test('and never about episodes or seasons, which inherit the series\' label', () async {
     server.fallback(json: <String, dynamic>{'TotalRecordCount': 3});
 
     await api.taggedItemCount(userId: 'admin-1', tags: const ['kids-emma']);
 
     final types = (lastQuery()['IncludeItemTypes'] as String).split(',');
-    expect(types, isNot(contains('Episode')),
-        reason: 'one series would contribute six of these, and the last-item '
-            'warning would stop firing');
+    expect(
+      types,
+      isNot(contains('Episode')),
+      reason:
+          'one series would contribute six of these, and the last-item '
+          'warning would stop firing',
+    );
     expect(types, isNot(contains('Season')));
   });
 

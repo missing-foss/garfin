@@ -33,8 +33,7 @@ class LibraryCount {
   final int count;
 
   @override
-  bool operator ==(Object other) =>
-      other is LibraryCount && other.kind == kind && other.count == count;
+  bool operator ==(Object other) => other is LibraryCount && other.kind == kind && other.count == count;
 
   @override
   int get hashCode => Object.hash(kind, count);
@@ -78,29 +77,18 @@ class LibraryCount {
 /// So the adjustment applies when the filters are empty and no child is
 /// picked; otherwise the server's own count stands, and it may read higher
 /// than the number of tiles. Ruled on #144: *"option 1, narrowed"*.
-int collapsedLibraryTotal({
-  required int total,
-  required int hiddenMembers,
-  required bool exact,
-}) =>
+int collapsedLibraryTotal({required int total, required int hiddenMembers, required bool exact}) =>
     exact ? (total - hiddenMembers).clamp(0, total) : total;
 
-LibraryCount libraryCountFor({
-  required int total,
-  required int tagged,
-  required JellyfinUser? child,
-}) {
+LibraryCount libraryCountFor({required int total, required int tagged, required JellyfinUser? child}) {
   if (child == null) return LibraryCount(LibraryCountKind.everything, total);
 
   return switch (child.policy.shortlistMode) {
-    ShortlistMode.allow =>
-      LibraryCount(LibraryCountKind.notYetGiven, (total - tagged).clamp(0, total)),
+    ShortlistMode.allow => LibraryCount(LibraryCountKind.notYetGiven, (total - tagged).clamp(0, total)),
     ShortlistMode.block => LibraryCount(LibraryCountKind.withheld, tagged),
     // Ground rule 3: with both lists live there is no correct verb, so there
     // is no correct per-child number either. The library's own count is still
     // true, and it is a statement about the library rather than about them.
-    ShortlistMode.conflicting ||
-    ShortlistMode.none =>
-      LibraryCount(LibraryCountKind.everything, total),
+    ShortlistMode.conflicting || ShortlistMode.none => LibraryCount(LibraryCountKind.everything, total),
   };
 }

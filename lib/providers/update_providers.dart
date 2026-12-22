@@ -18,12 +18,7 @@ import '../repositories/update_repository.dart';
 /// `test/update_check_test.dart` asserts the request leaves without an
 /// `Authorization` header and mutation-tests that assertion.
 final updateDioProvider = Provider<Dio>(
-  (ref) => Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
-    ),
-  ),
+  (ref) => Dio(BaseOptions(connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 10))),
 );
 
 final updateRepositoryProvider = Provider<UpdateRepository>(

@@ -54,13 +54,11 @@ void main() {
     await tester.enterText(find.byType(TextField), 'pad');
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(filters().searchTerm, isNull,
-        reason: 'mid-typing, nothing has been asked of the server yet');
+    expect(filters().searchTerm, isNull, reason: 'mid-typing, nothing has been asked of the server yet');
 
     await tester.pump(LibrarySearchField.debounce);
 
-    expect(filters().searchTerm, 'pad',
-        reason: 'and then exactly once, with the final text');
+    expect(filters().searchTerm, 'pad', reason: 'and then exactly once, with the final text');
   });
 
   testWidgets('submitting skips the wait', (tester) async {
@@ -74,8 +72,7 @@ void main() {
     expect(filters().searchTerm, 'bear');
   });
 
-  testWidgets('clearing empties the filter rather than searching for nothing',
-      (tester) async {
+  testWidgets('clearing empties the filter rather than searching for nothing', (tester) async {
     await pump(tester);
 
     await tester.enterText(find.byType(TextField), 'bear');
@@ -86,9 +83,13 @@ void main() {
     await tester.pump();
 
     expect(filters().searchTerm, isNull);
-    expect(filters().isEmpty, isTrue,
-        reason: 'a cleared search leaves the grid unfiltered, not filtered by '
-            'an empty string');
+    expect(
+      filters().isEmpty,
+      isTrue,
+      reason:
+          'a cleared search leaves the grid unfiltered, not filtered by '
+          'an empty string',
+    );
   });
 
   testWidgets('whitespace never becomes a filter', (tester) async {
@@ -139,8 +140,7 @@ void main() {
     );
     await tester.pump(LibrarySearchField.debounce * 2);
 
-    expect(filters().searchTerm, isNull,
-        reason: 'the field is gone; its pending search went with it');
+    expect(filters().searchTerm, isNull, reason: 'the field is gone; its pending search went with it');
   });
 
   testWidgets('it shows the search already in the filter', (tester) async {
@@ -185,25 +185,23 @@ void main() {
     Future<(ProviderContainer, FakeJellyfinServer)> build() async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
-      final server = FakeJellyfinServer()
-        ..fallback(json: {'Items': <Object>[], 'TotalRecordCount': 0});
-      final container = ProviderContainer(overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        deviceIdentityProvider.overrideWithValue(
-          const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-        ),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(
-            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-            adapter: server,
+      final server = FakeJellyfinServer()..fallback(json: {'Items': <Object>[], 'TotalRecordCount': 0});
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+          jellyfinApiFactoryProvider.overrideWithValue(
+            JellyfinApiFactory(
+              identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+              adapter: server,
+            ),
           ),
-        ),
-      ]);
+        ],
+      );
       return (container, server);
     }
 
-    test('a search the parent typed is a search the server is asked for',
-        () async {
+    test('a search the parent typed is a search the server is asked for', () async {
       final (container, server) = await build();
       addTearDown(container.dispose);
       // Listened to, as the screen does: an unwatched provider is disposed
@@ -217,15 +215,11 @@ void main() {
       container.read(libraryFiltersProvider.notifier).setSearch('paddington');
       await container.read(libraryControllerProvider(session).future);
 
-      final searched = server.requests
-          .skip(before)
-          .where((r) => r.queryParameters['searchTerm'] == 'paddington');
-      expect(searched, isNotEmpty,
-          reason: 'the grid never asked the server for the search');
+      final searched = server.requests.skip(before).where((r) => r.queryParameters['searchTerm'] == 'paddington');
+      expect(searched, isNotEmpty, reason: 'the grid never asked the server for the search');
     });
 
-    test('Cast & crew sends person=, resolved, and never the typed text',
-        () async {
+    test('Cast & crew sends person=, resolved, and never the typed text', () async {
       // The whole of #131 in one assertion. `person=` is **exact-match** on
       // both server versions -- measured: `person=Tautou` returns nothing
       // where `person=Audrey Tautou` returns the film -- so the typed
@@ -233,11 +227,15 @@ void main() {
       // be the name `/Search/Hints` resolved.
       final (container, server) = await build();
       addTearDown(container.dispose);
-      server.onQuery('/Search/Hints', (q) => true, json: {
-        'SearchHints': [
-          {'Name': 'Audrey Tautou', 'Type': 'Person'},
-        ],
-      });
+      server.onQuery(
+        '/Search/Hints',
+        (q) => true,
+        json: {
+          'SearchHints': [
+            {'Name': 'Audrey Tautou', 'Type': 'Person'},
+          ],
+        },
+      );
       final sub = container.listen(libraryControllerProvider(session), (_, _) {});
       addTearDown(sub.close);
       await container.read(libraryControllerProvider(session).future);
@@ -248,10 +246,7 @@ void main() {
         ..setSearch('tauto');
       await container.read(libraryControllerProvider(session).future);
 
-      final items = server.requests
-          .skip(before)
-          .where((r) => r.path == '/Items')
-          .toList();
+      final items = server.requests.skip(before).where((r) => r.path == '/Items').toList();
       expect(items, isNotEmpty, reason: 'the grid never asked at all');
       expect(
         items.where((r) => r.queryParameters['person'] == 'Audrey Tautou'),
@@ -275,11 +270,15 @@ void main() {
     test('Studio sends studios=, not searchTerm', () async {
       final (container, server) = await build();
       addTearDown(container.dispose);
-      server.onQuery('/Search/Hints', (q) => true, json: {
-        'SearchHints': [
-          {'Name': 'Studio Ghibli', 'Type': 'Studio'},
-        ],
-      });
+      server.onQuery(
+        '/Search/Hints',
+        (q) => true,
+        json: {
+          'SearchHints': [
+            {'Name': 'Studio Ghibli', 'Type': 'Studio'},
+          ],
+        },
+      );
       final sub = container.listen(libraryControllerProvider(session), (_, _) {});
       addTearDown(sub.close);
       await container.read(libraryControllerProvider(session).future);
@@ -290,22 +289,12 @@ void main() {
         ..setSearch('ghib');
       await container.read(libraryControllerProvider(session).future);
 
-      final items = server.requests
-          .skip(before)
-          .where((r) => r.path == '/Items')
-          .toList();
-      expect(
-        items.where((r) => r.queryParameters['studios'] == 'Studio Ghibli'),
-        isNotEmpty,
-      );
-      expect(
-        items.where((r) => r.queryParameters.containsKey('searchTerm')),
-        isEmpty,
-      );
+      final items = server.requests.skip(before).where((r) => r.path == '/Items').toList();
+      expect(items.where((r) => r.queryParameters['studios'] == 'Studio Ghibli'), isNotEmpty);
+      expect(items.where((r) => r.queryParameters.containsKey('searchTerm')), isEmpty);
     });
 
-    test('a name nobody is credited under shows nothing, not everything',
-        () async {
+    test('a name nobody is credited under shows nothing, not everything', () async {
       // **The dangerous case.** With no resolved name there is no `person=` to
       // send, so a query built by dropping the parameter is a query with no
       // search in it at all -- and the server answers it with the whole
@@ -314,8 +303,7 @@ void main() {
       // by this person" at worst.
       final (container, server) = await build();
       addTearDown(container.dispose);
-      server.onQuery('/Search/Hints', (q) => true,
-          json: {'SearchHints': <Object>[]});
+      server.onQuery('/Search/Hints', (q) => true, json: {'SearchHints': <Object>[]});
       final sub = container.listen(libraryControllerProvider(session), (_, _) {});
       addTearDown(sub.close);
       await container.read(libraryControllerProvider(session).future);
@@ -330,7 +318,8 @@ void main() {
       expect(
         server.requests.skip(before).where((r) => r.path == '/Items'),
         isEmpty,
-        reason: 'an unresolvable search must not reach /Items unfiltered -- '
+        reason:
+            'an unresolvable search must not reach /Items unfiltered -- '
             'that query returns the entire library',
       );
     });
@@ -342,31 +331,32 @@ void main() {
       // and notify nobody. The control would be inert while looking right.
       final (container, server) = await build();
       addTearDown(container.dispose);
-      server.onQuery('/Search/Hints', (q) => true, json: {
-        'SearchHints': [
-          {'Name': 'Audrey Tautou', 'Type': 'Person'},
-        ],
-      });
+      server.onQuery(
+        '/Search/Hints',
+        (q) => true,
+        json: {
+          'SearchHints': [
+            {'Name': 'Audrey Tautou', 'Type': 'Person'},
+          ],
+        },
+      );
       final sub = container.listen(libraryControllerProvider(session), (_, _) {});
       addTearDown(sub.close);
       container.read(libraryFiltersProvider.notifier).setSearch('tauto');
       await container.read(libraryControllerProvider(session).future);
       final before = server.requests.length;
 
-      container.read(libraryFiltersProvider.notifier)
-          .setScope(SearchScope.castAndCrew);
+      container.read(libraryFiltersProvider.notifier).setScope(SearchScope.castAndCrew);
       await container.read(libraryControllerProvider(session).future);
 
       expect(
-        server.requests.skip(before).where(
-            (r) => r.path == '/Items' && r.queryParameters['person'] != null),
+        server.requests.skip(before).where((r) => r.path == '/Items' && r.queryParameters['person'] != null),
         isNotEmpty,
         reason: 'changing only the scope did not re-ask the server',
       );
     });
 
-    test('and changing it asks again, rather than keeping the first answer',
-        () async {
+    test('and changing it asks again, rather than keeping the first answer', () async {
       // The second half, and the one a hashCode-only fix would miss: 'bear'
       // and 'paddington' are both non-null searches, so an `==` that merely
       // knew "there is a search" would stop here.
@@ -381,12 +371,7 @@ void main() {
       container.read(libraryFiltersProvider.notifier).setSearch('bear');
       await container.read(libraryControllerProvider(session).future);
 
-      expect(
-        server.requests
-            .skip(before)
-            .where((r) => r.queryParameters['searchTerm'] == 'bear'),
-        isNotEmpty,
-      );
+      expect(server.requests.skip(before).where((r) => r.queryParameters['searchTerm'] == 'bear'), isNotEmpty);
     });
 
     test('clearing it asks for the unfiltered library again', () async {
@@ -405,10 +390,7 @@ void main() {
       // happened": the assertion below is a negative one, and a negative that
       // can pass because nothing was asked is the failure this whole PR is
       // about. `StartIndex` is on the grid's query and on nothing else.
-      final after = server.requests
-          .skip(before)
-          .where((r) => r.queryParameters.containsKey('StartIndex'))
-          .toList();
+      final after = server.requests.skip(before).where((r) => r.queryParameters.containsKey('StartIndex')).toList();
       expect(after, isNotEmpty, reason: 'clearing the search changed nothing');
       expect(
         after.where((r) => r.queryParameters.containsKey('searchTerm')),
@@ -421,18 +403,9 @@ void main() {
       // The unit-level statement of the same fact. Kept alongside the
       // behavioural tests rather than instead of them: this one would have
       // been written to match the broken behaviour just as easily.
-      expect(
-        const LibraryFilters(searchTerm: 'paddington'),
-        isNot(const LibraryFilters(searchTerm: 'bear')),
-      );
-      expect(
-        const LibraryFilters(searchTerm: 'bear'),
-        isNot(const LibraryFilters()),
-      );
-      expect(
-        const LibraryFilters(searchTerm: 'bear').hashCode,
-        isNot(const LibraryFilters().hashCode),
-      );
+      expect(const LibraryFilters(searchTerm: 'paddington'), isNot(const LibraryFilters(searchTerm: 'bear')));
+      expect(const LibraryFilters(searchTerm: 'bear'), isNot(const LibraryFilters()));
+      expect(const LibraryFilters(searchTerm: 'bear').hashCode, isNot(const LibraryFilters().hashCode));
     });
   });
 
@@ -449,7 +422,10 @@ void main() {
     notifier.setSearch('bear');
     notifier.setSearch('  bear  ');
 
-    expect(identical(container.read(libraryFiltersProvider), first), isTrue,
-        reason: 'same search, same object — nothing downstream rebuilds');
+    expect(
+      identical(container.read(libraryFiltersProvider), first),
+      isTrue,
+      reason: 'same search, same object — nothing downstream rebuilds',
+    );
   });
 }

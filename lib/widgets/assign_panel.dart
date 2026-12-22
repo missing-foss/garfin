@@ -42,9 +42,7 @@ class AssignPanel extends ConsumerWidget {
                 child: Text(
                   l10n.assignPanelEmpty,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ),
             )
@@ -58,8 +56,7 @@ class AssignPanel extends ConsumerWidget {
                     // ships: a close affordance is not Garfin's vocabulary and
                     // does not belong in the ARB.
                     tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                    onPressed: () =>
-                        ref.read(assignPanelProvider.notifier).clear(),
+                    onPressed: () => ref.read(assignPanelProvider.notifier).clear(),
                   ),
                 ),
                 Expanded(
@@ -76,8 +73,7 @@ class AssignPanel extends ConsumerWidget {
                     session: session,
                     item: target.item,
                     fromCollection: target.from,
-                    onClose: () =>
-                        ref.read(assignPanelProvider.notifier).clear(),
+                    onClose: () => ref.read(assignPanelProvider.notifier).clear(),
                   ),
                 ),
               ],

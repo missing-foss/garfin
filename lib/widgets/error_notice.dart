@@ -17,28 +17,24 @@ import '../theme.dart';
 /// Server text never reaches this function. Jellyfin's error bodies are English
 /// and occasionally a stack trace, so `JellyfinException` carries a kind and,
 /// at most, a name or an address to slot into a sentence Garfin wrote.
-String jellyfinErrorText(AppLocalizations l10n, JellyfinException error) =>
-    switch (error.kind) {
-      JellyfinErrorKind.unreachable =>
-        l10n.errorUnreachable(error.detail ?? ''),
-      JellyfinErrorKind.timeout => l10n.errorTimeout,
-      JellyfinErrorKind.untrustedCertificate => l10n.errorUntrustedCertificate,
-      JellyfinErrorKind.unauthorized => l10n.errorUnauthorized,
-      JellyfinErrorKind.forbidden => l10n.errorForbidden,
-      JellyfinErrorKind.notFound => l10n.errorNotFound,
-      JellyfinErrorKind.moved => switch (error.detail) {
-          final address? => l10n.errorMoved(address),
-          null => l10n.errorMovedNoAddress,
-        },
-      JellyfinErrorKind.server => l10n.errorServer,
-      JellyfinErrorKind.quickConnectUnavailable =>
-        l10n.errorQuickConnectUnavailable,
-      JellyfinErrorKind.quickConnectExpired => l10n.errorQuickConnectExpired,
-      JellyfinErrorKind.notAdministrator =>
-        l10n.errorNotAdministrator(error.detail ?? ''),
-      JellyfinErrorKind.cancelled => l10n.errorCancelled,
-      JellyfinErrorKind.unusableUserId => l10n.errorUnusableUserId,
-    };
+String jellyfinErrorText(AppLocalizations l10n, JellyfinException error) => switch (error.kind) {
+  JellyfinErrorKind.unreachable => l10n.errorUnreachable(error.detail ?? ''),
+  JellyfinErrorKind.timeout => l10n.errorTimeout,
+  JellyfinErrorKind.untrustedCertificate => l10n.errorUntrustedCertificate,
+  JellyfinErrorKind.unauthorized => l10n.errorUnauthorized,
+  JellyfinErrorKind.forbidden => l10n.errorForbidden,
+  JellyfinErrorKind.notFound => l10n.errorNotFound,
+  JellyfinErrorKind.moved => switch (error.detail) {
+    final address? => l10n.errorMoved(address),
+    null => l10n.errorMovedNoAddress,
+  },
+  JellyfinErrorKind.server => l10n.errorServer,
+  JellyfinErrorKind.quickConnectUnavailable => l10n.errorQuickConnectUnavailable,
+  JellyfinErrorKind.quickConnectExpired => l10n.errorQuickConnectExpired,
+  JellyfinErrorKind.notAdministrator => l10n.errorNotAdministrator(error.detail ?? ''),
+  JellyfinErrorKind.cancelled => l10n.errorCancelled,
+  JellyfinErrorKind.unusableUserId => l10n.errorUnusableUserId,
+};
 
 /// An inline error block. Not a SnackBar: sign-in errors need to stay on screen
 /// while the user fixes the thing they are about.
@@ -64,18 +60,11 @@ class ErrorNotice extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: BoxDecoration(color: theme.colorScheme.errorContainer, borderRadius: BorderRadius.circular(12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            message,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onErrorContainer),
-          ),
+          Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onErrorContainer)),
           if (detail != null && detail.isNotEmpty) ...[
             const SizedBox(height: 8),
             SelectableText(

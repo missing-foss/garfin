@@ -30,12 +30,7 @@ class CountryLookup {
       final code = readString(row, 'TwoLetterISORegionName')?.toUpperCase();
       if (code == null || code.length != 2) continue;
       codes.add(code);
-      for (final field in const [
-        'Name',
-        'DisplayName',
-        'TwoLetterISORegionName',
-        'ThreeLetterISORegionName',
-      ]) {
+      for (final field in const ['Name', 'DisplayName', 'TwoLetterISORegionName', 'ThreeLetterISORegionName']) {
         final name = readString(row, field);
         if (name != null && name.trim().isNotEmpty) {
           byName.putIfAbsent(_key(name), () => code);
@@ -57,9 +52,7 @@ class CountryLookup {
   /// `United States of America` did not — the server's is `United States`. A
   /// name that matches nothing is shown as text, so a missing alias costs a
   /// flag, never a wrong one.
-  static const aliases = <String, String>{
-    'united states of america': 'US',
-  };
+  static const aliases = <String, String>{'united states of america': 'US'};
 
   /// The code for [name], or null when neither the server's list nor
   /// [aliases] knows it.
@@ -85,8 +78,6 @@ class CountryLookup {
   static String? flagEmoji(String code) {
     final upper = code.toUpperCase();
     if (!RegExp(r'^[A-Z]{2}$').hasMatch(upper)) return null;
-    return String.fromCharCodes(
-      upper.codeUnits.map((unit) => 0x1F1E6 + unit - 0x41),
-    );
+    return String.fromCharCodes(upper.codeUnits.map((unit) => 0x1F1E6 + unit - 0x41));
   }
 }

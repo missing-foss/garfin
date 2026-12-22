@@ -19,11 +19,7 @@ void main() {
   // TV, PG or NR.
   const countries = {'FR', 'SE', 'PT', 'US', 'DE', 'GB', 'ES', 'IN'};
 
-  String? origin(String? rating) => ratingCountryCode(
-        rating,
-        ladderNames: usLadder,
-        countryCodes: countries,
-      );
+  String? origin(String? rating) => ratingCountryCode(rating, ladderNames: usLadder, countryCodes: countries);
 
   group('says nothing', () {
     test('for a rung of the server ladder, even a hyphenated one', () {
@@ -70,11 +66,7 @@ void main() {
 
     test('a domestic rung is not a country label', () {
       expect(
-        ratingCountryCode(
-          'DE-16',
-          ladderNames: germanLadder,
-          countryCodes: countriesKnown,
-        ),
+        ratingCountryCode('DE-16', ladderNames: germanLadder, countryCodes: countriesKnown),
         isNull,
         reason: 'DE-16 on a German server is an ordinary rating, not "16 (DE)"',
       );
@@ -82,11 +74,7 @@ void main() {
 
     test('the rung comparison ignores case, as the server does', () {
       expect(
-        ratingCountryCode(
-          'fr-12',
-          ladderNames: const {'FR-12'},
-          countryCodes: const {'FR'},
-        ),
+        ratingCountryCode('fr-12', ladderNames: const {'FR-12'}, countryCodes: const {'FR'}),
         isNull,
         reason: 'the server matches ratings case-insensitively; so must this',
       );

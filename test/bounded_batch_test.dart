@@ -18,19 +18,15 @@ void main() {
     var peak = 0;
     final gates = <Completer<void>>[];
 
-    final batch = mapBounded<int, int>(
-      List.generate(20, (i) => i),
-      (i) async {
-        running++;
-        peak = running > peak ? running : peak;
-        final gate = Completer<void>();
-        gates.add(gate);
-        await gate.future;
-        running--;
-        return i;
-      },
-      limit: 4,
-    );
+    final batch = mapBounded<int, int>(List.generate(20, (i) => i), (i) async {
+      running++;
+      peak = running > peak ? running : peak;
+      final gate = Completer<void>();
+      gates.add(gate);
+      await gate.future;
+      running--;
+      return i;
+    }, limit: 4);
 
     // Let everything that can start, start; then release one at a time.
     await Future<void>.delayed(Duration.zero);
@@ -71,11 +67,7 @@ void main() {
   });
 
   test('a batch smaller than the limit still runs every item', () async {
-    final results = await mapBounded<int, int>(
-      [1, 2],
-      (i) async => i * 10,
-      limit: 4,
-    );
+    final results = await mapBounded<int, int>([1, 2], (i) async => i * 10, limit: 4);
     expect(results, <int>[10, 20]);
   });
 }

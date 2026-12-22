@@ -17,11 +17,7 @@ import 'dto_json.dart';
 /// child cannot open answers **401**, and one of those rejects the whole batch.
 /// See `docs/JELLYFIN-API.md` § Counting per library.
 class MediaLibrary {
-  const MediaLibrary({
-    required this.id,
-    required this.name,
-    required this.collectionType,
-  });
+  const MediaLibrary({required this.id, required this.name, required this.collectionType});
 
   final String id;
   final String name;
@@ -42,12 +38,12 @@ class MediaLibrary {
   /// So a library holding neither is not counted as zero. It is not
   /// [manageable] at all, and is left off the card.
   String? get countedTypes => switch (collectionType) {
-        'movies' => 'Movie',
-        'tvshows' => 'Series',
-        // A mixed folder can hold both, so it is asked about both.
-        null || 'folders' => 'Movie,Series',
-        _ => null,
-      };
+    'movies' => 'Movie',
+    'tvshows' => 'Series',
+    // A mixed folder can hold both, so it is asked about both.
+    null || 'folders' => 'Movie,Series',
+    _ => null,
+  };
 
   /// Whether Garfin can give or take anything in this library at all.
   bool get manageable => countedTypes != null;
@@ -64,10 +60,7 @@ class MediaLibrary {
 
   @override
   bool operator ==(Object other) =>
-      other is MediaLibrary &&
-      other.id == id &&
-      other.name == name &&
-      other.collectionType == collectionType;
+      other is MediaLibrary && other.id == id && other.name == name && other.collectionType == collectionType;
 
   @override
   int get hashCode => Object.hash(id, name, collectionType);

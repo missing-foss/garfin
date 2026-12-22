@@ -38,13 +38,7 @@ void main() {
         .trim();
   }
 
-  JellyfinUser child(
-    String id,
-    String name,
-    List<String> labels, {
-    bool block = false,
-    bool conflicting = false,
-  }) =>
+  JellyfinUser child(String id, String name, List<String> labels, {bool block = false, bool conflicting = false}) =>
       JellyfinUser(
         id: id,
         name: name,
@@ -56,8 +50,7 @@ void main() {
         ),
       );
 
-  List<LabelCollision> find(List<JellyfinUser> children) =>
-      findLabelCollisions(children, normalize: normalize);
+  List<LabelCollision> find(List<JellyfinUser> children) => findLabelCollisions(children, normalize: normalize);
 
   group('what counts as a collision', () {
     test('punctuation-only variants are caught', () {
@@ -170,7 +163,13 @@ void main() {
       final both = child('b', 'Confused', ['kids_emma'], conflicting: true);
       expect(both.policy.shortlistMode, ShortlistMode.conflicting);
 
-      expect(find([child('a', 'Emma', ['kids-emma']), both]), isEmpty);
+      expect(
+        find([
+          child('a', 'Emma', ['kids-emma']),
+          both,
+        ]),
+        isEmpty,
+      );
     });
 
     test('a label that folds away to nothing gathers nobody', () {
@@ -198,14 +197,10 @@ void main() {
       ]);
 
       expect(collisions.single.crossesModes, isFalse);
-      expect(
-        collisions.single.entries.map((e) => e.mode),
-        everyElement(ShortlistMode.allow),
-      );
+      expect(collisions.single.entries.map((e) => e.mode), everyElement(ShortlistMode.allow));
     });
 
-    test('an allow-list colliding with a block-list is flagged as crossing',
-        () {
+    test('an allow-list colliding with a block-list is flagged as crossing', () {
       // A different event, not a worse one: giving Emma a title would take it
       // away from Liam, because one tag is now doing both jobs. Anything that
       // puts this in words has to know which shape it is looking at.
@@ -216,10 +211,7 @@ void main() {
 
       expect(collisions, hasLength(1));
       expect(collisions.single.crossesModes, isTrue);
-      expect(
-        collisions.single.entries.map((e) => e.mode),
-        [ShortlistMode.allow, ShortlistMode.block],
-      );
+      expect(collisions.single.entries.map((e) => e.mode), [ShortlistMode.allow, ShortlistMode.block]);
     });
   });
 
@@ -233,10 +225,7 @@ void main() {
       ];
 
       expect(find(children), hasLength(1));
-      expect(
-        findLabelCollisions(children, normalize: (l) => l.toLowerCase()),
-        isEmpty,
-      );
+      expect(findLabelCollisions(children, normalize: (l) => l.toLowerCase()), isEmpty);
     });
   });
 
@@ -244,17 +233,8 @@ void main() {
     // The stand-in above pins the detection. This pins the rule itself, which
     // is the half that has to match somebody else's source.
     test('every variant the tracker lists folds to one value', () {
-      const variants = [
-        'kids-emma',
-        'kids emma',
-        'Kids Emma',
-        'kids_emma',
-        'kids--emma',
-      ];
-      expect(
-        variants.map(foldLabelLikeJellyfin).toSet(),
-        {'kids emma'},
-      );
+      const variants = ['kids-emma', 'kids emma', 'Kids Emma', 'kids_emma', 'kids--emma'];
+      expect(variants.map(foldLabelLikeJellyfin).toSet(), {'kids emma'});
     });
 
     test('an accent folds away, which is what needs a real implementation', () {
@@ -267,8 +247,7 @@ void main() {
       expect(foldLabelLikeJellyfin('niño'), 'nino');
     });
 
-    test('letters with no decomposition are folded too, and that is recorded',
-        () {
+    test('letters with no decomposition are folded too, and that is recorded', () {
       // Pinned as the behaviour that IS, not the behaviour that ought to be.
       // `ß` folds to one `s` rather than `ss`, which is not how German
       // transliterates it, and `æ`/`ø` fold at all — none of these three has a
@@ -298,20 +277,14 @@ void main() {
     });
 
     test('labels that should NOT fold together still do not', () {
-      expect(
-        foldLabelLikeJellyfin('kids-emma'),
-        isNot(foldLabelLikeJellyfin('kids-emmy')),
-      );
+      expect(foldLabelLikeJellyfin('kids-emma'), isNot(foldLabelLikeJellyfin('kids-emmy')));
     });
 
     test('driving the detector with the real rule finds the tracker pairs', () {
-      final collisions = findLabelCollisions(
-        [
-          child('a', 'Chloé', ['kids-chloé']),
-          child('b', 'Chloe', ['kids-chloe']),
-        ],
-        normalize: foldLabelLikeJellyfin,
-      );
+      final collisions = findLabelCollisions([
+        child('a', 'Chloé', ['kids-chloé']),
+        child('b', 'Chloe', ['kids-chloe']),
+      ], normalize: foldLabelLikeJellyfin);
       expect(collisions, hasLength(1));
       expect(collisions.single.normalized, 'kids chloe');
     });

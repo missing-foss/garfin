@@ -15,22 +15,61 @@ void main() {
   // Shaped exactly as the server sends it: the first rung carries no Value and
   // no RatingScore at all, and the scored ones carry both.
   ParentalRatingLadder ladder() => ParentalRatingLadder.fromJson([
-        {'Name': 'Unrated'},
-        {'Name': 'Approved', 'Value': 0, 'RatingScore': {'score': 0, 'subScore': 0}},
-        {'Name': 'G', 'Value': 0, 'RatingScore': {'score': 0, 'subScore': 0}},
-        {'Name': 'TV-Y7', 'Value': 7, 'RatingScore': {'score': 7, 'subScore': 0}},
-        {'Name': 'TV-Y7-FV', 'Value': 7, 'RatingScore': {'score': 7, 'subScore': 1}},
-        {'Name': 'PG', 'Value': 10, 'RatingScore': {'score': 10, 'subScore': 0}},
-        {'Name': 'TV-PG', 'Value': 10, 'RatingScore': {'score': 10, 'subScore': 0}},
-        {'Name': 'TV-PG-D', 'Value': 10, 'RatingScore': {'score': 10, 'subScore': 1}},
-        {'Name': 'R', 'Value': 17, 'RatingScore': {'score': 17, 'subScore': 0}},
-        {'Name': 'TV-MA', 'Value': 17, 'RatingScore': {'score': 17, 'subScore': 1}},
-      ]);
+    {'Name': 'Unrated'},
+    {
+      'Name': 'Approved',
+      'Value': 0,
+      'RatingScore': {'score': 0, 'subScore': 0},
+    },
+    {
+      'Name': 'G',
+      'Value': 0,
+      'RatingScore': {'score': 0, 'subScore': 0},
+    },
+    {
+      'Name': 'TV-Y7',
+      'Value': 7,
+      'RatingScore': {'score': 7, 'subScore': 0},
+    },
+    {
+      'Name': 'TV-Y7-FV',
+      'Value': 7,
+      'RatingScore': {'score': 7, 'subScore': 1},
+    },
+    {
+      'Name': 'PG',
+      'Value': 10,
+      'RatingScore': {'score': 10, 'subScore': 0},
+    },
+    {
+      'Name': 'TV-PG',
+      'Value': 10,
+      'RatingScore': {'score': 10, 'subScore': 0},
+    },
+    {
+      'Name': 'TV-PG-D',
+      'Value': 10,
+      'RatingScore': {'score': 10, 'subScore': 1},
+    },
+    {
+      'Name': 'R',
+      'Value': 17,
+      'RatingScore': {'score': 17, 'subScore': 0},
+    },
+    {
+      'Name': 'TV-MA',
+      'Value': 17,
+      'RatingScore': {'score': 17, 'subScore': 1},
+    },
+  ]);
 
   group('parsing the pair', () {
     test('score and subScore come from RatingScore', () {
-      final r = ParentalRating.fromJson(
-          {'Name': 'TV-PG-D', 'Value': 10, 'RatingScore': {'score': 10, 'subScore': 1}});
+      final r = ParentalRating.fromJson({
+        'Name': 'TV-PG-D',
+        'Value': 10,
+        'RatingScore': {'score': 10, 'subScore': 1},
+      });
       expect(r.value, 10);
       expect(r.subScore, 1);
     });
@@ -54,30 +93,81 @@ void main() {
   // present but carries **no `subScore` key at all**, which is not how the US
   // ladder above is built and is what these tests exist to pin.
   ParentalRatingLadder frLadder() => ParentalRatingLadder.fromJson([
-        {'Name': 'Unrated'},
-        {'Name': '0+', 'Value': 0, 'RatingScore': {'score': 0}},
-        {'Name': 'Public Averti', 'Value': 0, 'RatingScore': {'score': 0}},
-        {'Name': 'Tous Publics', 'Value': 0, 'RatingScore': {'score': 0}},
-        {'Name': 'TP', 'Value': 0, 'RatingScore': {'score': 0}},
-        {'Name': 'U', 'Value': 0, 'RatingScore': {'score': 0}},
-        {'Name': '6+', 'Value': 6, 'RatingScore': {'score': 6}},
-        {'Name': '12', 'Value': 12, 'RatingScore': {'score': 12}},
-      ]);
+    {'Name': 'Unrated'},
+    {
+      'Name': '0+',
+      'Value': 0,
+      'RatingScore': {'score': 0},
+    },
+    {
+      'Name': 'Public Averti',
+      'Value': 0,
+      'RatingScore': {'score': 0},
+    },
+    {
+      'Name': 'Tous Publics',
+      'Value': 0,
+      'RatingScore': {'score': 0},
+    },
+    {
+      'Name': 'TP',
+      'Value': 0,
+      'RatingScore': {'score': 0},
+    },
+    {
+      'Name': 'U',
+      'Value': 0,
+      'RatingScore': {'score': 0},
+    },
+    {
+      'Name': '6+',
+      'Value': 6,
+      'RatingScore': {'score': 6},
+    },
+    {
+      'Name': '12',
+      'Value': 12,
+      'RatingScore': {'score': 12},
+    },
+  ]);
 
   // The US ladder's real collision shape at 10/1, measured 2026-09-02: fifteen
   // names share that one pair. The fixture above stops at TV-PG-D, which made
   // 10/1 look like a clean two-way split; it is not.
   ParentalRatingLadder usSubVariants() => ParentalRatingLadder.fromJson([
-        {'Name': 'PG', 'Value': 10, 'RatingScore': {'score': 10, 'subScore': 0}},
-        {'Name': 'TV-PG', 'Value': 10, 'RatingScore': {'score': 10, 'subScore': 0}},
-        for (final v in [
-          'TV-PG-D', 'TV-PG-L', 'TV-PG-S', 'TV-PG-V',
-          'TV-PG-DL', 'TV-PG-DS', 'TV-PG-DV', 'TV-PG-LS',
-          'TV-PG-LV', 'TV-PG-SV', 'TV-PG-DLS', 'TV-PG-DLV',
-          'TV-PG-DSV', 'TV-PG-LSV', 'TV-PG-DLSV',
-        ])
-          {'Name': v, 'Value': 10, 'RatingScore': {'score': 10, 'subScore': 1}},
-      ]);
+    {
+      'Name': 'PG',
+      'Value': 10,
+      'RatingScore': {'score': 10, 'subScore': 0},
+    },
+    {
+      'Name': 'TV-PG',
+      'Value': 10,
+      'RatingScore': {'score': 10, 'subScore': 0},
+    },
+    for (final v in [
+      'TV-PG-D',
+      'TV-PG-L',
+      'TV-PG-S',
+      'TV-PG-V',
+      'TV-PG-DL',
+      'TV-PG-DS',
+      'TV-PG-DV',
+      'TV-PG-LS',
+      'TV-PG-LV',
+      'TV-PG-SV',
+      'TV-PG-DLS',
+      'TV-PG-DLV',
+      'TV-PG-DSV',
+      'TV-PG-LSV',
+      'TV-PG-DLSV',
+    ])
+      {
+        'Name': v,
+        'Value': 10,
+        'RatingScore': {'score': 10, 'subScore': 1},
+      },
+  ]);
 
   group('the sub-score narrows collisions without ending them', () {
     test('fifteen US names share the single pair 10/1', () {
@@ -101,8 +191,11 @@ void main() {
       // The distinction matters: null means the server said nothing, and it is
       // only [nameFor] that then reads it as 0 to match the server's own
       // behaviour. A parser that wrote 0 here would lose that.
-      final r = ParentalRating.fromJson(
-          {'Name': 'Tous Publics', 'Value': 0, 'RatingScore': {'score': 0}});
+      final r = ParentalRating.fromJson({
+        'Name': 'Tous Publics',
+        'Value': 0,
+        'RatingScore': {'score': 0},
+      });
       expect(r.value, 0);
       expect(r.subScore, isNull);
     });
@@ -110,8 +203,7 @@ void main() {
     test('the sub-score cannot split a collision it does not have', () {
       // Five FR names sit on the one pair 0/0, so the "sub-score dissolves the
       // collision" argument -- true on the US ladder -- buys nothing here.
-      expect(frLadder().namesFor(0),
-          containsAll(['0+', 'Public Averti', 'Tous Publics', 'TP', 'U']));
+      expect(frLadder().namesFor(0), containsAll(['0+', 'Public Averti', 'Tous Publics', 'TP', 'U']));
       expect(frLadder().nameFor(0, 0), '0+');
       // And asking with the sub-score the server never sent changes nothing.
       expect(frLadder().nameFor(0), '0+');
@@ -193,16 +285,15 @@ void main() {
 
   group('the policy carries the second number', () {
     UserPolicy parse(Map<String, dynamic> extra) => UserPolicy.fromJson({
-          'IsAdministrator': false,
-          'IsDisabled': false,
-          'AllowedTags': <String>[],
-          'BlockedTags': <String>[],
-          ...extra,
-        });
+      'IsAdministrator': false,
+      'IsDisabled': false,
+      'AllowedTags': <String>[],
+      'BlockedTags': <String>[],
+      ...extra,
+    });
 
     test('MaxParentalSubRating is read', () {
-      expect(parse({'MaxParentalRating': 10, 'MaxParentalSubRating': 1})
-          .maxParentalSubRating, 1);
+      expect(parse({'MaxParentalRating': 10, 'MaxParentalSubRating': 1}).maxParentalSubRating, 1);
     });
 
     test('absent stays null rather than being defaulted to 0', () {

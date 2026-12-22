@@ -54,15 +54,15 @@ class ActivityEntry {
   bool get isCollection => collectionSize != null;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'itemId': itemId,
-        'itemName': itemName,
-        'childId': childId,
-        'childName': childName,
-        'label': label,
-        'gaveAccess': gaveAccess,
-        'at': at.toUtc().toIso8601String(),
-        if (collectionSize != null) 'collectionSize': collectionSize,
-      };
+    'itemId': itemId,
+    'itemName': itemName,
+    'childId': childId,
+    'childName': childName,
+    'label': label,
+    'gaveAccess': gaveAccess,
+    'at': at.toUtc().toIso8601String(),
+    if (collectionSize != null) 'collectionSize': collectionSize,
+  };
 
   /// Null when the stored shape cannot be read.
   ///

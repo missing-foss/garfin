@@ -15,9 +15,14 @@
 #   cmdline-tools  Google's repository manifest gives a sha1; check the download
 #                  against it, then take that download's sha256
 #   gitleaks       the release's checksums.txt
-flutter 3.44.9 a9120fa4a01048bdef438ddc3a2d4b7389662ea98a95db86eeaf10382bc4efcb
+#   trivy          the line for trivy_<version>_Linux-64bit.tar.gz in the release's
+#                  trivy_<version>_checksums.txt
+flutter 3.50.1 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
 cmdline-tools 11076708 2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258
 gitleaks 8.24.3 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
+# The release SBOM's generator (tool/sbom/apk.sh), the version the handbook's
+# release convention names.
+trivy 0.77.0 c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
 
 # Android SDK packages the forge CI installs with sdkmanager, one per line.
 # `compileSdk` comes from Flutter rather than a literal in build.gradle.kts, so

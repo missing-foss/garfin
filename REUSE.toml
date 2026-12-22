@@ -93,9 +93,10 @@ SPDX-License-Identifier = "MIT"
 # assets/brand/** is rendered *from* brand/svg by brand/make-app-assets.sh, so it
 # is the same artwork in another format and takes the same licence. Listed here
 # because a PNG cannot carry a header — the same reason the launcher icons need
-# an entry.
+# an entry. docs/icon-pack/** is the same mark drawn for icon packs, kept free
+# of an SPDX comment so it can be submitted as is.
 [[annotations]]
-path = ["brand/svg/**", "brand/garfin-design-pack.html", "assets/brand/**"]
+path = ["brand/svg/**", "brand/garfin-design-pack.html", "assets/brand/**", "docs/icon-pack/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 missing-foss"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
@@ -116,19 +117,22 @@ SPDX-FileCopyrightText = "2026 missing-foss"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # --- First-party translations, generated output, locks, and misc config -----
-# ARB is JSON (no comments), as is renovate.json; lib/l10n/gen is generated from those ARB files;
+# ARB is JSON (no comments), as are renovate.json and the fonts' SBOM fragment; lib/l10n/gen is generated from those ARB files;
 # pubspec.lock / .metadata / .gitignore carry no header, nor do the store texts
 # and screenshots under fastlane/, which are read verbatim. ui-mockup.jsx is a visual reference,
-# not source — see docs/ENGINEERING.md. All first-party.
+# not source — see docs/ENGINEERING.md. The PNGs under docs/design/ are renders of the
+# mocks beside them. All first-party.
 [[annotations]]
 path = [
   "lib/l10n/app_en.arb",
   "lib/l10n/app_fr.arb",
   "renovate.json",
+  "assets/sbom.cdx.json",
   "fastlane/metadata/**/*.txt",
   "fastlane/metadata/**/*.png",
   "lib/l10n/gen/**",
   "docs/ui-mockup.jsx",
+  "docs/design/**/*.png",
   "pubspec.lock",
   ".metadata",
   "**/.gitignore",

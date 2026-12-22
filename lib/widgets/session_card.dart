@@ -52,11 +52,7 @@ import 'server_image.dart';
 /// actually wants most of the time and the only one that costs the child
 /// nothing.
 class SessionCard extends ConsumerStatefulWidget {
-  const SessionCard({
-    super.key,
-    required this.session,
-    required this.active,
-  });
+  const SessionCard({super.key, required this.session, required this.active});
 
   final AuthSession session;
   final ActiveSession active;
@@ -89,13 +85,10 @@ class _SessionCardState extends ConsumerState<SessionCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(active.userName,
-                          style: theme.textTheme.titleMedium),
+                      Text(active.userName, style: theme.textTheme.titleMedium),
                       Text(
                         l10n.sessionsOn(_deviceLabel(active)),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -112,8 +105,7 @@ class _SessionCardState extends ConsumerState<SessionCard> {
               const SizedBox(height: 8),
               Text(
                 l10n.sessionsUncontrollable,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
             ],
             const SizedBox(height: 4),
@@ -146,8 +138,7 @@ class _SessionCardState extends ConsumerState<SessionCard> {
 
   /// A device with no name of its own is described by its client rather than
   /// left blank — "Jellyfin Android" is more use to a parent than nothing.
-  static String _deviceLabel(ActiveSession active) =>
-      active.deviceName.isNotEmpty ? active.deviceName : active.client;
+  static String _deviceLabel(ActiveSession active) => active.deviceName.isNotEmpty ? active.deviceName : active.client;
 
   Future<void> _message() async {
     final l10n = AppLocalizations.of(context);
@@ -160,16 +151,10 @@ class _SessionCardState extends ConsumerState<SessionCard> {
           controller: controller,
           autofocus: true,
           maxLength: 120,
-          decoration: InputDecoration(
-            hintText: l10n.sessionsMessageHint,
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(hintText: l10n.sessionsMessageHint, border: const OutlineInputBorder()),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.cancelAction),
-          ),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancelAction)),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
             child: Text(l10n.sessionsMessageSend),
@@ -183,32 +168,23 @@ class _SessionCardState extends ConsumerState<SessionCard> {
     if (text == null || text.isEmpty || !mounted) return;
 
     await _run(
-      () => ref.read(libraryApiProvider(widget.session)).sendSessionMessage(
-            sessionId: widget.active.id,
-            text: text,
-            header: 'Garfin',
-          ),
+      () => ref
+          .read(libraryApiProvider(widget.session))
+          .sendSessionMessage(sessionId: widget.active.id, text: text, header: 'Garfin'),
       l10n.sessionsMessageSent(_deviceLabel(widget.active)),
     );
   }
 
   Future<void> _stop() async {
     final l10n = AppLocalizations.of(context);
-    if (!await _confirm(
-      title: l10n.sessionsStopConfirm(widget.active.userName),
-      action: l10n.sessionsStop,
-    )) {
+    if (!await _confirm(title: l10n.sessionsStopConfirm(widget.active.userName), action: l10n.sessionsStop)) {
       return;
     }
     final device = _deviceLabel(widget.active);
     await _run(
-      () => ref
-          .read(libraryApiProvider(widget.session))
-          .stopSessionPlayback(sessionId: widget.active.id),
+      () => ref.read(libraryApiProvider(widget.session)).stopSessionPlayback(sessionId: widget.active.id),
       l10n.sessionsStopSent(device),
-      verify: () async => switch (await _verifier.verifyStopped(
-        sessionId: widget.active.id,
-      )) {
+      verify: () async => switch (await _verifier.verifyStopped(sessionId: widget.active.id)) {
         StopOutcome.stopped => l10n.sessionsStopStopped(device),
         StopOutcome.stillPlaying => l10n.sessionsStopIgnored(device),
         // Nothing learned, so nothing said: "asked to stop" stays, and it is
@@ -225,9 +201,7 @@ class _SessionCardState extends ConsumerState<SessionCard> {
       title: l10n.sessionsEndConfirm(active.userName, _deviceLabel(active)),
       // A device that says it cannot be remote-controlled gets a body that does
       // not promise the film stops, because for that device it will not.
-      body: active.supportsRemoteControl
-          ? l10n.sessionsEndExplain
-          : l10n.sessionsEndExplainUncontrollable,
+      body: active.supportsRemoteControl ? l10n.sessionsEndExplain : l10n.sessionsEndExplainUncontrollable,
       action: l10n.sessionsEnd,
     )) {
       return;
@@ -247,12 +221,7 @@ class _SessionCardState extends ConsumerState<SessionCard> {
         await api.endSession(deviceId: active.deviceId);
       },
       l10n.sessionsEnded(device),
-      verify: () async => _endSentence(
-        l10n,
-        device,
-        playback,
-        await _verifier.verifyEnded(deviceId: active.deviceId),
-      ),
+      verify: () async => _endSentence(l10n, device, playback, await _verifier.verifyEnded(deviceId: active.deviceId)),
     );
   }
 
@@ -262,36 +231,22 @@ class _SessionCardState extends ConsumerState<SessionCard> {
   /// Null keeps the pending sentence, which already says the device is signed
   /// out. That is the right answer twice over — when nothing was playing, and
   /// when a read-back landed on nothing. Neither is inferred from a 204.
-  String? _endSentence(
-    AppLocalizations l10n,
-    String device,
-    StopOutcome? playback,
-    EndOutcome session,
-  ) =>
+  String? _endSentence(AppLocalizations l10n, String device, StopOutcome? playback, EndOutcome session) =>
       switch ((playback, session)) {
-        (StopOutcome.stopped, EndOutcome.signedOut) =>
-          l10n.sessionsEndStoppedAndOut(device),
-        (StopOutcome.stillPlaying, EndOutcome.signedOut) =>
-          l10n.sessionsEndOutStillPlaying(device),
-        (StopOutcome.stopped, EndOutcome.signedBackIn) =>
-          l10n.sessionsEndStoppedThenReturned(device),
-        (StopOutcome.stillPlaying, EndOutcome.signedBackIn) =>
-          l10n.sessionsEndReturnedStillPlaying(device),
+        (StopOutcome.stopped, EndOutcome.signedOut) => l10n.sessionsEndStoppedAndOut(device),
+        (StopOutcome.stillPlaying, EndOutcome.signedOut) => l10n.sessionsEndOutStillPlaying(device),
+        (StopOutcome.stopped, EndOutcome.signedBackIn) => l10n.sessionsEndStoppedThenReturned(device),
+        (StopOutcome.stillPlaying, EndOutcome.signedBackIn) => l10n.sessionsEndReturnedStillPlaying(device),
         // Nothing was playing, or the stop read-back learned nothing. The
         // return is still worth saying on its own.
         (_, EndOutcome.signedBackIn) => l10n.sessionsEndReturned(device),
         (_, _) => null,
       };
 
-  SessionVerifier get _verifier =>
-      SessionVerifier(ref.read(libraryApiProvider(widget.session)));
+  SessionVerifier get _verifier => SessionVerifier(ref.read(libraryApiProvider(widget.session)));
 
   /// Ground rule 6, for the two commands that take something away.
-  Future<bool> _confirm({
-    required String title,
-    required String action,
-    String? body,
-  }) async {
+  Future<bool> _confirm({required String title, required String action, String? body}) async {
     final l10n = AppLocalizations.of(context);
     final answer = await showDialog<bool>(
       context: context,
@@ -299,14 +254,8 @@ class _SessionCardState extends ConsumerState<SessionCard> {
         title: Text(title),
         content: body == null ? null : Text(body),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(action),
-          ),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.cancelAction)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(action)),
         ],
       ),
     );
@@ -319,11 +268,7 @@ class _SessionCardState extends ConsumerState<SessionCard> {
   /// [verify] resolving to `null` leaves [sent] on screen. A verification that
   /// could not be made is not a failure to report; the command was still
   /// accepted, and the sentence already shown is still true.
-  Future<void> _run(
-    Future<void> Function() command,
-    String sent, {
-    Future<String?> Function()? verify,
-  }) async {
+  Future<void> _run(Future<void> Function() command, String sent, {Future<String?> Function()? verify}) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
@@ -360,9 +305,7 @@ class _SessionCardState extends ConsumerState<SessionCard> {
       // both the sentence and the card, and so it survives the toast being
       // swiped away.
       final outcome = verify();
-      messenger.showSnackBar(
-        sessionResultToast(pending: sent, resolved: outcome),
-      );
+      messenger.showSnackBar(sessionResultToast(pending: sent, resolved: outcome));
       // **Refreshed after the read-back, not before.** Invalidating on the way
       // out re-reads `/Sessions` before the server can possibly reflect the
       // command, so the card redraws identical — which is half of what made
@@ -432,9 +375,7 @@ class _NowPlaying extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          active.isPaused
-              ? l10n.sessionsPaused(title)
-              : l10n.sessionsWatching(title),
+          active.isPaused ? l10n.sessionsPaused(title) : l10n.sessionsWatching(title),
           style: theme.textTheme.bodyMedium,
         ),
         if (secondary != null)
@@ -442,8 +383,7 @@ class _NowPlaying extends StatelessWidget {
             secondary,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
       ],
     );
@@ -487,18 +427,10 @@ class _Artwork extends StatelessWidget {
     final theme = Theme.of(context);
     final placeholder = ColoredBox(
       color: theme.colorScheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(
-          Icons.movie_outlined,
-          size: 20,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
+      child: Center(child: Icon(Icons.movie_outlined, size: 20, color: theme.colorScheme.onSurfaceVariant)),
     );
 
-    final base = serverUrl.endsWith('/')
-        ? serverUrl.substring(0, serverUrl.length - 1)
-        : serverUrl;
+    final base = serverUrl.endsWith('/') ? serverUrl.substring(0, serverUrl.length - 1) : serverUrl;
 
     return SizedBox(
       width: _width,
@@ -508,7 +440,8 @@ class _Artwork extends StatelessWidget {
         child: ServerImage(
           // The tag is what makes the URL change when the artwork does;
           // without it a cached poster would outlive the picture it shows.
-          url: '$base/Items/${artwork.itemId}/Images/Primary'
+          url:
+              '$base/Items/${artwork.itemId}/Images/Primary'
               '?tag=${artwork.imageTag}',
           placeholder: placeholder,
         ),

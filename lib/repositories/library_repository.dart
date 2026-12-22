@@ -22,9 +22,7 @@ class LibraryEntry {
   /// child is a separate problem, and one the screen explains rather than
   /// re-lists as outstanding work.
   bool get isShared =>
-      state == LibraryItemState.given ||
-      state == LibraryItemState.givenButHidden ||
-      state == LibraryItemState.blocked;
+      state == LibraryItemState.given || state == LibraryItemState.givenButHidden || state == LibraryItemState.blocked;
 }
 
 /// A page of the grid, plus where to resume.
@@ -63,10 +61,7 @@ class LibrarySlice {
 /// one looks. Hiding a given-but-invisible film would hide the single case this
 /// screen exists to explain.
 class LibraryRepository {
-  const LibraryRepository({
-    required this._api,
-    required this._adminUserId,
-  });
+  const LibraryRepository({required this._api, required this._adminUserId});
 
   final JellyfinApi _api;
   final String _adminUserId;
@@ -249,8 +244,7 @@ class LibraryRepository {
           .where((item) => !item.isCollection || item.childCount != 0)
           .toList(growable: false);
 
-      final entries =
-          await _classify(worthDrawing, child: child, labels: labels);
+      final entries = await _classify(worthDrawing, child: child, labels: labels);
       collected.addAll(switch (filtering ? view : LibraryView.all) {
         LibraryView.toGive => entries.where((e) => !e.isShared),
         LibraryView.given => entries.where((e) => e.isShared),
@@ -263,12 +257,7 @@ class LibraryRepository {
       if (page.items.isEmpty) break;
     }
 
-    return LibrarySlice(
-      entries: collected,
-      nextStartIndex: cursor,
-      hasMore: hasMore,
-      totalRecordCount: total,
-    );
+    return LibrarySlice(entries: collected, nextStartIndex: cursor, hasMore: hasMore, totalRecordCount: total);
   }
 
   /// Attaches per-child meaning to items the caller already has.
@@ -289,22 +278,19 @@ class LibraryRepository {
     required List<String> labels,
   }) async {
     if (child == null || labels.isEmpty) {
-      return items
-          .map((item) =>
-              LibraryEntry(item: item, state: LibraryItemState.unknown))
-          .toList(growable: false);
+      return items.map((item) => LibraryEntry(item: item, state: LibraryItemState.unknown)).toList(growable: false);
     }
 
     final mode = child.policy.shortlistMode;
 
     if (mode == ShortlistMode.block) {
       return items
-          .map((item) => LibraryEntry(
-                item: item,
-                state: item.hasAnyLabel(labels)
-                    ? LibraryItemState.blocked
-                    : LibraryItemState.available,
-              ))
+          .map(
+            (item) => LibraryEntry(
+              item: item,
+              state: item.hasAnyLabel(labels) ? LibraryItemState.blocked : LibraryItemState.available,
+            ),
+          )
           .toList(growable: false);
     }
 
@@ -312,10 +298,7 @@ class LibraryRepository {
       // `none` has no label to match, and `conflicting` has two opposite verbs
       // live at once — ground rule 3 refuses to pick one, so there is no
       // per-item answer either.
-      return items
-          .map((item) =>
-              LibraryEntry(item: item, state: LibraryItemState.unknown))
-          .toList(growable: false);
+      return items.map((item) => LibraryEntry(item: item, state: LibraryItemState.unknown)).toList(growable: false);
     }
 
     final labelled = items.where((i) => i.hasAnyLabel(labels)).toList();
@@ -326,10 +309,7 @@ class LibraryRepository {
     var visible = <String>{};
     if (labelled.isNotEmpty) {
       try {
-        visible = await _api.visibleIds(
-          userId: child.id,
-          ids: labelled.map((i) => i.id).toList(growable: false),
-        );
+        visible = await _api.visibleIds(userId: child.id, ids: labelled.map((i) => i.id).toList(growable: false));
       } on Object {
         // The grid is still useful without the overlay. Treating a failed
         // lookup as "hidden" would invent a problem; treating it as visible is
@@ -339,14 +319,16 @@ class LibraryRepository {
     }
 
     return items
-        .map((item) => LibraryEntry(
-              item: item,
-              state: !item.hasAnyLabel(labels)
-                  ? LibraryItemState.notGiven
-                  : visible.contains(item.id)
-                      ? LibraryItemState.given
-                      : LibraryItemState.givenButHidden,
-            ))
+        .map(
+          (item) => LibraryEntry(
+            item: item,
+            state: !item.hasAnyLabel(labels)
+                ? LibraryItemState.notGiven
+                : visible.contains(item.id)
+                ? LibraryItemState.given
+                : LibraryItemState.givenButHidden,
+          ),
+        )
         .toList(growable: false);
   }
 
@@ -359,10 +341,7 @@ class LibraryRepository {
   ///
   /// The labels are the child's own, read the same way the grid reads them, so
   /// a caller cannot pass the wrong shortlist by accident.
-  Future<List<LibraryEntry>> classifyItems(
-    List<LibraryItem> items, {
-    required JellyfinUser? child,
-  }) =>
+  Future<List<LibraryEntry>> classifyItems(List<LibraryItem> items, {required JellyfinUser? child}) =>
       _classify(items, child: child, labels: _labelsFor(child));
 
   /// Every label defining this child's shortlist.
@@ -374,6 +353,5 @@ class LibraryRepository {
   ///
   /// Empty for a child with both lists populated: ground rule 3 refuses to pick
   /// a verb, so every tile reads as unknown.
-  static List<String> _labelsFor(JellyfinUser? child) =>
-      child == null ? const [] : child.policy.shortlistTags;
+  static List<String> _labelsFor(JellyfinUser? child) => child == null ? const [] : child.policy.shortlistTags;
 }

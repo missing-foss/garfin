@@ -35,21 +35,9 @@ void main() {
     ).create(baseUrl: 'http://host:8096');
   });
 
-  Future<Map<String, dynamic>> queryFor(
-    LibraryFilters filters, {
-    int? cap,
-  }) async {
-    server.fallback(json: <String, dynamic>{
-      'Items': <dynamic>[],
-      'TotalRecordCount': 0,
-    });
-    await api.libraryPage(
-      userId: 'admin-1',
-      startIndex: 0,
-      limit: 24,
-      filters: filters,
-      maxParentalRating: cap,
-    );
+  Future<Map<String, dynamic>> queryFor(LibraryFilters filters, {int? cap}) async {
+    server.fallback(json: <String, dynamic>{'Items': <dynamic>[], 'TotalRecordCount': 0});
+    await api.libraryPage(userId: 'admin-1', startIndex: 0, limit: 24, filters: filters, maxParentalRating: cap);
     return server.requests.last.queryParameters;
   }
 
@@ -57,10 +45,8 @@ void main() {
     test('a decade goes out as its ten years, comma-delimited', () async {
       final query = await queryFor(const LibraryFilters(decade: 1990));
 
-      expect(query['years'],
-          '1990,1991,1992,1993,1994,1995,1996,1997,1998,1999');
-      expect(query['years'], isNot(contains('|')),
-          reason: 'a pipe here answers HTTP 400');
+      expect(query['years'], '1990,1991,1992,1993,1994,1995,1996,1997,1998,1999');
+      expect(query['years'], isNot(contains('|')), reason: 'a pipe here answers HTTP 400');
     });
 
     test('the type list stays comma-delimited', () async {
@@ -96,8 +82,7 @@ void main() {
       // Measured: `maxOfficialRating` accepts the numeric value, and this
       // locale's ladder has five names sharing value 0 — so a name would mean
       // picking one arbitrarily.
-      final query =
-          await queryFor(const LibraryFilters(withinCap: true), cap: 8);
+      final query = await queryFor(const LibraryFilters(withinCap: true), cap: 8);
       expect(query['maxOfficialRating'], 8);
     });
 
@@ -115,8 +100,7 @@ void main() {
       // reads 0 as absent. Every other test in this file survives that
       // mutation, and the failure direction is the bad one: the filter
       // silently stops applying for exactly the children it matters most for.
-      final query =
-          await queryFor(const LibraryFilters(withinCap: true), cap: 0);
+      final query = await queryFor(const LibraryFilters(withinCap: true), cap: 0);
       expect(query['maxOfficialRating'], 0);
     });
 
@@ -124,18 +108,15 @@ void main() {
       // A child with no cap and the toggle somehow on must not send a null,
       // which measured filters *nothing* — silently, so it would look like the
       // toggle simply did not work.
-      final query =
-          await queryFor(const LibraryFilters(withinCap: true), cap: null);
+      final query = await queryFor(const LibraryFilters(withinCap: true), cap: null);
       expect(query.containsKey('maxOfficialRating'), isFalse);
     });
 
     test('filters combine, and paging survives them', () async {
-      final query = await queryFor(const LibraryFilters(
-        type: 'Movie',
-        genre: 'Comedy',
-        decade: 2010,
-        withinCap: true,
-      ), cap: 8);
+      final query = await queryFor(
+        const LibraryFilters(type: 'Movie', genre: 'Comedy', decade: 2010, withinCap: true),
+        cap: 8,
+      );
 
       expect(query['IncludeItemTypes'], 'Movie');
       expect(query['genres'], 'Comedy');
@@ -153,10 +134,7 @@ void main() {
       // 12.1.0: absent from a list row until asked for. `RunTimeTicks` is
       // deliberately **not** here — it arrives unasked whenever the item has
       // media, so naming it would suggest a dependency that does not exist.
-      expect(
-        query['Fields'],
-        'Tags,ChildCount,RecursiveItemCount,ProductionLocations,Genres,Studios',
-      );
+      expect(query['Fields'], 'Tags,ChildCount,RecursiveItemCount,ProductionLocations,Genres,Studios');
     });
   });
 
@@ -166,8 +144,7 @@ void main() {
       // guess and neither is the behaviour: title only — not the overview, the
       // cast, tags or genres — matching any substring, case- and
       // accent-insensitively.
-      final query =
-          await queryFor(const LibraryFilters(searchTerm: '  paddington  '));
+      final query = await queryFor(const LibraryFilters(searchTerm: '  paddington  '));
 
       expect(query['searchTerm'], 'paddington');
     });
@@ -176,20 +153,9 @@ void main() {
       // The server returns the **whole library** for `searchTerm=%20`
       // (measured), so sending it would be a filter that filters nothing while
       // the UI claims one is active.
-      expect(
-        (await queryFor(const LibraryFilters(searchTerm: '   ')))
-            .containsKey('searchTerm'),
-        isFalse,
-      );
-      expect(
-        (await queryFor(const LibraryFilters(searchTerm: '')))
-            .containsKey('searchTerm'),
-        isFalse,
-      );
-      expect(
-        (await queryFor(const LibraryFilters())).containsKey('searchTerm'),
-        isFalse,
-      );
+      expect((await queryFor(const LibraryFilters(searchTerm: '   '))).containsKey('searchTerm'), isFalse);
+      expect((await queryFor(const LibraryFilters(searchTerm: ''))).containsKey('searchTerm'), isFalse);
+      expect((await queryFor(const LibraryFilters())).containsKey('searchTerm'), isFalse);
     });
 
     test('it goes out WITH the other filters, not instead of them', () async {
@@ -198,13 +164,7 @@ void main() {
       // If Garfin dropped a filter when searching, the grid would quietly widen
       // at the moment a parent is trying to narrow it.
       final query = await queryFor(
-        const LibraryFilters(
-          searchTerm: 'bear',
-          type: 'Movie',
-          genre: 'Family',
-          decade: 2010,
-          withinCap: true,
-        ),
+        const LibraryFilters(searchTerm: 'bear', type: 'Movie', genre: 'Family', decade: 2010, withinCap: true),
         cap: 8,
       );
 
@@ -242,20 +202,15 @@ void main() {
       expect(const LibraryFilters(searchTerm: '   ').activeCount, 0);
       expect(const LibraryFilters(searchTerm: '   ').isEmpty, isTrue);
       expect(const LibraryFilters(searchTerm: '').isEmpty, isTrue);
-      expect(
-        const LibraryFilters(searchTerm: 'bear', genre: 'Family').activeCount,
-        2,
-      );
+      expect(const LibraryFilters(searchTerm: 'bear', genre: 'Family').activeCount, 2);
     });
 
     test('a search can be cleared like any other filter', () {
       const set = LibraryFilters(searchTerm: 'bear', genre: 'Family');
 
       expect(set.copyWith(searchTerm: null).searchTerm, isNull);
-      expect(set.copyWith(searchTerm: null).genre, 'Family',
-          reason: 'clearing the search must not clear the others');
-      expect(set.copyWith(genre: null).searchTerm, 'bear',
-          reason: 'and clearing another must not clear the search');
+      expect(set.copyWith(searchTerm: null).genre, 'Family', reason: 'clearing the search must not clear the others');
+      expect(set.copyWith(genre: null).searchTerm, 'bear', reason: 'and clearing another must not clear the search');
     });
 
     test('a filter can be cleared, not only changed', () {
@@ -265,8 +220,7 @@ void main() {
       const set = LibraryFilters(genre: 'Family', decade: 1990, type: 'Movie');
 
       expect(set.copyWith(genre: null).genre, isNull);
-      expect(set.copyWith(genre: null).decade, 1990,
-          reason: 'clearing one filter must not clear the others');
+      expect(set.copyWith(genre: null).decade, 1990, reason: 'clearing one filter must not clear the others');
       expect(set.copyWith(decade: null).decade, isNull);
       expect(set.copyWith(type: null).type, isNull);
       expect(set.copyWith(genre: 'Comedy').genre, 'Comedy');
@@ -275,21 +229,15 @@ void main() {
     test('activeCount is what the badge shows', () {
       expect(const LibraryFilters().activeCount, 0);
       expect(const LibraryFilters().isEmpty, isTrue);
-      expect(
-        const LibraryFilters(type: 'Movie', genre: 'Comedy', withinCap: true)
-            .activeCount,
-        3,
-      );
+      expect(const LibraryFilters(type: 'Movie', genre: 'Comedy', withinCap: true).activeCount, 3);
       expect(const LibraryFilters(withinCap: true).isEmpty, isFalse);
     });
 
     test('equality is by value, so an unchanged filter does not refetch', () {
       // The grid rebuilds — and repages — when this changes. Identity equality
       // would restart paging on every rebuild.
-      expect(const LibraryFilters(genre: 'Family'),
-          const LibraryFilters(genre: 'Family'));
-      expect(const LibraryFilters(genre: 'Family'),
-          isNot(const LibraryFilters(genre: 'Comedy')));
+      expect(const LibraryFilters(genre: 'Family'), const LibraryFilters(genre: 'Family'));
+      expect(const LibraryFilters(genre: 'Family'), isNot(const LibraryFilters(genre: 'Comedy')));
     });
 
     test('and every field is in it — one line per field, on purpose', () {
@@ -319,14 +267,10 @@ void main() {
       // And each field distinguishes *values*, not merely presence — the
       // failure `hasSearch`-style equality would still have: a changed search
       // that reads as "there is still a search, nothing to do".
-      expect(const LibraryFilters(type: 'Movie'),
-          isNot(const LibraryFilters(type: 'Series')));
-      expect(const LibraryFilters(genre: 'Family'),
-          isNot(const LibraryFilters(genre: 'Comedy')));
-      expect(const LibraryFilters(decade: 1990),
-          isNot(const LibraryFilters(decade: 2000)));
-      expect(const LibraryFilters(searchTerm: 'bear'),
-          isNot(const LibraryFilters(searchTerm: 'paddington')));
+      expect(const LibraryFilters(type: 'Movie'), isNot(const LibraryFilters(type: 'Series')));
+      expect(const LibraryFilters(genre: 'Family'), isNot(const LibraryFilters(genre: 'Comedy')));
+      expect(const LibraryFilters(decade: 1990), isNot(const LibraryFilters(decade: 2000)));
+      expect(const LibraryFilters(searchTerm: 'bear'), isNot(const LibraryFilters(searchTerm: 'paddington')));
     });
   });
 }

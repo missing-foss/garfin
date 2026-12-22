@@ -41,9 +41,7 @@ void main() {
   });
 
   test('an intact store is only INFO', () async {
-    const ok = SecureStorageUpgradeStatus(
-      state: SecureStorageUpgradeState.ok,
-    );
+    const ok = SecureStorageUpgradeStatus(state: SecureStorageUpgradeState.ok);
     when(() => storage.checkUpgradeStatus()).thenAnswer((_) async => ok);
 
     await logSecureStorageUpgradeStatus(storage, log);
@@ -52,8 +50,7 @@ void main() {
   });
 
   test('a failing check is logged and swallowed, never thrown', () async {
-    when(() => storage.checkUpgradeStatus())
-        .thenThrow(StateError('channel gone'));
+    when(() => storage.checkUpgradeStatus()).thenThrow(StateError('channel gone'));
 
     final status = await logSecureStorageUpgradeStatus(storage, log);
 

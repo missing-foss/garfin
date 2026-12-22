@@ -17,15 +17,14 @@ void main() {
   const admin = 'admin-1';
 
   Map<String, Object?> boxSet(String id, {int? childCount}) => {
-        'Id': id,
-        'Name': 'Set $id',
-        'Type': 'BoxSet',
-        'Tags': <String>[],
-        'ChildCount': ?childCount,
-      };
+    'Id': id,
+    'Name': 'Set $id',
+    'Type': 'BoxSet',
+    'Tags': <String>[],
+    'ChildCount': ?childCount,
+  };
   Map<String, Object?> film(String id) => {'Id': id, 'Name': 'Film $id', 'Type': 'Movie', 'Tags': <String>[]};
-  Map<String, Object?> page(List<Map<String, Object?>> items) =>
-      {'Items': items, 'TotalRecordCount': items.length};
+  Map<String, Object?> page(List<Map<String, Object?>> items) => {'Items': items, 'TotalRecordCount': items.length};
 
   bool listsSets(Map<String, dynamic> q) => q['IncludeItemTypes'] == 'BoxSet';
   bool membersOf(Map<String, dynamic> q, String id) => q['parentId'] == id;
@@ -40,16 +39,15 @@ void main() {
   }
 
   List<Map<String, dynamic>> itemsQueries(FakeJellyfinServer server) => [
-        for (final r in server.requests)
-          if (r.path == '/Items') r.queryParameters,
-      ];
+    for (final r in server.requests)
+      if (r.path == '/Items') r.queryParameters,
+  ];
 
   group('index', () {
     test('lists the sets once, then asks each non-empty one for its members', () async {
       final (repo, server) = build();
       server
-        ..onQuery('/Items', listsSets,
-            json: page([boxSet('a', childCount: 2), boxSet('b', childCount: 1)]))
+        ..onQuery('/Items', listsSets, json: page([boxSet('a', childCount: 2), boxSet('b', childCount: 1)]))
         ..onQuery('/Items', (q) => membersOf(q, 'a'), json: page([film('1'), film('2')]))
         ..onQuery('/Items', (q) => membersOf(q, 'b'), json: page([film('2')]));
 
@@ -67,8 +65,7 @@ void main() {
     test('an empty set is never asked for its members, but an uncounted one is', () async {
       final (repo, server) = build();
       server
-        ..onQuery('/Items', listsSets,
-            json: page([boxSet('empty', childCount: 0), boxSet('uncounted')]))
+        ..onQuery('/Items', listsSets, json: page([boxSet('empty', childCount: 0), boxSet('uncounted')]))
         ..onQuery('/Items', (q) => membersOf(q, 'uncounted'), json: page([film('9')]));
 
       final index = await repo.index();

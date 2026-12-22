@@ -83,5 +83,4 @@ int? coverWidthPx(double width, double height, double aspectRatio, double device
 }
 
 /// [url] with `maxWidth=px` added to its query.
-String withMaxWidth(String url, int px) =>
-    '$url${url.contains('?') ? '&' : '?'}maxWidth=$px';
+String withMaxWidth(String url, int px) => '$url${url.contains('?') ? '&' : '?'}maxWidth=$px';

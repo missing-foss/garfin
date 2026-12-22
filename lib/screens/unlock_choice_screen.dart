@@ -58,8 +58,7 @@ class UnlockChoiceScreen extends ConsumerStatefulWidget {
   ConsumerState<UnlockChoiceScreen> createState() => _UnlockChoiceScreenState();
 }
 
-class _UnlockChoiceScreenState extends ConsumerState<UnlockChoiceScreen>
-    with WidgetsBindingObserver {
+class _UnlockChoiceScreenState extends ConsumerState<UnlockChoiceScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -97,37 +96,21 @@ class _UnlockChoiceScreenState extends ConsumerState<UnlockChoiceScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.lock_outline,
-                    size: 48, color: theme.colorScheme.primary),
+                Icon(Icons.lock_outline, size: 48, color: theme.colorScheme.primary),
                 const SizedBox(height: 24),
-                Text(
-                  l10n.unlockChoiceTitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall,
-                ),
+                Text(l10n.unlockChoiceTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
                 const SizedBox(height: 12),
-                Text(
-                  l10n.unlockChoiceBody,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
+                Text(l10n.unlockChoiceBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 8),
                 Text(
                   l10n.unlockChoiceChangeable,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 28),
-                FilledButton(
-                  onPressed: () => _answer(ref, required: true),
-                  child: Text(l10n.unlockChoiceAsk),
-                ),
+                FilledButton(onPressed: () => _answer(ref, required: true), child: Text(l10n.unlockChoiceAsk)),
                 const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => _answer(ref, required: false),
-                  child: Text(l10n.unlockChoiceNotNow),
-                ),
+                TextButton(onPressed: () => _answer(ref, required: false), child: Text(l10n.unlockChoiceNotNow)),
               ],
             ),
           ),

@@ -15,11 +15,7 @@ import 'error_notice.dart';
 /// cannot honestly draw — the code's real lifetime belongs to the server, and
 /// the user's own approval ends the wait early anyway.
 class QuickConnectPanel extends StatelessWidget {
-  const QuickConnectPanel({
-    super.key,
-    required this.state,
-    required this.onRetry,
-  });
+  const QuickConnectPanel({super.key, required this.state, required this.onRetry});
 
   final QuickConnectState state;
   final VoidCallback onRetry;
@@ -29,25 +25,17 @@ class QuickConnectPanel extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return switch (state) {
-      QuickConnectIdle() || QuickConnectStarting() => _Busy(
-          message: l10n.quickConnectStarting,
-        ),
+      QuickConnectIdle() || QuickConnectStarting() => _Busy(message: l10n.quickConnectStarting),
       QuickConnectWaiting(:final code) => _Waiting(code: code),
       QuickConnectSucceeded() => const _Busy(message: ''),
       QuickConnectFailed(:final error) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ErrorNotice(
-              message: jellyfinErrorText(l10n, error),
-              diagnostic: error.diagnostic,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onRetry,
-              child: Text(l10n.quickConnectNewCode),
-            ),
-          ],
-        ),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ErrorNotice(message: jellyfinErrorText(l10n, error), diagnostic: error.diagnostic),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: onRetry, child: Text(l10n.quickConnectNewCode)),
+        ],
+      ),
     };
   }
 }

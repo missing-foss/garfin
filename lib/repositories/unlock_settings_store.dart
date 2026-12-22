@@ -65,6 +65,5 @@ class UnlockSettingsStore {
     return Duration(seconds: seconds);
   }
 
-  Future<void> setIdleTimeout(Duration value) =>
-      _prefs.setInt(_idleTimeoutKey, value.inSeconds);
+  Future<void> setIdleTimeout(Duration value) => _prefs.setInt(_idleTimeoutKey, value.inSeconds);
 }

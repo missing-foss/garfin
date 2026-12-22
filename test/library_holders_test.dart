@@ -15,22 +15,12 @@ import 'package:garfin/models/library_item.dart';
 /// shape is left out, and the reason differs per shape — which is why each gets
 /// its own test rather than one "only allow-mode" assertion.
 void main() {
-  KidSummary kid(
-    String name, {
-    List<String> allowed = const [],
-    List<String> blocked = const [],
-    String? avatarUrl,
-  }) =>
+  KidSummary kid(String name, {List<String> allowed = const [], List<String> blocked = const [], String? avatarUrl}) =>
       KidSummary(
         user: JellyfinUser(
           id: 'id-$name',
           name: name,
-          policy: UserPolicy(
-            isAdministrator: false,
-            isDisabled: false,
-            allowedTags: allowed,
-            blockedTags: blocked,
-          ),
+          policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: allowed, blockedTags: blocked),
         ),
         avatarUrl: avatarUrl,
       );
@@ -42,7 +32,9 @@ void main() {
     test('a child whose label matches is listed', () {
       final holders = holdersOf(
         item: film(tags: const ['kids-emma']),
-        children: [kid('Emma', allowed: const ['kids-emma'])],
+        children: [
+          kid('Emma', allowed: const ['kids-emma']),
+        ],
       );
 
       expect(holders.single.name, 'Emma');
@@ -52,7 +44,9 @@ void main() {
     test('a child whose label does not match is not', () {
       final holders = holdersOf(
         item: film(tags: const ['kids-leo']),
-        children: [kid('Emma', allowed: const ['kids-emma'])],
+        children: [
+          kid('Emma', allowed: const ['kids-emma']),
+        ],
       );
 
       expect(holders, isEmpty);
@@ -64,7 +58,9 @@ void main() {
       // every child's face on every poster.
       final holders = holdersOf(
         item: film(tags: const ['kidnapping', 'alien abduction', 'dinosaur']),
-        children: [kid('Emma', allowed: const ['kids-emma'])],
+        children: [
+          kid('Emma', allowed: const ['kids-emma']),
+        ],
       );
 
       expect(holders, isEmpty);
@@ -73,7 +69,9 @@ void main() {
     test('matching is case-insensitive, agreeing with the server', () {
       final holders = holdersOf(
         item: film(tags: const ['KIDS-EMMA']),
-        children: [kid('Emma', allowed: const ['kids-emma'])],
+        children: [
+          kid('Emma', allowed: const ['kids-emma']),
+        ],
       );
 
       expect(holders, hasLength(1));
@@ -110,9 +108,7 @@ void main() {
       final holders = holdersOf(
         item: film(tags: const ['kids-emma', 'kids-leo']),
         children: [
-          kid('Emma',
-              allowed: const ['kids-emma'],
-              avatarUrl: 'http://host:8096/Users/id-Emma/Images/Primary?tag=t'),
+          kid('Emma', allowed: const ['kids-emma'], avatarUrl: 'http://host:8096/Users/id-Emma/Images/Primary?tag=t'),
           kid('Léo', allowed: const ['kids-leo']),
         ],
       );
@@ -130,7 +126,9 @@ void main() {
       // poster would say the exact opposite of what every other face says.
       final holders = holdersOf(
         item: film(tags: const ['no-horror']),
-        children: [kid('Sam', blocked: const ['no-horror'])],
+        children: [
+          kid('Sam', blocked: const ['no-horror']),
+        ],
       );
 
       expect(holders, isEmpty);
@@ -141,7 +139,9 @@ void main() {
       // what an avatar row means. Either way they are simply not in it.
       final holders = holdersOf(
         item: film(tags: const ['dinosaur']),
-        children: [kid('Sam', blocked: const ['no-horror'])],
+        children: [
+          kid('Sam', blocked: const ['no-horror']),
+        ],
       );
 
       expect(holders, isEmpty);
@@ -159,8 +159,7 @@ void main() {
       final holders = holdersOf(
         item: film(tags: const ['kids-emma', 'no-horror']),
         children: [
-          kid('Alex',
-              allowed: const ['kids-emma'], blocked: const ['no-horror']),
+          kid('Alex', allowed: const ['kids-emma'], blocked: const ['no-horror']),
         ],
       );
 
@@ -186,8 +185,7 @@ void main() {
         children: [
           kid('Emma', allowed: const ['kids-emma']),
           kid('Sam', blocked: const ['no-horror']),
-          kid('Alex',
-              allowed: const ['kids-emma'], blocked: const ['no-horror']),
+          kid('Alex', allowed: const ['kids-emma'], blocked: const ['no-horror']),
           kid('Mum'),
         ],
       );

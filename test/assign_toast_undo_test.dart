@@ -44,24 +44,14 @@ void main() {
   const serverError = 'The server ran into a problem. Try again in a moment.';
 
   JellyfinUser kid(String id, String name) => JellyfinUser(
-        id: id,
-        name: name,
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: ['kids-$id'],
-          blockedTags: const [],
-        ),
-      );
+    id: id,
+    name: name,
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-$id'], blockedTags: const []),
+  );
   final emma = kid('emma', 'Emma');
   final leo = kid('leo', 'Léo');
 
-  const film = LibraryItem(
-    id: 'item-1',
-    name: 'Paddington',
-    type: 'Movie',
-    tags: <String>[],
-  );
+  const film = LibraryItem(id: 'item-1', name: 'Paddington', type: 'Movie', tags: <String>[]);
 
   late FakeJellyfinServer server;
 
@@ -70,10 +60,7 @@ void main() {
   /// Opens the real modal sheet for [rows]. Counts answer 10, which is also
   /// more than a write to one item touches, so the last-item question never
   /// stops these writes.
-  Future<ProviderContainer> openSheet(
-    WidgetTester tester,
-    List<AssignRow> rows,
-  ) async {
+  Future<ProviderContainer> openSheet(WidgetTester tester, List<AssignRow> rows) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
     final c = ProviderContainer(
@@ -81,13 +68,9 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: identity, adapter: server),
-        ),
-        assignRowsProvider(const AssignRequest(session: session, item: film))
-            .overrideWith((ref) async => rows),
-        collectionIndexProvider(session)
-            .overrideWith((ref) async => const CollectionIndex.empty()),
+        jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
+        assignRowsProvider(const AssignRequest(session: session, item: film)).overrideWith((ref) async => rows),
+        collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
       ],
     );
     addTearDown(c.dispose);
@@ -100,8 +83,7 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
-                onPressed: () =>
-                    showAssignSheet(context, session: session, item: film),
+                onPressed: () => showAssignSheet(context, session: session, item: film),
                 child: const Text('open'),
               ),
             ),
@@ -114,13 +96,8 @@ void main() {
     return c;
   }
 
-  AssignRow row(JellyfinUser child, {required bool hasLabel}) => AssignRow(
-        child: child,
-        label: 'kids-${child.id}',
-        hasLabel: hasLabel,
-        visibleCount: 3,
-        libraryTotal: 10,
-      );
+  AssignRow row(JellyfinUser child, {required bool hasLabel}) =>
+      AssignRow(child: child, label: 'kids-${child.id}', hasLabel: hasLabel, visibleCount: 3, libraryTotal: 10);
 
   Future<void> applyAll(WidgetTester tester) async {
     for (final tile in find.byType(SwitchListTile).evaluate().toList()) {
@@ -129,8 +106,7 @@ void main() {
     }
     await tester.tap(find.byType(FilledButton));
     await settle(tester);
-    expect(find.byType(AssignView), findsNothing,
-        reason: 'the sheet closed on the write, as it does on a phone');
+    expect(find.byType(AssignView), findsNothing, reason: 'the sheet closed on the write, as it does on a phone');
   }
 
   setUp(() {
@@ -143,8 +119,7 @@ void main() {
       ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
   });
 
-  testWidgets('Undo after the sheet has closed refreshes, and says so',
-      (tester) async {
+  testWidgets('Undo after the sheet has closed refreshes, and says so', (tester) async {
     final c = await openSheet(tester, [row(emma, hasLabel: false)]);
     await applyAll(tester);
     final revision = c.read(libraryRevisionProvider);
@@ -156,8 +131,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(writes(), afterGive + 1, reason: 'the reversal was written');
     expect(find.text('Put back'), findsOneWidget);
-    expect(c.read(libraryRevisionProvider), isNot(revision),
-        reason: 'and the grid was told to refresh');
+    expect(c.read(libraryRevisionProvider), isNot(revision), reason: 'and the grid was told to refresh');
   });
 
   testWidgets('a failed Undo says so', (tester) async {
@@ -174,8 +148,7 @@ void main() {
     expect(find.text('Put back'), findsNothing);
   });
 
-  testWidgets('a give to two children does not name only the first',
-      (tester) async {
+  testWidgets('a give to two children does not name only the first', (tester) async {
     // The first sentence is said before any count lands, so the counts are
     // slowed to catch it. Both are gives, so the diff's direction alone would
     // say "Shared with Emma" — the omission, in the first sentence.
@@ -185,32 +158,23 @@ void main() {
       json: <String, dynamic>{'TotalRecordCount': 4},
       delay: const Duration(milliseconds: 600),
     );
-    await openSheet(
-      tester,
-      [row(emma, hasLabel: false), row(leo, hasLabel: false)],
-    );
+    await openSheet(tester, [row(emma, hasLabel: false), row(leo, hasLabel: false)]);
     await applyAll(tester);
 
     expect(find.text('Changes applied'), findsOneWidget);
     expect(find.text('Shared with Emma'), findsNothing);
 
     // Let the slowed counts land before the test ends.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 700)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
     await settle(tester);
   });
 
   testWidgets('a write to two children names both', (tester) async {
-    await openSheet(
-      tester,
-      [row(emma, hasLabel: false), row(leo, hasLabel: true)],
-    );
+    await openSheet(tester, [row(emma, hasLabel: false), row(leo, hasLabel: true)]);
     await applyAll(tester);
 
     expect(find.textContaining('Emma now sees'), findsOneWidget);
-    expect(find.textContaining('Léo now sees'), findsOneWidget,
-        reason: "the second child's outcome is spoken too");
+    expect(find.textContaining('Léo now sees'), findsOneWidget, reason: "the second child's outcome is spoken too");
   });
 }
 
@@ -218,9 +182,7 @@ void main() {
 /// the fake clock and `runAsync`.
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
     await tester.pump(const Duration(milliseconds: 50));
   }
 }

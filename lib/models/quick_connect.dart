@@ -27,10 +27,7 @@ class QuickConnectInitiation {
   final String secret;
 
   factory QuickConnectInitiation.fromJson(Map<String, dynamic> json) =>
-      QuickConnectInitiation(
-        code: readString(json, 'Code') ?? '',
-        secret: readString(json, 'Secret') ?? '',
-      );
+      QuickConnectInitiation(code: readString(json, 'Code') ?? '', secret: readString(json, 'Secret') ?? '');
 
   @override
   String toString() => 'QuickConnectInitiation(code: $code)';

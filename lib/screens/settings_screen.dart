@@ -13,9 +13,15 @@ import '../providers/collection_providers.dart';
 import '../providers/kids_providers.dart';
 import '../providers/library_providers.dart';
 import '../providers/settings_providers.dart';
+import '../providers/suggestion_providers.dart';
 import '../repositories/app_settings_store.dart';
+import '../repositories/suggestion_choices_store.dart';
+import '../widgets/ratings_settings_rows.dart';
 import '../widgets/adaptive_layout.dart';
+import '../widgets/kid_suggestions.dart' show notNowPeriodText;
+import 'suggestion_order_screen.dart';
 import 'about_screen.dart';
+import 'not_for_screen.dart';
 import 'unlock_settings_screen.dart';
 
 /// Build order step 7 (#52).
@@ -59,11 +65,8 @@ class SettingsScreen extends ConsumerWidget {
           title: Text(l10n.settingsUnlockTitle),
           subtitle: Text(l10n.settingsUnlockRequireSubtitle),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const UnlockSettingsScreen(),
-            ),
-          ),
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const UnlockSettingsScreen())),
         ),
 
         _Section(title: l10n.settingsSectionServer),
@@ -82,9 +85,7 @@ class SettingsScreen extends ConsumerWidget {
             ref.invalidate(kidsOverviewProvider(session));
             refreshLibrary(ref);
             ref.invalidate(collectionIndexProvider(session));
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.settingsRefreshCacheDone)),
-            );
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.settingsRefreshCacheDone)));
           },
         ),
         ListTile(
@@ -102,14 +103,8 @@ class SettingsScreen extends ConsumerWidget {
                 title: Text(l10n.signOutConfirmTitle),
                 content: Text(l10n.signOutConfirmBody),
                 actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: Text(l10n.cancelAction),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: Text(l10n.signOutAction),
-                  ),
+                  TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.cancelAction)),
+                  FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.signOutAction)),
                 ],
               ),
             );
@@ -126,10 +121,7 @@ class SettingsScreen extends ConsumerWidget {
             context,
             title: l10n.settingsCollectionPrompt,
             value: settings.collectionPrompt,
-            options: {
-              for (final option in CollectionPrompt.values)
-                option: _promptLabel(l10n, option),
-            },
+            options: {for (final option in CollectionPrompt.values) option: _promptLabel(l10n, option)},
             onChanged: controller.setCollectionPrompt,
           ),
         ),
@@ -147,6 +139,46 @@ class SettingsScreen extends ConsumerWidget {
           value: settings.hideShared,
           title: Text(l10n.settingsHideShared),
           onChanged: controller.setHideShared,
+        ),
+
+        // How this household reads age ratings: for suggestions only, kept
+        // on this phone (docs/design/rating-table.md).
+        _Section(title: l10n.settingsSectionRatings),
+        RatingsSettingsRows(session: session),
+
+        // Suggestions per child: both kept on this phone, deliberately (the
+        // child's own sign-in could read and clear them on the server).
+        _Section(title: l10n.settingsSectionSuggestions),
+        ListTile(
+          leading: const Icon(Icons.schedule_outlined),
+          title: Text(l10n.settingsNotNowLasts),
+          subtitle: Text(notNowPeriodText(l10n, ref.watch(notNowPeriodProvider))),
+          onTap: () => _pick<NotNowPeriod>(
+            context,
+            title: l10n.settingsNotNowLasts,
+            value: ref.read(notNowPeriodProvider),
+            options: {for (final option in NotNowPeriod.values) option: notNowPeriodText(l10n, option)},
+            onChanged: ref.read(notNowPeriodProvider.notifier).set,
+          ),
+        ),
+        ListTile(
+          key: const Key('settings-suggestion-order'),
+          leading: const Icon(Icons.low_priority),
+          title: Text(l10n.settingsSuggestionOrder),
+          subtitle: Text(
+            l10n.settingsSuggestionOrderSub(suggestionGroupName(l10n, ref.watch(suggestionOrderProvider).first)),
+          ),
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SuggestionOrderScreen())),
+        ),
+        ListTile(
+          leading: const Icon(Icons.block_outlined),
+          title: Text(l10n.settingsNotForList),
+          subtitle: Text(
+            l10n.settingsNotForCount(ref.watch(notForListsProvider).values.fold(0, (sum, list) => sum + list.length)),
+          ),
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NotForScreen(session: session))),
         ),
 
         _Section(title: l10n.settingsSectionLooks),
@@ -180,10 +212,7 @@ class SettingsScreen extends ConsumerWidget {
             context,
             title: l10n.settingsPosterSize,
             value: settings.posterSize,
-            options: {
-              for (final option in PosterSize.values)
-                option: _posterLabel(l10n, option),
-            },
+            options: {for (final option in PosterSize.values) option: _posterLabel(l10n, option)},
             onChanged: controller.setPosterSize,
           ),
         ),
@@ -196,26 +225,17 @@ class SettingsScreen extends ConsumerWidget {
           title: Text(l10n.settingsLibrarySort),
           subtitle: Text(_sortLabel(l10n, settings.librarySort)),
           trailing: IconButton(
-            icon: Icon(
-              settings.librarySortDescending
-                  ? Icons.arrow_downward
-                  : Icons.arrow_upward,
-            ),
+            icon: Icon(settings.librarySortDescending ? Icons.arrow_downward : Icons.arrow_upward),
             tooltip: settings.librarySortDescending
                 ? l10n.settingsLibrarySortDescending
                 : l10n.settingsLibrarySortAscending,
-            onPressed: () => controller.setLibrarySortDescending(
-              value: !settings.librarySortDescending,
-            ),
+            onPressed: () => controller.setLibrarySortDescending(value: !settings.librarySortDescending),
           ),
           onTap: () => _pick<LibrarySort>(
             context,
             title: l10n.settingsLibrarySort,
             value: settings.librarySort,
-            options: {
-              for (final option in LibrarySort.values)
-                option: _sortLabel(l10n, option),
-            },
+            options: {for (final option in LibrarySort.values) option: _sortLabel(l10n, option)},
             onChanged: controller.setLibrarySort,
           ),
         ),
@@ -231,41 +251,35 @@ class SettingsScreen extends ConsumerWidget {
           title: Text(l10n.settingsAbout),
           subtitle: Text(l10n.settingsVersion(appVersion)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
-          ),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
         ),
       ],
     );
   }
 
-  static String _promptLabel(AppLocalizations l10n, CollectionPrompt value) =>
-      switch (value) {
-        CollectionPrompt.ask => l10n.settingsCollectionPromptAsk,
-        CollectionPrompt.always => l10n.settingsCollectionPromptAlways,
-        CollectionPrompt.never => l10n.settingsCollectionPromptNever,
-      };
+  static String _promptLabel(AppLocalizations l10n, CollectionPrompt value) => switch (value) {
+    CollectionPrompt.ask => l10n.settingsCollectionPromptAsk,
+    CollectionPrompt.always => l10n.settingsCollectionPromptAlways,
+    CollectionPrompt.never => l10n.settingsCollectionPromptNever,
+  };
 
-  static String _themeLabel(AppLocalizations l10n, ThemeMode value) =>
-      switch (value) {
-        ThemeMode.system => l10n.settingsThemeSystem,
-        ThemeMode.light => l10n.settingsThemeLight,
-        ThemeMode.dark => l10n.settingsThemeDark,
-      };
+  static String _themeLabel(AppLocalizations l10n, ThemeMode value) => switch (value) {
+    ThemeMode.system => l10n.settingsThemeSystem,
+    ThemeMode.light => l10n.settingsThemeLight,
+    ThemeMode.dark => l10n.settingsThemeDark,
+  };
 
-  static String _sortLabel(AppLocalizations l10n, LibrarySort value) =>
-      switch (value) {
-        LibrarySort.dateAdded => l10n.settingsLibrarySortDateAdded,
-        LibrarySort.releaseDate => l10n.settingsLibrarySortReleaseDate,
-        LibrarySort.name => l10n.settingsLibrarySortName,
-      };
+  static String _sortLabel(AppLocalizations l10n, LibrarySort value) => switch (value) {
+    LibrarySort.dateAdded => l10n.settingsLibrarySortDateAdded,
+    LibrarySort.releaseDate => l10n.settingsLibrarySortReleaseDate,
+    LibrarySort.name => l10n.settingsLibrarySortName,
+  };
 
-  static String _posterLabel(AppLocalizations l10n, PosterSize value) =>
-      switch (value) {
-        PosterSize.large => l10n.settingsPosterLarge,
-        PosterSize.regular => l10n.settingsPosterRegular,
-        PosterSize.small => l10n.settingsPosterSmall,
-      };
+  static String _posterLabel(AppLocalizations l10n, PosterSize value) => switch (value) {
+    PosterSize.large => l10n.settingsPosterLarge,
+    PosterSize.regular => l10n.settingsPosterRegular,
+    PosterSize.small => l10n.settingsPosterSmall,
+  };
 }
 
 /// One radio dialog, for every setting that is a choice rather than a switch.
@@ -290,11 +304,7 @@ Future<void> _pick<T>(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final entry in options.entries)
-                RadioListTile<T>(
-                  value: entry.key,
-                  title: Text(entry.value),
-                ),
+              for (final entry in options.entries) RadioListTile<T>(value: entry.key, title: Text(entry.value)),
             ],
           ),
         ),
@@ -317,12 +327,10 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-              ),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
+    ),
+  );
 }

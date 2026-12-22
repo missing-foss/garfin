@@ -12,8 +12,7 @@ import 'package:garfin/models/library_item.dart';
 /// episode inside it, while labelling a **collection** reaches nothing but the
 /// box. One gets a reassuring note; the other gets a cascade.
 void main() {
-  LibraryItem item(String type) =>
-      LibraryItem(id: 'i', name: 'n', type: type, tags: const []);
+  LibraryItem item(String type) => LibraryItem(id: 'i', name: 'n', type: type, tags: const []);
 
   test('a series is a series and not a collection', () {
     expect(item('Series').isSeries, isTrue);

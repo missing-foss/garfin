@@ -44,9 +44,7 @@ class LibraryFilterBar extends ConsumerWidget {
     // hidden and the query leaves it out — so counting it put a "1" on the
     // button with nothing in the sheet to clear but Reset.
     final child = ref.watch(pickedChildProvider(session));
-    final counted = child?.policy.maxParentalRating == null
-        ? filters.copyWith(withinCap: false)
-        : filters;
+    final counted = child?.policy.maxParentalRating == null ? filters.copyWith(withinCap: false) : filters;
 
     return SizedBox(
       height: 48,
@@ -86,110 +84,86 @@ class LibraryFilterBar extends ConsumerWidget {
 
   /// The tune button: every group at once, with Reset.
   void _showAllFilters(BuildContext context, WidgetRef ref) {
-    unawaited(showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) {
-        final l10n = AppLocalizations.of(context);
-        return SafeArea(
-          child: Consumer(
-            builder: (context, ref, _) {
-              final filters = ref.watch(libraryFiltersProvider);
-              final genres =
-                  ref.watch(libraryGenresProvider(session)).asData?.value ??
-                  const <String>[];
-              final decades =
-                  ref.watch(libraryDecadesProvider(session)).asData?.value ??
-                  const <int>[];
-              final child = ref.watch(pickedChildProvider(session));
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) {
+          final l10n = AppLocalizations.of(context);
+          return SafeArea(
+            child: Consumer(
+              builder: (context, ref, _) {
+                final filters = ref.watch(libraryFiltersProvider);
+                final genres = ref.watch(libraryGenresProvider(session)).asData?.value ?? const <String>[];
+                final decades = ref.watch(libraryDecadesProvider(session)).asData?.value ?? const <int>[];
+                final child = ref.watch(pickedChildProvider(session));
 
-              return ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.filterAll,
-                          style: Theme.of(context).textTheme.titleMedium,
+                return ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(l10n.filterAll, style: Theme.of(context).textTheme.titleMedium)),
+                        TextButton(
+                          onPressed: filters.isEmpty ? null : () => ref.read(libraryFiltersProvider.notifier).reset(),
+                          child: Text(l10n.filterReset),
                         ),
-                      ),
-                      TextButton(
-                        onPressed: filters.isEmpty
-                            ? null
-                            : () => ref
-                                  .read(libraryFiltersProvider.notifier)
-                                  .reset(),
-                        child: Text(l10n.filterReset),
-                      ),
-                    ],
-                  ),
-                  _Group(
-                    title: l10n.filterType,
-                    options: {
-                      null: l10n.filterAny,
-                      'Movie': l10n.filterTypeMovie,
-                      'Series': l10n.filterTypeSeries,
-                      'BoxSet': l10n.filterTypeCollection,
-                    },
-                    value: filters.type,
-                    onChanged: (value) => ref
-                        .read(libraryFiltersProvider.notifier)
-                        .set(filters.copyWith(type: value)),
-                  ),
-                  if (genres.isNotEmpty)
-                    _Group<String?>(
-                      title: l10n.filterGenre,
+                      ],
+                    ),
+                    _Group(
+                      title: l10n.filterType,
                       options: {
                         null: l10n.filterAny,
-                        for (final genre in genres) genre: genre,
+                        'Movie': l10n.filterTypeMovie,
+                        'Series': l10n.filterTypeSeries,
+                        'BoxSet': l10n.filterTypeCollection,
                       },
-                      value: filters.genre,
-                      onChanged: (value) => ref
-                          .read(libraryFiltersProvider.notifier)
-                          .set(filters.copyWith(genre: value)),
+                      value: filters.type,
+                      onChanged: (value) =>
+                          ref.read(libraryFiltersProvider.notifier).set(filters.copyWith(type: value)),
                     ),
-                  if (decades.isNotEmpty)
-                    _Group<int?>(
-                      title: l10n.filterDecade,
-                      options: {
-                        null: l10n.filterAny,
-                        for (final decade in decades)
-                          decade: l10n.filterDecadeValue(decade),
-                      },
-                      value: filters.decade,
-                      onChanged: (value) => ref
-                          .read(libraryFiltersProvider.notifier)
-                          .set(filters.copyWith(decade: value)),
-                    ),
-                  if (child?.policy.maxParentalRating != null)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: filters.withinCap,
-                      title: Text(l10n.filterWithinCap(child!.name)),
-                      onChanged: (value) => ref
-                          .read(libraryFiltersProvider.notifier)
-                          .set(filters.copyWith(withinCap: value)),
-                    ),
-                ],
-              );
-            },
-          ),
-        );
-      },
-    ));
+                    if (genres.isNotEmpty)
+                      _Group<String?>(
+                        title: l10n.filterGenre,
+                        options: {null: l10n.filterAny, for (final genre in genres) genre: genre},
+                        value: filters.genre,
+                        onChanged: (value) =>
+                            ref.read(libraryFiltersProvider.notifier).set(filters.copyWith(genre: value)),
+                      ),
+                    if (decades.isNotEmpty)
+                      _Group<int?>(
+                        title: l10n.filterDecade,
+                        options: {
+                          null: l10n.filterAny,
+                          for (final decade in decades) decade: l10n.filterDecadeValue(decade),
+                        },
+                        value: filters.decade,
+                        onChanged: (value) =>
+                            ref.read(libraryFiltersProvider.notifier).set(filters.copyWith(decade: value)),
+                      ),
+                    if (child?.policy.maxParentalRating != null)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: filters.withinCap,
+                        title: Text(l10n.filterWithinCap(child!.name)),
+                        onChanged: (value) =>
+                            ref.read(libraryFiltersProvider.notifier).set(filters.copyWith(withinCap: value)),
+                      ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
 /// One group of radio options inside the tune sheet.
 class _Group<T> extends StatelessWidget {
-  const _Group({
-    required this.title,
-    required this.options,
-    required this.value,
-    required this.onChanged,
-  });
+  const _Group({required this.title, required this.options, required this.value, required this.onChanged});
 
   final String title;
   final Map<T, String> options;
@@ -206,11 +180,7 @@ class _Group<T> extends StatelessWidget {
         spacing: 8,
         children: [
           for (final entry in options.entries)
-            ChoiceChip(
-              label: Text(entry.value),
-              selected: entry.key == value,
-              onSelected: (_) => onChanged(entry.key),
-            ),
+            ChoiceChip(label: Text(entry.value), selected: entry.key == value, onSelected: (_) => onChanged(entry.key)),
         ],
       ),
     ],

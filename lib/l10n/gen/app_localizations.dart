@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -62,8 +63,7 @@ import 'app_localizations_fr.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +71,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -84,19 +83,15 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('fr'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('fr')];
 
   /// The app's name. A proper noun — left untranslated in every locale.
   ///
@@ -566,6 +561,198 @@ abstract class AppLocalizations {
   /// **'{name} has access to'**
   String kidsLibrariesSection(String name);
 
+  /// On a child's card at rest, under their age, when they have suggestions. Not shown at all when there are none: nothing is drawn rather than '0 suggestions'.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} suggestion} other{{count} suggestions}}'**
+  String kidsSuggestionCount(int count);
+
+  /// Heading of the card of titles the parent could give this child.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions for {name}'**
+  String kidsSuggestionsSection(String name);
+
+  /// Under the heading: where the titles come from and why each is offered at all.
+  ///
+  /// In en, this message translates to:
+  /// **'From your server, within {name}\'s rating limit, not shared with {name} yet.'**
+  String kidsSuggestionsLead(String name);
+
+  /// The lead line for a child with no rating limit, whose suggestions are bounded by the age from their birth year instead.
+  ///
+  /// In en, this message translates to:
+  /// **'From your server, suitable for {name}\'s age, not shared with {name} yet.'**
+  String kidsSuggestionsLeadAge(String name);
+
+  /// In place of suggestions for a child with neither a rating limit nor a birth year: nothing could keep a suggestion within their age, so none are made, and this says why.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an age limit or birth year to get suggestions.'**
+  String get kidsSuggestionsNeedLimit;
+
+  /// Segment: suggest films only.
+  ///
+  /// In en, this message translates to:
+  /// **'Films'**
+  String get kidsSuggestionsFilms;
+
+  /// Segment: suggest series only.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get kidsSuggestionsSeries;
+
+  /// Segment: suggest films and series.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get kidsSuggestionsBoth;
+
+  /// Under a suggestion's title: it is a film.
+  ///
+  /// In en, this message translates to:
+  /// **'Film'**
+  String get kidsSuggestionKindFilm;
+
+  /// Under a suggestion's title: it is a series, suggested whole.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get kidsSuggestionKindSeries;
+
+  /// Why this title is suggested: rule 1. {title} is a title the child watched or marked as a favourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Same genre as {title}, which {name} watched'**
+  String kidsSuggestionWhyWatched(String title, String name);
+
+  /// Why this title is suggested: rule 2, added in the last 30 days.
+  ///
+  /// In en, this message translates to:
+  /// **'New on the server'**
+  String get kidsSuggestionWhyNew;
+
+  /// Why this title is suggested: rule 3. {rating} is the community rating out of ten, formatted for the locale (8.1, 8,1).
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {rating} on the server'**
+  String kidsSuggestionWhyRated(String rating);
+
+  /// Why this title is suggested: rule 4. {set} is a collection the child has watched something from.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of {set}, which {name} has started'**
+  String kidsSuggestionWhySet(String set, String name);
+
+  /// Why this title is suggested: rule 5, the last resort, for a title no other rule names.
+  ///
+  /// In en, this message translates to:
+  /// **'Within {name}’s age, not seen yet'**
+  String kidsSuggestionWhyWithinAge(String name);
+
+  /// Why this title is suggested: rated up to two years above the child's age, never above their limit. {age} is the age the title is rated for.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit above {name}’s age ({age}+)'**
+  String kidsSuggestionWhyAboveAge(String name, int age);
+
+  /// Why this title is suggested: it has no age rating but looks like a children's title (genre or library). At most two per batch, always last.
+  ///
+  /// In en, this message translates to:
+  /// **'No age rating: check before adding'**
+  String get kidsSuggestionWhyNoRating;
+
+  /// Under the batch: a new batch that skips every title shown on this card since Kids opened. Skipped titles can come back next time.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest more'**
+  String get kidsSuggestionMore;
+
+  /// When the card has nothing to show: try again, searching deeper.
+  ///
+  /// In en, this message translates to:
+  /// **'Show suggestions'**
+  String get kidsSuggestionShow;
+
+  /// Tooltip of the ↻ in the card's header: asks this child's batch again without reloading Kids.
+  ///
+  /// In en, this message translates to:
+  /// **'New suggestions for {name}'**
+  String kidsSuggestionRefresh(String name);
+
+  /// Toast after ↻.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions updated'**
+  String get kidsSuggestionUpdated;
+
+  /// The card when even the deeper search finds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new for {name}'**
+  String kidsSuggestionEmptyTitle(String name);
+
+  /// Under the empty title: why there is nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can already see every title within their age on the server, or it’s set aside.'**
+  String kidsSuggestionEmptyBody(String name);
+
+  /// Opens Titles not for a child in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{Set aside: {count}}}'**
+  String kidsSuggestionSetAside(int count);
+
+  /// Opens the same assign sheet as giving from the Library, with this child already switched on.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get kidsSuggestionAdd;
+
+  /// Sets the title aside for the period chosen in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get kidsSuggestionNotNow;
+
+  /// In the row's menu: never suggest this title to this child. Kept off the row so it is not tapped by mistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for {name}'**
+  String kidsSuggestionNotFor(String name);
+
+  /// Toast after Not now, with Undo. {period} is one of the period strings, such as '3 months'.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden for {period}'**
+  String kidsSuggestionHidden(String period);
+
+  /// Toast after Not for this child, with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Won\'t be suggested to {name} again'**
+  String kidsSuggestionNever(String name);
+
+  /// How long Not now lasts; the default.
+  ///
+  /// In en, this message translates to:
+  /// **'3 months'**
+  String get suggestionsPeriodThreeMonths;
+
+  /// How long Not now lasts.
+  ///
+  /// In en, this message translates to:
+  /// **'6 months'**
+  String get suggestionsPeriodSixMonths;
+
+  /// How long Not now lasts.
+  ///
+  /// In en, this message translates to:
+  /// **'1 year'**
+  String get suggestionsPeriodOneYear;
+
   /// Introduces the labels an allow-list child's access is built from.
   ///
   /// In en, this message translates to:
@@ -607,6 +794,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To change them, open Jellyfin and go to Dashboard → Users → {name} → Parental Control.'**
   String kidsServerExplainWhere(String name);
+
+  /// Fourth paragraph. The rating limit and the hours are enforced by the server, so they hold in every Jellyfin app; a TV app's own kids mode only locks that app's menus and adds its own lists, it does not filter by the child's Jellyfin settings. It names no app on purpose. The last sentence: such a lock still lets the child switch to another account saved in the app, unless that account needs a sign-in PIN. 'PIN' is the app's sign-in PIN, not the kids-mode PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'All of this follows {name} into every app signed in as {name}, on the TV as on a phone. A TV app\'s own kids mode is a lock, not a filter: turn it on while the app is signed in as {name}, never as you. On a TV, keep only {name}\'s account in the app, or give the others a PIN.'**
+  String kidsServerExplainApps(String name);
 
   /// Third paragraph. The birth year sits one line above the rating limit and sounds like it should drive it; it does not.
   ///
@@ -695,13 +888,13 @@ abstract class AppLocalizations {
   /// Result line when a child is selected. Says what has not been handed over, NOT what the child can see — the second is the server's answer and includes the rating cap.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} thing {name} hasn\'t got yet} other{{count} things {name} hasn\'t got yet}}'**
+  /// **'{count, plural, one{{count} title {name} hasn\'t got yet} other{{count} titles {name} hasn\'t got yet}}'**
   String libraryNotYetGiven(int count, String name);
 
   /// Result line when the selected child is on a block-list, where a label takes a title away rather than handing it over. The mirror of libraryNotYetGiven, and the same caution applies: it counts labels, not what the child can see.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} thing kept from {name}} other{{count} things kept from {name}}}'**
+  /// **'{count, plural, one{{count} title kept from {name}} other{{count} titles kept from {name}}}'**
   String libraryWithheld(int count, String name);
 
   /// The result line while a search is active. The server orders a search by its own relevance and ignores the sort chosen in Settings, so the line says so. {line} is the ordinary result line, e.g. '12 things'.
@@ -713,7 +906,7 @@ abstract class AppLocalizations {
   /// Result line when no child is selected.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} thing} other{{count} things}}'**
+  /// **'{count, plural, one{{count} title} other{{count} titles}}'**
   String libraryItemCount(int count);
 
   /// Leaves the what-a-child-can-see view for the giving grid.
@@ -1189,6 +1382,528 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide what a child already has'**
   String get settingsHideShared;
+
+  /// Settings section heading: how age ratings are read, for suggestions only.
+  ///
+  /// In en, this message translates to:
+  /// **'Age ratings'**
+  String get settingsSectionRatings;
+
+  /// Settings row and page title: how this household reads age ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'How ratings read here'**
+  String get ratingsHowRead;
+
+  /// Small tag beside a new Settings row, until it is first opened.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW'**
+  String get ratingsNew;
+
+  /// Under 'How ratings read here'. {ratings} is ratingsCount, {toPlace} is ratingsToPlaceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Household table · {ratings} · {toPlace}'**
+  String ratingsHouseholdSub(String ratings, String toPlace);
+
+  /// Under 'How ratings read here' when every rating has an age. {ratings} is ratingsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Household table · {ratings}'**
+  String ratingsHouseholdSubPlaced(String ratings);
+
+  /// Under 'How ratings read here' while the library's ratings are read, or when they couldn't be.
+  ///
+  /// In en, this message translates to:
+  /// **'Household table'**
+  String get ratingsHouseholdSubLoading;
+
+  /// How many different age ratings the library has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no ratings} one{1 rating} other{{count} ratings}}'**
+  String ratingsCount(int count);
+
+  /// How many ratings have no age yet and wait for the parent to place them.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 to place} other{{count} to place}}'**
+  String ratingsToPlaceCount(int count);
+
+  /// Under a child's name: the age their suggestions stay within.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {age}'**
+  String ratingsLineUpTo(int age);
+
+  /// Under a child's name, with the ratings answered for this child. {exceptions} is ratingsExceptionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {age} · {exceptions}'**
+  String ratingsLineWithExceptions(int age, String exceptions);
+
+  /// How many ratings a parent answered for this child.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 exception} other{{count} exceptions}}'**
+  String ratingsExceptionCount(int count);
+
+  /// Under a child's name when neither a line nor a birth year is set.
+  ///
+  /// In en, this message translates to:
+  /// **'No age yet: set a birth year on the child\'s card'**
+  String get ratingsLineNone;
+
+  /// Title of the dialog that sets the age a child's suggestions stay within.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions for {name}: up to'**
+  String ratingsLinePickTitle(String name);
+
+  /// Option in that dialog: follow the child's birth year.
+  ///
+  /// In en, this message translates to:
+  /// **'From the birth year (up to {age})'**
+  String ratingsLineFromBirthYear(int age);
+
+  /// Option in that dialog when the child has no birth year.
+  ///
+  /// In en, this message translates to:
+  /// **'From the birth year (none set yet)'**
+  String get ratingsLineFromBirthYearUnset;
+
+  /// Under the Age ratings section in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Only what Garfin suggests. The server\'s limits and labels still decide what a child can open.'**
+  String get ratingsNote;
+
+  /// At the top of 'How ratings read here'.
+  ///
+  /// In en, this message translates to:
+  /// **'How this household reads ratings, set once. It changes only what Garfin suggests: a title the server hides stays hidden.'**
+  String get ratingsTableLead;
+
+  /// Group heading: ratings with no age, for the parent to place.
+  ///
+  /// In en, this message translates to:
+  /// **'To place'**
+  String get ratingsToPlace;
+
+  /// Group heading: ratings this household placed itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed here'**
+  String get ratingsPlaced;
+
+  /// Group heading: Swiss ratings (CH-x).
+  ///
+  /// In en, this message translates to:
+  /// **'Swiss'**
+  String get ratingsSwiss;
+
+  /// Group heading: French film ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'French cinema'**
+  String get ratingsFrenchCinema;
+
+  /// Group heading: French television ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'French TV'**
+  String get ratingsFrenchTv;
+
+  /// Group heading: German (FSK) ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'German'**
+  String get ratingsGerman;
+
+  /// Group heading: British (BBFC) ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'British'**
+  String get ratingsBritish;
+
+  /// Group heading: US film ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'US film'**
+  String get ratingsUsFilm;
+
+  /// Group heading: US television ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'US TV'**
+  String get ratingsUsTv;
+
+  /// Group heading: ratings whose age is the number in their name.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from the name'**
+  String get ratingsFromName;
+
+  /// Group heading: ratings only the server's ladder knows.
+  ///
+  /// In en, this message translates to:
+  /// **'From the server'**
+  String get ratingsFromServer;
+
+  /// Under 'From the server'.
+  ///
+  /// In en, this message translates to:
+  /// **'Used only for a rating this table doesn\'t have'**
+  String get ratingsFromServerSub;
+
+  /// Beside a rating to place: how many titles carry it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 title} other{{count} titles}}'**
+  String ratingsTitles(int count);
+
+  /// Button beside a rating to place: give it an age.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get ratingsPlace;
+
+  /// A rating's age when it is for everyone.
+  ///
+  /// In en, this message translates to:
+  /// **'all ages'**
+  String get ratingsAllAges;
+
+  /// A rating's age: from this age up.
+  ///
+  /// In en, this message translates to:
+  /// **'{age}+'**
+  String ratingsAgePlus(int age);
+
+  /// Title of the dialog that places a rating. {rating} is its code, such as NR.
+  ///
+  /// In en, this message translates to:
+  /// **'What age is {rating} for?'**
+  String ratingsPlaceTitle(String rating);
+
+  /// In the placing dialog of a rating this household placed: take the placement away.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back'**
+  String get ratingsPutBack;
+
+  /// On 'How ratings read here' when the library couldn't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the library\'s ratings.'**
+  String get ratingsLoadError;
+
+  /// On 'How ratings read here' when no title carries a rating.
+  ///
+  /// In en, this message translates to:
+  /// **'No title in the library has an age rating yet.'**
+  String get ratingsEmpty;
+
+  /// At the foot of 'How ratings read here': opens the ruler.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the ruler'**
+  String get ratingsOpenRuler;
+
+  /// On 'How ratings read here': opens the rating posters.
+  ///
+  /// In en, this message translates to:
+  /// **'Tune with posters'**
+  String get ratingsTunePosters;
+
+  /// Title of the child chooser before the rating posters.
+  ///
+  /// In en, this message translates to:
+  /// **'Tune for which child?'**
+  String get postersWhichChild;
+
+  /// Over each rating poster.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this OK for {name}?'**
+  String postersQuestion(String name);
+
+  /// Under the posters' progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {total}'**
+  String postersProgress(int position, int total);
+
+  /// On a rating poster: shows the poster's rating, hidden until asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Show its rating'**
+  String get postersShowRating;
+
+  /// A rating poster's answer: never suggest this rating to the child.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get postersNo;
+
+  /// A rating poster's answer: suggest this rating with the child's 'a bit above' line.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit young'**
+  String get postersBitYoung;
+
+  /// A rating poster's answer: within the child's line.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get postersYes;
+
+  /// Under the rating poster's answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Each answer places a rating, not just this film: the next posters come from other ratings.'**
+  String get postersHint;
+
+  /// On a poster with an open rating (TP): why the answer is for this film alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {rating}: no law restricts it, which doesn\'t make it a children\'s film. Your answer counts for this film only.'**
+  String postersOpenBanner(String rating);
+
+  /// Under an open rating's poster, in place of the usual hint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a {rating} poster the answer places the film, not {rating}: the next poster comes from another rating.'**
+  String postersOpenHint(String rating);
+
+  /// When the rating posters run out.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No rating answered for {name}.} one{1 rating answered for {name}.} other{{count} ratings answered for {name}.}}'**
+  String postersDone(int count, String name);
+
+  /// On the rating posters when no rating is left to ask about.
+  ///
+  /// In en, this message translates to:
+  /// **'Every rating in this library already has an answer for {name}.'**
+  String postersNothingLeft(String name);
+
+  /// Under the posters' last page.
+  ///
+  /// In en, this message translates to:
+  /// **'The ruler shows them all and changes any of them. It changes only what Garfin suggests.'**
+  String get postersDoneNote;
+
+  /// Closes the rating posters.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get postersFinish;
+
+  /// Title of the ruler page.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings on a ruler'**
+  String get ratingsRulerTitle;
+
+  /// At the top of the ruler page.
+  ///
+  /// In en, this message translates to:
+  /// **'Every rating found in your library, with how many titles carry it. Drag a chip to move it, or tap it.'**
+  String get ratingsRulerLead;
+
+  /// On the ruler, the label of a child's line.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · up to {age}'**
+  String ratingsRulerLine(String name, int age);
+
+  /// On the ruler: heading over the ratings with no age.
+  ///
+  /// In en, this message translates to:
+  /// **'Not placed yet'**
+  String get ratingsNotPlaced;
+
+  /// Under the ruler: how many titles in the library can be suggested to the child shown. Only suggested: nothing is given.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 title can be suggested for {name}} other{{count} titles can be suggested for {name}}}'**
+  String ratingsSuggestable(int count, String name);
+
+  /// Under the ruler, for a child with no line and no cap: nothing can be suggested yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no line yet: set a birth year or an age in Settings'**
+  String ratingsRulerNoLine(String name);
+
+  /// Settings section for the suggestions shown on each child's card on Kids.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions'**
+  String get settingsSectionSuggestions;
+
+  /// No description provided for @ratingsOpenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'TP only says no law restricts a film, not that it is made for children. A TP title is suggested only with a children\'s sign (a children\'s genre or library), until you place TP at an age.'**
+  String get ratingsOpenNote;
+
+  /// No description provided for @titleReadsHere.
+  ///
+  /// In en, this message translates to:
+  /// **'How it reads here'**
+  String get titleReadsHere;
+
+  /// No description provided for @titleReadsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} · {reading}'**
+  String titleReadsLine(String rating, String reading);
+
+  /// No description provided for @titleReadsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'all ages, only with a children\'s sign'**
+  String get titleReadsOpen;
+
+  /// No description provided for @titleReadsUnrated.
+  ///
+  /// In en, this message translates to:
+  /// **'offered only with a children\'s sign'**
+  String get titleReadsUnrated;
+
+  /// No description provided for @titleReadsUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'no age known here: left out of suggestions'**
+  String get titleReadsUnknown;
+
+  /// No description provided for @titleNoRating.
+  ///
+  /// In en, this message translates to:
+  /// **'No rating'**
+  String get titleNoRating;
+
+  /// No description provided for @titleReadsPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'placed here: {age}'**
+  String titleReadsPlaced(String age);
+
+  /// No description provided for @placeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Place this title'**
+  String get placeTitle;
+
+  /// No description provided for @placeTitleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'For this title only, for every child, kept on this phone. The server\'s limits still decide what a child can open.'**
+  String get placeTitleNote;
+
+  /// No description provided for @placeTitleHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What age is {title} for?'**
+  String placeTitleHeading(String title);
+
+  /// How long a title set aside with Not now stays out of a child's suggestions. Opens a choice of 3 months, 6 months or 1 year.
+  ///
+  /// In en, this message translates to:
+  /// **'“Not now” lasts'**
+  String get settingsNotNowLasts;
+
+  /// Opens the list of titles set aside for good, per child.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles not for a child'**
+  String get settingsNotForList;
+
+  /// Settings row, under Suggestions: opens the order of the kinds of suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Order of suggestions'**
+  String get settingsSuggestionOrder;
+
+  /// Under 'Order of suggestions' in Settings: the kind listed first.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} first'**
+  String settingsSuggestionOrderSub(String kind);
+
+  /// At the top of 'Order of suggestions'.
+  ///
+  /// In en, this message translates to:
+  /// **'Each child gets five suggestions at a time, taken in this order. Drag a kind to move it. Within a kind, the order stays as it is.'**
+  String get settingsSuggestionOrderLead;
+
+  /// On 'Order of suggestions': puts the kinds back in their first order.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the default order'**
+  String get settingsSuggestionOrderReset;
+
+  /// A kind of suggestion: titles within the child's age.
+  ///
+  /// In en, this message translates to:
+  /// **'Within their age'**
+  String get suggestionGroupWithinAge;
+
+  /// A kind of suggestion: titles up to two years above the child's age.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit above their age'**
+  String get suggestionGroupAboveAge;
+
+  /// A kind of suggestion: titles sharing a genre with one the child watched.
+  ///
+  /// In en, this message translates to:
+  /// **'Same genre as what they watched'**
+  String get suggestionGroupSameGenre;
+
+  /// A kind of suggestion: titles with no age rating, with a children's sign.
+  ///
+  /// In en, this message translates to:
+  /// **'No age rating'**
+  String get suggestionGroupUnrated;
+
+  /// Under 'Titles not for a child': how many, and where they are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet, kept on this phone} one{{count} title, kept on this phone} other{{count} titles, kept on this phone}}'**
+  String settingsNotForCount(int count);
+
+  /// Title of the page listing titles never suggested to a child.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles not for a child'**
+  String get notForTitle;
+
+  /// Explains the page, and that Undo is not giving.
+  ///
+  /// In en, this message translates to:
+  /// **'These are never suggested to that child. Undo puts a title back among the suggestions; it doesn\'t give it.'**
+  String get notForLead;
+
+  /// Where these lists live: on this phone only, by design.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept on this phone. Another parent\'s phone has its own list.'**
+  String get notForKeptHere;
+
+  /// The page when every list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No titles set aside.'**
+  String get notForEmpty;
+
+  /// In place of a title the server no longer has.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer on the server'**
+  String get notForGone;
 
   /// Light, dark or follow the phone.
   ///
@@ -1970,6 +2685,12 @@ abstract class AppLocalizations {
   /// **'{given} of {total} given to {name}'**
   String collectionGivenSome(int given, int total, String name);
 
+  /// The short count beside a collection's title: titles given to this child out of the whole set, e.g. 3/5.
+  ///
+  /// In en, this message translates to:
+  /// **'{given}/{total}'**
+  String collectionGivenFraction(int given, int total);
+
   /// The whole set. Its own string rather than a plural of the partial one, because 'All 8' is the sentence a parent is looking for and '8 of 8' reads like a coincidence.
   ///
   /// In en, this message translates to:
@@ -1995,8 +2716,7 @@ abstract class AppLocalizations {
   String collectionKeptAll(int total, String name);
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -2005,8 +2725,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'fr'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

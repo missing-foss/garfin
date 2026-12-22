@@ -13,11 +13,7 @@ import '../l10n/gen/app_localizations.dart';
 /// never logged — the no-`print` gate plus `redactSecrets` cover the accidental
 /// route into a log; not writing one is what covers the deliberate one.
 class PasswordSignInForm extends StatefulWidget {
-  const PasswordSignInForm({
-    super.key,
-    required this.busy,
-    required this.onSubmit,
-  });
+  const PasswordSignInForm({super.key, required this.busy, required this.onSubmit});
 
   final bool busy;
   final void Function(String username, String password) onSubmit;
@@ -52,10 +48,7 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
           enabled: !widget.busy,
           autocorrect: false,
           textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: l10n.usernameLabel,
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(labelText: l10n.usernameLabel, border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -80,11 +73,7 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
         FilledButton(
           onPressed: widget.busy ? null : _submit,
           child: widget.busy
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
               : Text(l10n.signInAction),
         ),
       ],

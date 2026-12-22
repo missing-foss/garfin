@@ -15,10 +15,16 @@ import '../models/auth_session.dart';
 import '../models/jellyfin_user.dart';
 import '../models/kid_summary.dart';
 import '../models/library_filters.dart';
+import '../screens/not_for_screen.dart';
 import '../providers/app_providers.dart';
 import '../providers/home_tab_providers.dart';
 import '../providers/kids_providers.dart';
 import '../providers/library_providers.dart';
+import '../providers/suggestion_providers.dart';
+import '../models/suggestion.dart';
+import 'assign_result_toast.dart' show assignToastDuration;
+import 'assign_sheet.dart';
+import 'kid_suggestions.dart';
 import '../repositories/jellyfin_exception.dart';
 import 'error_notice.dart';
 import '../repositories/birth_year_store.dart';
@@ -44,12 +50,7 @@ double kidAvatarRadius(int children) => switch (children) {
 };
 
 class KidCard extends ConsumerStatefulWidget {
-  const KidCard({
-    super.key,
-    required this.kid,
-    required this.session,
-    this.avatarRadius = 24,
-  });
+  const KidCard({super.key, required this.kid, required this.session, this.avatarRadius = 24});
 
   final KidSummary kid;
   final AuthSession session;
@@ -72,6 +73,174 @@ class _KidCardState extends ConsumerState<KidCard> {
 
   KidSummary get kid => widget.kid;
   AuthSession get session => widget.session;
+
+  /// The batch this card first showed, the kinds it was asked for with, and
+  /// the titles that have since left it.
+  ///
+  /// **Kept here, not re-read from the provider**: every write refreshes the
+  /// Kids overview, which asks for a new batch, and the approved behaviour is
+  /// that a batch is not topped up until Kids next loads (mock K5). So rows
+  /// only ever leave this list; a new one is taken when the card is built
+  /// afresh or the films/series choice changes.
+  List<Suggestion>? _batch;
+  SuggestionKinds? _batchKinds;
+  final Set<String> _gone = <String>{};
+
+  /// Every title shown on this card since its batch was last asked from the
+  /// top: *Suggest more* leaves them out. Only here, so closing Kids forgets
+  /// it, and they can come back next time (mock M2).
+  final Set<String> _shown = <String>{};
+
+  /// The batch on the card came from a deeper search (mock M4).
+  bool _searchedDeeper = false;
+  bool _busy = false;
+
+  ChildLibrariesRequest get _request => ChildLibrariesRequest(session: session, childId: kid.user.id);
+
+  List<Suggestion> _suggestions(SuggestionKinds kinds) {
+    final batch = ref.watch(kidSuggestionsProvider(_request));
+    if (_batchKinds != kinds) {
+      _batch = null;
+      _gone.clear();
+      _shown.clear();
+      _searchedDeeper = false;
+    }
+    // A failed batch draws nothing: suggestions are an offer, and the card's
+    // other halves stand on their own without them.
+    if (_batch == null && batch.hasValue && !batch.isLoading) {
+      _batch = batch.requireValue;
+      _batchKinds = kinds;
+      _shown.addAll(_batch!.map((s) => s.item.id));
+    }
+    return [
+      for (final s in _batch ?? const <Suggestion>[])
+        if (!_gone.contains(s.item.id)) s,
+    ];
+  }
+
+  /// The same test `SuggestionsRepository.batchFor` makes before asking
+  /// anything: with neither, it suggests nothing.
+  bool get _needsLimit =>
+      (kid.mode == ShortlistMode.allow || kid.mode == ShortlistMode.block) &&
+      kid.user.policy.maxParentalRating == null &&
+      kid.birthYear == null;
+
+  /// *Suggest more* and *Show suggestions*: a new batch, without the titles
+  /// shown since Kids opened, reading deeper when too few are left. Leaving
+  /// the card stops the reading: nothing pages on in the background.
+  Future<void> _more() async {
+    setState(() => _busy = true);
+    try {
+      final next = await ref.read(deeperSuggestionsProvider)(_request, {..._shown}, cancelled: () => !mounted);
+      if (!mounted) return;
+      setState(() {
+        _batch = next;
+        _gone.clear();
+        _shown.addAll(next.map((s) => s.item.id));
+        _searchedDeeper = true;
+      });
+    } catch (_) {
+      // As a failed first batch: nothing new drawn, the card stays as it was.
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// ↻: this child's batch asked again from the top, without reloading Kids.
+  /// Titles shown before can come back: only *Suggest more* skips them.
+  Future<void> _refresh() async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final updated = AppLocalizations.of(context).kidsSuggestionUpdated;
+    setState(() {
+      _busy = true;
+      _batch = null;
+      _gone.clear();
+      _shown.clear();
+      _searchedDeeper = false;
+    });
+    ref.invalidate(kidSuggestionDepthProvider(_request));
+    try {
+      ref.invalidate(kidSuggestionsProvider(_request));
+      await ref.read(kidSuggestionsProvider(_request).future);
+      messenger?.showSnackBar(SnackBar(content: Text(updated)));
+    } catch (_) {
+      // A failed batch draws nothing, as on load.
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _leave(String itemId, {bool back = false}) {
+    if (!mounted) return;
+    setState(() => back ? _gone.remove(itemId) : _gone.add(itemId));
+  }
+
+  /// A suggestion's poster or title opens the title as the Library does: its
+  /// detail, and who has it. Nothing is switched on for this child; if the
+  /// parent gives it from there, the row leaves as after Add.
+  void _open(Suggestion s) =>
+      unawaited(showAssignSheet(context, session: session, item: s.item, onApplied: () => _leave(s.item.id)));
+
+  /// **Add** goes through the same sheet, preview, write and undo as giving
+  /// from the Library, with this child already switched on (mock K4). The row
+  /// leaves only once a write went through.
+  void _add(Suggestion s) => unawaited(
+    showAssignSheet(
+      context,
+      session: session,
+      item: s.item,
+      preselectChildId: kid.user.id,
+      onApplied: () => _leave(s.item.id),
+    ),
+  );
+
+  Future<void> _notNow(Suggestion s) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final store = ref.read(suggestionChoicesStoreProvider);
+    await store.putNotNow(kid.user.id, s.item.id, now: DateTime.now());
+    _leave(s.item.id);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.kidsSuggestionHidden(notNowPeriodText(l10n, ref.read(notNowPeriodProvider)))),
+        duration: assignToastDuration,
+        // Explicit, as for the assign toast: an action-bearing toast otherwise
+        // never leaves.
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.assignUndo,
+          onPressed: () async {
+            await store.clearNotNow(kid.user.id, s.item.id);
+            _leave(s.item.id, back: true);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _notFor(Suggestion s) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final lists = ref.read(notForListsProvider.notifier);
+    await lists.add(kid.user.id, s.item.id);
+    _leave(s.item.id);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.kidsSuggestionNever(kid.user.name)),
+        duration: assignToastDuration,
+        // Explicit, as for the assign toast: an action-bearing toast otherwise
+        // never leaves.
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.assignUndo,
+          onPressed: () async {
+            await lists.remove(kid.user.id, s.item.id);
+            _leave(s.item.id, back: true);
+          },
+        ),
+      ),
+    );
+  }
 
   /// Pick this child and go to the Library, in that order.
   ///
@@ -96,9 +265,7 @@ class _KidCardState extends ConsumerState<KidCard> {
   void _pick(WidgetRef ref) {
     ref.read(pickingForProvider.notifier).select(kid.user.id);
     ref.read(libraryViewProvider.notifier).set(LibraryView.given);
-    ref.read(libraryFiltersProvider.notifier).set(
-          ref.read(libraryFiltersProvider).copyWith(withinCap: true),
-        );
+    ref.read(libraryFiltersProvider.notifier).set(ref.read(libraryFiltersProvider).copyWith(withinCap: true));
     ref.read(homeTabProvider.notifier).go(HomeTab.library);
   }
 
@@ -107,6 +274,8 @@ class _KidCardState extends ConsumerState<KidCard> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final conflicting = kid.mode == ShortlistMode.conflicting;
+    final kinds = ref.watch(suggestionKindsProvider(kid.user.id));
+    final suggestions = _suggestions(kinds);
 
     // **A column of cards, not one card with headings.** What the tap reveals
     // is two unrelated things: what Jellyfin enforces on the account, and what
@@ -143,11 +312,7 @@ class _KidCardState extends ConsumerState<KidCard> {
                       child: InkWell(
                         customBorder: const CircleBorder(),
                         onTap: () => _pick(ref),
-                        child: UserAvatar(
-                          name: kid.user.name,
-                          avatarUrl: kid.avatarUrl,
-                          radius: widget.avatarRadius,
-                        ),
+                        child: UserAvatar(name: kid.user.name, avatarUrl: kid.avatarUrl, radius: widget.avatarRadius),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -168,12 +333,21 @@ class _KidCardState extends ConsumerState<KidCard> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      kid.user.name,
-                                      style: theme.textTheme.titleMedium,
-                                    ),
+                                    Text(kid.user.name, style: theme.textTheme.titleMedium),
                                     const SizedBox(height: 2),
                                     _AgeLine(kid: kid, session: session),
+                                    // Drawn only when there is something to
+                                    // say: nothing rather than "0 suggestions"
+                                    // (mock K1).
+                                    if (suggestions.isNotEmpty)
+                                      Text(
+                                        l10n.kidsSuggestionCount(suggestions.length),
+                                        key: const Key('kid-suggestion-count'),
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: theme.colorScheme.primary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -204,9 +378,7 @@ class _KidCardState extends ConsumerState<KidCard> {
                 if (conflicting) ...[
                   Text(
                     l10n.kidsModeConflictingDetail,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -227,11 +399,7 @@ class _KidCardState extends ConsumerState<KidCard> {
                     child: TextButton.icon(
                       icon: const Icon(Icons.phonelink_lock_outlined, size: 18),
                       label: Text(l10n.deviceSignInAction),
-                      onPressed: () => showDeviceSignInSheet(
-                        context,
-                        session: session,
-                        child: kid.user,
-                      ),
+                      onPressed: () => showDeviceSignInSheet(context, session: session, child: kid.user),
                     ),
                   ),
                 ],
@@ -275,9 +443,7 @@ class _KidCardState extends ConsumerState<KidCard> {
                       Flexible(
                         child: Text(
                           l10n.kidsServerSection(kid.user.name),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                          style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                         ),
                       ),
                       // The tap the mode label used to promise and not have. One
@@ -303,10 +469,7 @@ class _KidCardState extends ConsumerState<KidCard> {
                   // rating cap and not the hours summarises half a parental control
                   // and reads as the whole of one.
                   const SizedBox(height: 4),
-                  Text(
-                    _scheduleLabel(context, l10n),
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  Text(_scheduleLabel(context, l10n), style: theme.textTheme.bodySmall),
 
                   // **The labels, said rather than shown bare.** A row of
                   // chips under two sentences was a list with no verb: it
@@ -322,9 +485,7 @@ class _KidCardState extends ConsumerState<KidCard> {
                   if (kid.tags.isNotEmpty && !conflicting) ...[
                     const SizedBox(height: 8),
                     Text(
-                      kid.mode == ShortlistMode.allow
-                          ? l10n.kidsLabelsAllow
-                          : l10n.kidsLabelsBlock,
+                      kid.mode == ShortlistMode.allow ? l10n.kidsLabelsAllow : l10n.kidsLabelsBlock,
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 6),
@@ -341,7 +502,6 @@ class _KidCardState extends ConsumerState<KidCard> {
                       ],
                     ),
                   ],
-
                 ],
               ),
             ),
@@ -362,15 +522,44 @@ class _KidCardState extends ConsumerState<KidCard> {
                 children: [
                   Text(
                     l10n.kidsLibrariesSection(kid.user.name),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                   _PerLibrary(session: session, kid: kid),
                 ],
               ),
             ),
           ),
+          // Neither a rating limit nor a birth year: no suggestions can be
+          // made, and the card says why instead of staying silent.
+          if (_needsLimit) ...[
+            const SizedBox(height: 12),
+            KidSuggestionsNeedLimit(childName: kid.user.name),
+          ]
+          // Once a batch is in, the card stays even when it is empty: *Show
+          // suggestions* is how the parent asks again (mock M4). While the
+          // first batch is loading there is no card yet.
+          else if (_batch != null || suggestions.isNotEmpty || kinds != SuggestionKinds.both) ...[
+            const SizedBox(height: 12),
+            KidSuggestionsCard(
+              childName: kid.user.name,
+              serverUrl: session.serverUrl,
+              byAge: kid.user.policy.maxParentalRating == null,
+              kinds: kinds,
+              suggestions: suggestions,
+              onKinds: (value) => ref.read(suggestionKindsProvider(kid.user.id).notifier).set(value),
+              onOpen: _open,
+              onAdd: _add,
+              onNotNow: _notNow,
+              onNotFor: _notFor,
+              onMore: _more,
+              onRefresh: _refresh,
+              busy: _busy,
+              searchedDeeper: _searchedDeeper,
+              setAsideCount: ref.read(suggestionChoicesStoreProvider).notFor(kid.user.id).length,
+              onSetAside: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NotForScreen(session: session))),
+            ),
+          ],
         ],
       ],
     );
@@ -408,11 +597,7 @@ class _KidCardState extends ConsumerState<KidCard> {
   /// beside the seven days — ten in total, and the three are what a parent
   /// most often picks. The seven come from `intl` rather than the catalogue,
   /// so they are named the way the reader's locale names them.
-  static String _dayLabel(
-    BuildContext context,
-    AppLocalizations l10n,
-    String day,
-  ) {
+  static String _dayLabel(BuildContext context, AppLocalizations l10n, String day) {
     switch (day) {
       case 'Everyday':
         return l10n.kidsScheduleEveryday;
@@ -460,9 +645,7 @@ class _KidCardState extends ConsumerState<KidCard> {
     final name = kid.ratingCapName;
     if (name != null) return l10n.kidsRatingCap(name);
     final sub = kid.user.policy.maxParentalSubRating ?? 0;
-    return sub == 0
-        ? l10n.kidsRatingCapValue(value)
-        : l10n.kidsRatingCapPair(value, sub);
+    return sub == 0 ? l10n.kidsRatingCapValue(value) : l10n.kidsRatingCapPair(value, sub);
   }
 }
 
@@ -476,57 +659,53 @@ class _KidCardState extends ConsumerState<KidCard> {
 /// It states the read-only boundary plainly. Ground rule 8 is a deliberate
 /// design commitment, and a limit nobody explains reads as a missing feature.
 void _explain(BuildContext context, AppLocalizations l10n, String name) {
-  unawaited(showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) {
-      final theme = Theme.of(context);
-      return SafeArea(
-        // **Scrollable, not a bare `Column`.** Four paragraphs of explanation
-        // overflow a modal sheet on a short screen — caught by a test on an
-        // 800x600 surface, and a large text scale would do the same on any
-        // phone. An explanation that clips is worse than none, because the
-        // part it cuts is the part nobody has read yet.
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.kidsServerSection(name), style: theme.textTheme.titleMedium),
-              const SizedBox(height: 12),
-              Text(
-                l10n.kidsServerExplainMode(name),
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.kidsServerExplainPolicy(name),
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 8),
-              // The path is Jellyfin's own menu names, read out of the
-              // 10.11.11 web client's strings rather than remembered: the
-              // issue that asked for this line flagged that a wrong path is
-              // worse than none, and it is the kind of claim that reads as
-              // verified whether or not it was.
-              Text(
-                l10n.kidsServerExplainWhere(name),
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.kidsServerExplainBirthYear,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+  unawaited(
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        final theme = Theme.of(context);
+        return SafeArea(
+          // **Scrollable, not a bare `Column`.** Four paragraphs of explanation
+          // overflow a modal sheet on a short screen — caught by a test on an
+          // 800x600 surface, and a large text scale would do the same on any
+          // phone. An explanation that clips is worse than none, because the
+          // part it cuts is the part nobody has read yet.
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.kidsServerSection(name), style: theme.textTheme.titleMedium),
+                const SizedBox(height: 12),
+                Text(l10n.kidsServerExplainMode(name), style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 8),
+                Text(l10n.kidsServerExplainPolicy(name), style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 8),
+                // The path is Jellyfin's own menu names, read out of the
+                // 10.11.11 web client's strings rather than remembered: the
+                // issue that asked for this line flagged that a wrong path is
+                // worse than none, and it is the kind of claim that reads as
+                // verified whether or not it was.
+                Text(l10n.kidsServerExplainWhere(name), style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 8),
+                // Names no app: what holds everywhere is the server's policy;
+                // an app's own kids mode is only a lock on that app, and it
+                // still offers Switch user to any saved account without a PIN.
+                Text(l10n.kidsServerExplainApps(name), style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.kidsServerExplainBirthYear,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
-    },
-  ));
+        );
+      },
+    ),
+  );
 }
 
 class _AgeLine extends ConsumerWidget {
@@ -557,9 +736,7 @@ class _AgeLine extends ConsumerWidget {
             child: Text(
               age == null ? l10n.kidsAgeUnknown : l10n.kidsAgeYears(age),
               style: theme.textTheme.bodySmall?.copyWith(
-                color: age == null
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurfaceVariant,
+                color: age == null ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -597,9 +774,7 @@ class _BirthYearDialog extends StatefulWidget {
 }
 
 class _BirthYearDialogState extends State<_BirthYearDialog> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initial?.toString() ?? '',
-  );
+  late final TextEditingController _controller = TextEditingController(text: widget.initial?.toString() ?? '');
   String? _error;
 
   @override
@@ -624,28 +799,18 @@ class _BirthYearDialogState extends State<_BirthYearDialog> {
             controller: _controller,
             keyboardType: TextInputType.number,
             autofocus: true,
-            decoration: InputDecoration(
-              labelText: l10n.kidsBirthYearTitle,
-              errorText: _error,
-            ),
+            decoration: InputDecoration(labelText: l10n.kidsBirthYearTitle, errorText: _error),
           ),
         ],
       ),
       actions: [
         if (widget.initial != null)
           TextButton(
-            onPressed: () =>
-                Navigator.of(context).pop(const _BirthYearResult(null)),
+            onPressed: () => Navigator.of(context).pop(const _BirthYearResult(null)),
             child: Text(l10n.kidsBirthYearClear),
           ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancelAction),
-        ),
-        FilledButton(
-          onPressed: () => _save(context),
-          child: Text(l10n.saveAction),
-        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancelAction)),
+        FilledButton(onPressed: () => _save(context), child: Text(l10n.saveAction)),
       ],
     );
   }
@@ -663,12 +828,7 @@ class _BirthYearDialogState extends State<_BirthYearDialog> {
 
     final year = int.tryParse(text);
     if (year == null || !BirthYearStore.isPlausible(year)) {
-      setState(
-        () => _error = l10n.kidsBirthYearInvalid(
-          BirthYearStore.minYear,
-          BirthYearStore.maxYear,
-        ),
-      );
+      setState(() => _error = l10n.kidsBirthYearInvalid(BirthYearStore.minYear, BirthYearStore.maxYear));
       return;
     }
     Navigator.of(context).pop(_BirthYearResult(year));
@@ -692,11 +852,7 @@ class _PerLibrary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final counts = ref.watch(
-      childLibraryCountsProvider(
-        ChildLibrariesRequest(session: session, childId: kid.user.id),
-      ),
-    );
+    final counts = ref.watch(childLibraryCountsProvider(ChildLibrariesRequest(session: session, childId: kid.user.id)));
 
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -704,22 +860,15 @@ class _PerLibrary extends ConsumerWidget {
         // Small and in place: the row has already opened, so a full-width
         // spinner would push the card around for something that is about to
         // be four lines of text.
-        loading: () => const Padding(
-          padding: EdgeInsets.symmetric(vertical: 4),
-          child: LinearProgressIndicator(),
-        ),
+        loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: LinearProgressIndicator()),
         // The card keeps everything else it was saying. A breakdown that could
         // not be fetched is not a reason to lose the numbers above it.
         error: (error, _) => Text(
           jellyfinErrorText(
             l10n,
-            error is JellyfinException
-                ? error
-                : const JellyfinException(JellyfinErrorKind.server),
+            error is JellyfinException ? error : const JellyfinException(JellyfinErrorKind.server),
           ),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.error,
-          ),
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
         ),
         // **Most-seen first.** Sorted here rather than by the server: the
         // rows come from one `/Items` count per library, so there is no single
@@ -729,23 +878,15 @@ class _PerLibrary extends ConsumerWidget {
         data: (rows) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final row in [...rows]..sort(
-                (a, b) => b.visible.compareTo(a.visible)))
+            for (final row in [...rows]..sort((a, b) => b.visible.compareTo(a.visible)))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        row.library.name,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ),
+                    Expanded(child: Text(row.library.name, style: theme.textTheme.bodySmall)),
                     Text(
                       l10n.libraryItemCount(row.visible),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),

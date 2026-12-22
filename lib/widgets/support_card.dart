@@ -62,10 +62,7 @@ class _SupportCardState extends ConsumerState<SupportCard> {
                 Icon(Icons.coffee_outlined, color: theme.colorScheme.primary),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    l10n.supportCardBody(SupportCardStore.milestone),
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                  child: Text(l10n.supportCardBody(SupportCardStore.milestone), style: theme.textTheme.bodyMedium),
                 ),
               ],
             ),
@@ -75,10 +72,7 @@ class _SupportCardState extends ConsumerState<SupportCard> {
               overflowAlignment: OverflowBarAlignment.end,
               spacing: 8,
               children: [
-                TextButton(
-                  onPressed: close,
-                  child: Text(l10n.supportCardLater),
-                ),
+                TextButton(onPressed: close, child: Text(l10n.supportCardLater)),
                 FilledButton.tonal(
                   onPressed: () {
                     close();

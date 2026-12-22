@@ -50,12 +50,7 @@ void main() {
   final emmaUser = JellyfinUser(
     id: 'kid-emma',
     name: 'Emma',
-    policy: const UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-emma'],
-      blockedTags: [],
-    ),
+    policy: const UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
   );
 
   final emma = KidSummary(user: emmaUser);
@@ -67,16 +62,14 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  Map<String, dynamic> json(String id, String name, {String type = 'Movie'}) =>
-      <String, dynamic>{
-        'Id': id,
-        'Name': name,
-        'Type': type,
-        'Tags': <String>[],
-      };
+  Map<String, dynamic> json(String id, String name, {String type = 'Movie'}) => <String, dynamic>{
+    'Id': id,
+    'Name': name,
+    'Type': type,
+    'Tags': <String>[],
+  };
 
-  LibraryItem film(String id, String name) =>
-      LibraryItem(id: id, name: name, type: 'Movie', tags: const []);
+  LibraryItem film(String id, String name) => LibraryItem(id: id, name: name, type: 'Movie', tags: const []);
 
   Future<void> pump(
     WidgetTester tester, {
@@ -84,6 +77,7 @@ void main() {
     double height = 900,
     Locale? locale,
     required Widget home,
+
     /// The titles whose assign rows are scripted, so the panel has a switch to
     /// flick. Overridden rather than served by the fake, because what is under
     /// test is the panel's own state and not the per-child counts — those have
@@ -103,12 +97,8 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
 
-    final page = items ??
-        [json('film-1', 'Paddington'), json('film-2', 'Matilda')];
-    server.fallback(json: <String, dynamic>{
-      'TotalRecordCount': page.length,
-      'Items': page,
-    });
+    final page = items ?? [json('film-1', 'Paddington'), json('film-2', 'Matilda')];
+    server.fallback(json: <String, dynamic>{'TotalRecordCount': page.length, 'Items': page});
 
     await tester.pumpWidget(
       ProviderScope(
@@ -117,12 +107,9 @@ void main() {
           // /Items with the queued page, so the index would read the films as
           // members of a set and the grid would collapse them away (#144).
           // These tests have no collections; say so.
-          collectionIndexProvider(session)
-              .overrideWith((ref) async => const CollectionIndex.empty()),
+          collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
           sharedPreferencesProvider.overrideWithValue(prefs),
-          deviceIdentityProvider.overrideWithValue(
-            const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-          ),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
           jellyfinApiFactoryProvider.overrideWithValue(
             JellyfinApiFactory(
               identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
@@ -130,24 +117,15 @@ void main() {
             ),
           ),
           kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: [emma],
-              withoutShortlist: const <UnshortlistedUser>[],
-            ),
+            (ref) async => KidsOverview(shortlisted: [emma], withoutShortlist: const <UnshortlistedUser>[]),
           ),
-          parentalRatingLadderProvider(session)
-              .overrideWith((ref) async => const ParentalRatingLadder.empty()),
+          parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
           for (final item in rows)
-            assignRowsProvider(AssignRequest(session: session, item: item))
-                .overrideWith((ref) async => [
-                      AssignRow(
-                        child: emmaUser,
-                        label: 'kids-emma',
-                        hasLabel: false,
-                        visibleCount: 3,
-                        libraryTotal: 40,
-                      ),
-                    ]),
+            assignRowsProvider(AssignRequest(session: session, item: item)).overrideWith(
+              (ref) async => [
+                AssignRow(child: emmaUser, label: 'kids-emma', hasLabel: false, visibleCount: 3, libraryTotal: 40),
+              ],
+            ),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -161,9 +139,7 @@ void main() {
   }
 
   group('the navigation moves off the bottom', () {
-    Widget shell() => HomeScreen(
-          state: AuthSignedIn(session: session, verified: true),
-        );
+    Widget shell() => HomeScreen(state: AuthSignedIn(session: session, verified: true));
 
     testWidgets('a phone keeps the bottom bar', (tester) async {
       await pump(tester, width: 412, home: shell());
@@ -234,24 +210,19 @@ void main() {
   /// measured 116.0dp in English and 153.5dp in French, which is 957dp of window
   /// against about 994dp for the same layout.
   for (final locale in const [Locale('en'), Locale('fr')]) {
-    testWidgets('the panel arrives on the space left beside the rail — $locale',
-        (tester) async {
+    testWidgets('the panel arrives on the space left beside the rail — $locale', (tester) async {
       for (final width in const [900.0, 956.0, 957.0, 1000.0, 1280.0]) {
         await pump(
           tester,
           width: width,
           locale: locale,
-          home: HomeScreen(
-            state: AuthSignedIn(session: session, verified: true),
-          ),
+          home: HomeScreen(state: AuthSignedIn(session: session, verified: true)),
         );
         // The app opens on Kids now, so the Library has to be selected before
         // there is a library pane to measure. Driven through the rail's own
         // callback rather than by tapping a label: this test runs in two
         // locales, and the destination's text differs between them.
-        tester
-            .widget<NavigationRail>(find.byType(NavigationRail))
-            .onDestinationSelected!(1);
+        tester.widget<NavigationRail>(find.byType(NavigationRail)).onDestinationSelected!(1);
         await tester.pumpAndSettle();
 
         final rail = tester.getRect(find.byType(NavigationRail)).width;
@@ -280,19 +251,11 @@ void main() {
     });
 
     testWidgets('a tablet opens the panel, and no sheet', (tester) async {
-      await pump(
-        tester,
-        width: 1280,
-        home: library(),
-        rows: [film('film-1', 'Paddington')],
-      );
+      await pump(tester, width: 1280, home: library(), rows: [film('film-1', 'Paddington')]);
 
       // Present before anything is picked, so that picking does not re-flow the
       // grid under the finger that picked.
-      expect(
-        find.text('Pick a title, and what giving it would change appears here.'),
-        findsOneWidget,
-      );
+      expect(find.text('Pick a title, and what giving it would change appears here.'), findsOneWidget);
 
       await tester.tap(find.text('Paddington'));
       await tester.pumpAndSettle();
@@ -300,13 +263,7 @@ void main() {
       expect(find.byType(BottomSheet), findsNothing);
       // The preview's own heading, inside the panel rather than anywhere else
       // on the screen.
-      expect(
-        find.descendant(
-          of: find.byType(AssignPanel),
-          matching: find.text('Who gets this?'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.descendant(of: find.byType(AssignPanel), matching: find.text('Who gets this?')), findsOneWidget);
     });
 
     testWidgets('the panel is exactly as wide as it says, and the grid keeps '
@@ -318,8 +275,7 @@ void main() {
       expect(panel.right, 1280);
     });
 
-    testWidgets('the swap happens exactly at the two-pane breakpoint',
-        (tester) async {
+    testWidgets('the swap happens exactly at the two-pane breakpoint', (tester) async {
       await pump(tester, width: kTwoPaneBreakpoint - 1, home: library());
       expect(find.byType(AssignPanel), findsNothing);
 
@@ -338,50 +294,33 @@ void main() {
     ///
     /// Asserts the switch, which is what Apply reads, rather than the panel's
     /// internals.
-    testWidgets('picking another title does not inherit pending toggles',
-        (tester) async {
-      await pump(
-        tester,
-        width: 1280,
-        home: library(),
-        rows: [film('film-1', 'Paddington'), film('film-2', 'Matilda')],
-      );
+    testWidgets('picking another title does not inherit pending toggles', (tester) async {
+      await pump(tester, width: 1280, home: library(), rows: [film('film-1', 'Paddington'), film('film-2', 'Matilda')]);
 
       await tester.tap(find.text('Paddington'));
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-          isFalse);
+      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isFalse);
 
       await tester.tap(find.byType(SwitchListTile));
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-          isTrue);
+      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue);
 
       await tester.tap(find.text('Matilda'));
       await tester.pumpAndSettle();
 
       // Matilda's own state, from the server: neither child has it.
-      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-          isFalse);
+      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isFalse);
     });
 
     testWidgets('closing the panel empties it', (tester) async {
-      await pump(
-        tester,
-        width: 1280,
-        home: library(),
-        rows: [film('film-1', 'Paddington')],
-      );
+      await pump(tester, width: 1280, home: library(), rows: [film('film-1', 'Paddington')]);
 
       await tester.tap(find.text('Paddington'));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Pick a title, and what giving it would change appears here.'),
-        findsOneWidget,
-      );
+      expect(find.text('Pick a title, and what giving it would change appears here.'), findsOneWidget);
     });
   });
 
@@ -394,8 +333,7 @@ void main() {
   /// plural. Fixed above a flexible list, they pushed Apply off the bottom of a
   /// short window — 192px of overflow measured at 1024x600. The sheet had the
   /// same shape, so a phone in landscape had the same latent bug.
-  testWidgets('a film in many sets does not push Apply out of the panel',
-      (tester) async {
+  testWidgets('a film in many sets does not push Apply out of the panel', (tester) async {
     await pump(
       tester,
       width: 1024,
@@ -418,10 +356,7 @@ void main() {
     // Apply is the artifact: an overflow throws in a widget test, but a button
     // clipped by a `SingleChildScrollView` would not — it would simply be
     // unreachable, which is the failure a parent would actually meet.
-    final apply = find.descendant(
-      of: find.byType(AssignPanel),
-      matching: find.text('Apply'),
-    );
+    final apply = find.descendant(of: find.byType(AssignPanel), matching: find.text('Apply'));
     expect(apply, findsOneWidget);
     final panel = tester.getRect(find.byType(AssignPanel));
     expect(tester.getRect(apply).bottom, lessThanOrEqualTo(panel.bottom));
@@ -451,13 +386,7 @@ void main() {
 
       await tester.tap(find.text('Paddington'));
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.byType(AssignPanel),
-          matching: find.text('Who gets this?'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.descendant(of: find.byType(AssignPanel), matching: find.text('Who gets this?')), findsOneWidget);
 
       await tester.tap(find.text('Phase One'));
       await tester.pumpAndSettle();
@@ -467,10 +396,7 @@ void main() {
       // related, and the first thing here a parent might press is Apply.
       expect(find.byType(CollectionScreen), findsOneWidget);
       expect(find.text('Iron Man'), findsOneWidget);
-      expect(
-        find.text('Pick a title, and what giving it would change appears here.'),
-        findsOneWidget,
-      );
+      expect(find.text('Pick a title, and what giving it would change appears here.'), findsOneWidget);
     });
 
     testWidgets('a member picked inside a set carries the set it was picked '
@@ -492,10 +418,12 @@ void main() {
         tester,
         width: 1280,
         home: Scaffold(
-          body: Consumer(builder: (context, ref, _) {
-            captured = ref;
-            return LibraryScreen(session: session);
-          }),
+          body: Consumer(
+            builder: (context, ref, _) {
+              captured = ref;
+              return LibraryScreen(session: session);
+            },
+          ),
         ),
         rows: [film('film-1', 'Paddington')],
         items: [
@@ -517,8 +445,7 @@ void main() {
 
       final target = captured.read(assignPanelProvider);
       expect(target?.item.id, 'film-9');
-      expect(target?.from?.id, 'coll-1',
-          reason: 'the set in front of the parent, not the film\'s membership');
+      expect(target?.from?.id, 'coll-1', reason: 'the set in front of the parent, not the film\'s membership');
     });
   });
 }

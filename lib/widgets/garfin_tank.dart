@@ -82,12 +82,7 @@ const _drifterCount = 14;
 /// populated tank would be asserting about whatever the seed happened to put
 /// in the way.
 class TankDrifter {
-  TankDrifter({
-    required this.position,
-    required this.velocity,
-    required this.radius,
-    required this.colour,
-  });
+  TankDrifter({required this.position, required this.velocity, required this.radius, required this.colour});
 
   Offset position;
   Offset velocity;
@@ -121,8 +116,7 @@ class GarfinTank extends StatefulWidget {
 }
 
 /// Public so a test can read the world it is asserting about.
-class GarfinTankState extends State<GarfinTank>
-    with SingleTickerProviderStateMixin {
+class GarfinTankState extends State<GarfinTank> with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   late final Random _random;
 
@@ -170,28 +164,18 @@ class GarfinTankState extends State<GarfinTank>
   /// a distribution, and a test that had to reach it by playing the game would
   /// be asserting about whatever the seed put in the way. See [_edibleShare].
   TankDrifter spawn({double? atX}) {
-    final (lo, hi) = _random.nextDouble() < _edibleShare
-        ? _edibleRange
-        : _threatRange;
+    final (lo, hi) = _random.nextDouble() < _edibleShare ? _edibleRange : _threatRange;
     final radius = playerRadius * (lo + _random.nextDouble() * (hi - lo));
     return TankDrifter(
-      position: Offset(
-        atX ?? _random.nextDouble() * _tank.width,
-        _random.nextDouble() * _tank.height,
-      ),
-      velocity: Offset(
-        (_random.nextDouble() - 0.5) * 40,
-        (_random.nextDouble() - 0.5) * 40,
-      ),
+      position: Offset(atX ?? _random.nextDouble() * _tank.width, _random.nextDouble() * _tank.height),
+      velocity: Offset((_random.nextDouble() - 0.5) * 40, (_random.nextDouble() - 0.5) * 40),
       radius: radius.clamp(_minDrifterRadius, _maxDrifterRadius),
       colour: [_pearl, _lilac, _foam][_random.nextInt(3)],
     );
   }
 
   void _onTick(Duration elapsed) {
-    final dt = _last == Duration.zero
-        ? 1 / 60
-        : (elapsed - _last).inMicroseconds / 1e6;
+    final dt = _last == Duration.zero ? 1 / 60 : (elapsed - _last).inMicroseconds / 1e6;
     _last = elapsed;
     if (_tank == Size.zero || dt <= 0) return;
     setState(() => _advance(dt.clamp(0.0, 0.05)));
@@ -209,19 +193,13 @@ class GarfinTankState extends State<GarfinTank>
       // Wrapping rather than bouncing: a tank whose edges push back reads as
       // walls, and there is nothing to be trapped against here.
       if (drifter.position.dx < -drifter.radius) {
-        drifter.position = Offset(
-          _tank.width + drifter.radius,
-          drifter.position.dy,
-        );
+        drifter.position = Offset(_tank.width + drifter.radius, drifter.position.dy);
       }
       if (drifter.position.dx > _tank.width + drifter.radius) {
         drifter.position = Offset(-drifter.radius, drifter.position.dy);
       }
       if (drifter.position.dy < -drifter.radius) {
-        drifter.position = Offset(
-          drifter.position.dx,
-          _tank.height + drifter.radius,
-        );
+        drifter.position = Offset(drifter.position.dx, _tank.height + drifter.radius);
       }
       if (drifter.position.dy > _tank.height + drifter.radius) {
         drifter.position = Offset(drifter.position.dx, -drifter.radius);
@@ -248,9 +226,7 @@ class GarfinTankState extends State<GarfinTank>
         // floored rather than allowed to reach nothing, because a fish that
         // vanished would be a fail state by another name.
         playerRadius = max(_minRadius, playerRadius - drifter.radius * 0.06);
-        final away = gap == 0
-            ? const Offset(1, 0)
-            : (player - drifter.position) / gap;
+        final away = gap == 0 ? const Offset(1, 0) : (player - drifter.position) / gap;
         player += away * (playerRadius + drifter.radius - gap + 8);
         _target = player;
       }
@@ -286,9 +262,7 @@ class GarfinTankState extends State<GarfinTank>
               ),
               child: Stack(
                 children: [
-                  Positioned.fill(
-                    child: CustomPaint(painter: _TankPainter(drifters)),
-                  ),
+                  Positioned.fill(child: CustomPaint(painter: _TankPainter(drifters))),
                   Positioned(
                     left: player.dx - playerRadius,
                     top: player.dy - playerRadius,
@@ -323,11 +297,7 @@ class _TankPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final drifter in drifters) {
-      canvas.drawCircle(
-        drifter.position,
-        drifter.radius,
-        Paint()..color = drifter.colour.withValues(alpha: 0.55),
-      );
+      canvas.drawCircle(drifter.position, drifter.radius, Paint()..color = drifter.colour.withValues(alpha: 0.55));
     }
   }
 

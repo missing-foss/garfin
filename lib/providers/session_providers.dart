@@ -35,8 +35,7 @@ const sessionPollInterval = Duration(seconds: 10);
 /// So the verifier's answer wins until it has given one: while this is above
 /// zero the poll skips its tick entirely rather than racing it. Held as a count
 /// rather than a flag because two cards can be commanded before either settles.
-final sessionCommandsInFlightProvider =
-    NotifierProvider<SessionCommandsInFlight, int>(SessionCommandsInFlight.new);
+final sessionCommandsInFlightProvider = NotifierProvider<SessionCommandsInFlight, int>(SessionCommandsInFlight.new);
 
 class SessionCommandsInFlight extends Notifier<int> {
   @override
@@ -61,18 +60,14 @@ class SessionCommandsInFlight extends Notifier<int> {
 /// ending it is a 204 followed by an immediate 401 on the next request, which
 /// is signing the parent out of the app from inside the app. A control that
 /// does that has no business being on screen at all.
-final childSessionsProvider =
-    FutureProvider.autoDispose.family<List<ActiveSession>, AuthSession>(
-        (ref, session) async {
+final childSessionsProvider = FutureProvider.autoDispose.family<List<ActiveSession>, AuthSession>((ref, session) async {
   ref.keepAlive(); // released when the session ends
   final api = ref.watch(libraryApiProvider(session));
   // **The roster, not the overview.** All this needs is which users are
   // children; taking it from the counted payload would put the most expensive
   // query in the app behind every session read, including the polled ones.
   final roster = await ref.watch(kidsRosterProvider(session).future);
-  final children = {
-    for (final face in roster.shortlisted) face.user.id: face.user.name,
-  };
+  final children = {for (final face in roster.shortlisted) face.user.id: face.user.name};
   final ownDevice = ref.watch(deviceIdentityProvider).deviceId;
 
   final sessions = await api.sessions();

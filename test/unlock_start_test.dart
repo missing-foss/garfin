@@ -60,10 +60,7 @@ void main() {
     // with a timer pending. Same trap widget_test.dart documents.
     server = FakeJellyfinServer()
       ..on('/Users', json: <dynamic>[])
-      ..fallback(json: <String, dynamic>{
-        'TotalRecordCount': 0,
-        'Items': <dynamic>[],
-      });
+      ..fallback(json: <String, dynamic>{'TotalRecordCount': 0, 'Items': <dynamic>[]});
   }
 
   /// `AppRoot` with the auth state pinned, so this is about what the root does
@@ -74,17 +71,14 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           deviceIdentityProvider.overrideWithValue(identity),
-          jellyfinApiFactoryProvider.overrideWithValue(
-            JellyfinApiFactory(identity: identity, adapter: server),
-          ),
+          jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
           // `autoAnswer: false` leaves the prompt hanging, which is the only
           // window in which the gate is observably *up*: a fake that answers
           // instantly unlocks on the first frame and the lock screen is gone
           // before the assertion runs. What is under test here is where the
           // gate lives, not what the prompt does — `unlock_gate_test.dart`
           // owns that.
-          deviceUnlockProvider
-              .overrideWithValue(FakeDeviceUnlock()..autoAnswer = false),
+          deviceUnlockProvider.overrideWithValue(FakeDeviceUnlock()..autoAnswer = false),
           authControllerProvider.overrideWith(() => _FixedAuth(auth)),
         ],
         child: MaterialApp(
@@ -102,8 +96,7 @@ void main() {
     }
   }
 
-  testWidgets('signed out, nothing is gated — there is nothing to gate',
-      (tester) async {
+  testWidgets('signed out, nothing is gated — there is nothing to gate', (tester) async {
     // The default is unlock-required, and this must still land on sign-in:
     // before a session there is no token, no server address, no children.
     await boot(<String, Object>{});
@@ -118,55 +111,38 @@ void main() {
   testWidgets('just signed in, the question is put once', (tester) async {
     await boot(<String, Object>{});
 
-    await pump(
-      tester,
-      const AuthSignedIn(session: session, verified: true, justSignedIn: true),
-    );
+    await pump(tester, const AuthSignedIn(session: session, verified: true, justSignedIn: true));
 
     expect(find.byType(UnlockChoiceScreen), findsOneWidget);
     expect(find.text('Ask every time'), findsOneWidget);
     expect(find.text('Not now'), findsOneWidget);
   });
 
-  testWidgets('a RESTORED session is gated, and is never asked',
-      (tester) async {
+  testWidgets('a RESTORED session is gated, and is never asked', (tester) async {
     // The safety-critical one. `justSignedIn` is false, so whoever is holding
     // the phone has not proved anything — offering them "not now" would be
     // offering to skip the gate to the person it exists for.
     await boot(<String, Object>{});
 
-    await pump(
-      tester,
-      const AuthSignedIn(session: session, verified: false),
-    );
+    await pump(tester, const AuthSignedIn(session: session, verified: false));
 
     expect(find.byType(UnlockChoiceScreen), findsNothing);
     expect(find.byType(LockScreen), findsOneWidget);
   });
 
   testWidgets('once answered, the question is not put again', (tester) async {
-    await boot(<String, Object>{
-      'unlock_choice_made': true,
-      'unlock_required': true,
-    });
+    await boot(<String, Object>{'unlock_choice_made': true, 'unlock_required': true});
 
-    await pump(
-      tester,
-      const AuthSignedIn(session: session, verified: true, justSignedIn: true),
-    );
+    await pump(tester, const AuthSignedIn(session: session, verified: true, justSignedIn: true));
 
     expect(find.byType(UnlockChoiceScreen), findsNothing);
     expect(find.byType(LockScreen), findsOneWidget);
   });
 
-  testWidgets('answering "not now" is remembered, and opens the app',
-      (tester) async {
+  testWidgets('answering "not now" is remembered, and opens the app', (tester) async {
     await boot(<String, Object>{});
 
-    await pump(
-      tester,
-      const AuthSignedIn(session: session, verified: true, justSignedIn: true),
-    );
+    await pump(tester, const AuthSignedIn(session: session, verified: true, justSignedIn: true));
     await tester.tap(find.text('Not now'));
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -184,10 +160,7 @@ void main() {
     // not open until the next time the phone is backgrounded.
     await boot(<String, Object>{});
 
-    await pump(
-      tester,
-      const AuthSignedIn(session: session, verified: true, justSignedIn: true),
-    );
+    await pump(tester, const AuthSignedIn(session: session, verified: true, justSignedIn: true));
     await tester.tap(find.text('Ask every time'));
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -199,8 +172,7 @@ void main() {
     expect(find.byType(LockScreen), findsOneWidget);
   });
 
-  testWidgets('the answer moves a gate that is already standing',
-      (tester) async {
+  testWidgets('the answer moves a gate that is already standing', (tester) async {
     // Why this is separate from the two above: on a fresh boot the lock
     // controller is *built* after the preference is written, so its own
     // `build()` reads the new value and lands in the right phase without being
@@ -210,12 +182,8 @@ void main() {
     // answering "not now" while the gate is standing behind the question.
     await boot(<String, Object>{});
 
-    await pump(
-      tester,
-      const AuthSignedIn(session: session, verified: true, justSignedIn: true),
-    );
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(AppRoot)));
+    await pump(tester, const AuthSignedIn(session: session, verified: true, justSignedIn: true));
+    final container = ProviderScope.containerOf(tester.element(find.byType(AppRoot)));
     // Reading it is what brings it to life, and it starts locked.
     expect(container.read(lockControllerProvider).phase, LockPhase.locked);
 
@@ -228,8 +196,7 @@ void main() {
     expect(find.byType(LockScreen), findsNothing);
   });
 
-  testWidgets('backgrounding ends the moment the question belonged to',
-      (tester) async {
+  testWidgets('backgrounding ends the moment the question belonged to', (tester) async {
     // **The hold from #72's review, and the case the nine other tests could
     // not express: none of them ever sends the app to the background.**
     //
@@ -240,10 +207,7 @@ void main() {
     // exists to withhold from them.
     await boot(<String, Object>{});
 
-    await pump(
-      tester,
-      const AuthSignedIn(session: session, verified: true, justSignedIn: true),
-    );
+    await pump(tester, const AuthSignedIn(session: session, verified: true, justSignedIn: true));
     expect(find.byType(UnlockChoiceScreen), findsOneWidget, reason: 'control');
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -253,24 +217,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
     }
 
-    expect(find.byType(UnlockChoiceScreen), findsNothing,
-        reason: 'the moment has passed; the question goes with it');
-    expect(find.byType(LockScreen), findsOneWidget,
-        reason: 'and the gate stands in front of the app, as for any resumed '
-            'session');
+    expect(find.byType(UnlockChoiceScreen), findsNothing, reason: 'the moment has passed; the question goes with it');
+    expect(
+      find.byType(LockScreen),
+      findsOneWidget,
+      reason:
+          'and the gate stands in front of the app, as for any resumed '
+          'session',
+    );
   });
 
-  testWidgets('a notification shade does not snatch the question away',
-      (tester) async {
+  testWidgets('a notification shade does not snatch the question away', (tester) async {
     // `inactive`, not `paused` — the same distinction the lock controller
     // draws. A system prompt or a pulled-down shade must not read as "the
     // parent walked away" and take the question off screen mid-answer.
     await boot(<String, Object>{});
 
-    await pump(
-      tester,
-      const AuthSignedIn(session: session, verified: true, justSignedIn: true),
-    );
+    await pump(tester, const AuthSignedIn(session: session, verified: true, justSignedIn: true));
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
@@ -280,17 +243,13 @@ void main() {
     expect(find.byType(UnlockChoiceScreen), findsOneWidget);
   });
 
-  testWidgets('nothing is recorded, so the next sign-in asks properly',
-      (tester) async {
+  testWidgets('nothing is recorded, so the next sign-in asks properly', (tester) async {
     // Backgrounding is not an answer. If it recorded one, a parent who was
     // interrupted would silently get whichever default the code picked, and
     // would never be asked again.
     await boot(<String, Object>{});
 
-    await pump(
-      tester,
-      const AuthSignedIn(session: session, verified: true, justSignedIn: true),
-    );
+    await pump(tester, const AuthSignedIn(session: session, verified: true, justSignedIn: true));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
     for (var i = 0; i < 4; i++) {
@@ -315,10 +274,7 @@ void main() {
     });
 
     test('a recorded "no" survives a restart', () async {
-      await boot(<String, Object>{
-        'unlock_choice_made': true,
-        'unlock_required': false,
-      });
+      await boot(<String, Object>{'unlock_choice_made': true, 'unlock_required': false});
       expect(UnlockSettingsStore(prefs).required, isFalse);
       expect(UnlockSettingsStore(prefs).choiceRecorded, isTrue);
     });

@@ -21,6 +21,5 @@ final supportCardStoreProvider = Provider<SupportCardStore>(
 final supportCardDueProvider = Provider.autoDispose<bool>((ref) {
   ref.watch(activityLogProvider);
   final cards = ref.watch(supportCardStoreProvider);
-  return !cards.shown &&
-      ref.watch(activityStoreProvider).total >= SupportCardStore.milestone;
+  return !cards.shown && ref.watch(activityStoreProvider).total >= SupportCardStore.milestone;
 });

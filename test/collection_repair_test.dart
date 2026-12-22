@@ -15,15 +15,15 @@ import 'package:garfin/models/jellyfin_user.dart';
 /// container the wrong way for half the children on the server.
 void main() {
   JellyfinUser kid(ShortlistMode mode) => JellyfinUser(
-        id: 'kid-1',
-        name: 'Emma',
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: mode == ShortlistMode.allow ? const ['kids-emma'] : const [],
-          blockedTags: mode == ShortlistMode.block ? const ['block-emma'] : const [],
-        ),
-      );
+    id: 'kid-1',
+    name: 'Emma',
+    policy: UserPolicy(
+      isAdministrator: false,
+      isDisabled: false,
+      allowedTags: mode == ShortlistMode.allow ? const ['kids-emma'] : const [],
+      blockedTags: mode == ShortlistMode.block ? const ['block-emma'] : const [],
+    ),
+  );
 
   CollectionGiven given(ShortlistMode mode, {required int labelled}) =>
       CollectionGiven.of(labelled: labelled, total: 8, child: kid(mode))!;

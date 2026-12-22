@@ -9,11 +9,7 @@ import 'jellyfin_user.dart';
 /// The only place a write is previewed (ground rule 1). Nothing writes on
 /// toggle; this accumulates until the parent applies it.
 class TagChange {
-  const TagChange({
-    required this.child,
-    required this.label,
-    required this.adding,
-  });
+  const TagChange({required this.child, required this.label, required this.adding});
 
   final JellyfinUser child;
 
@@ -38,14 +34,14 @@ class TagChange {
   /// The inversion, in one place. `adding` a label gives access in allow mode
   /// and removes it in block mode.
   bool get givesAccess => switch (child.policy.shortlistMode) {
-        ShortlistMode.allow => adding,
-        ShortlistMode.block => !adding,
-        // Ground rule 3 refuses to interpret a conflicting account, and there
-        // is no shortlist at all in `none`. Neither should reach here — the
-        // sheet only offers rows for children with a single verb — so this is
-        // a belt-and-braces answer rather than a meaningful one.
-        ShortlistMode.none || ShortlistMode.conflicting => adding,
-      };
+    ShortlistMode.allow => adding,
+    ShortlistMode.block => !adding,
+    // Ground rule 3 refuses to interpret a conflicting account, and there
+    // is no shortlist at all in `none`. Neither should reach here — the
+    // sheet only offers rows for children with a single verb — so this is
+    // a belt-and-braces answer rather than a meaningful one.
+    ShortlistMode.none || ShortlistMode.conflicting => adding,
+  };
 }
 
 /// Which way a diff points, once it has to be described rather than performed.
@@ -148,8 +144,8 @@ class AssignRow {
 
   /// Whether the child can reach this item today, in the human sense.
   bool get hasAccess => switch (child.policy.shortlistMode) {
-        ShortlistMode.allow => hasLabel,
-        ShortlistMode.block => !hasLabel,
-        ShortlistMode.none || ShortlistMode.conflicting => false,
-      };
+    ShortlistMode.allow => hasLabel,
+    ShortlistMode.block => !hasLabel,
+    ShortlistMode.none || ShortlistMode.conflicting => false,
+  };
 }

@@ -22,10 +22,7 @@ Future<void> openExternal(BuildContext context, String url) async {
   final messenger = ScaffoldMessenger.of(context);
   var opened = false;
   try {
-    opened = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
+    opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   } on Object {
     opened = false;
   }

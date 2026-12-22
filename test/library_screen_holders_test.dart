@@ -42,47 +42,30 @@ void main() {
     userName: 'Parent',
   );
 
-  KidSummary kid(
-    String name, {
-    List<String> allowed = const [],
-    List<String> blocked = const [],
-  }) =>
-      KidSummary(
-        user: JellyfinUser(
-          id: 'id-$name',
-          name: name,
-          policy: UserPolicy(
-            isAdministrator: false,
-            isDisabled: false,
-            allowedTags: allowed,
-            blockedTags: blocked,
-          ),
-        ),
-      );
+  KidSummary kid(String name, {List<String> allowed = const [], List<String> blocked = const []}) => KidSummary(
+    user: JellyfinUser(
+      id: 'id-$name',
+      name: name,
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: allowed, blockedTags: blocked),
+    ),
+  );
 
   late FakeJellyfinServer server;
 
   setUp(() => server = FakeJellyfinServer());
 
-  Future<void> pumpScreen(
-    WidgetTester tester, {
-    required List<String> tags,
-    required List<KidSummary> kids,
-  }) async {
+  Future<void> pumpScreen(WidgetTester tester, {required List<String> tags, required List<KidSummary> kids}) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
 
-    server.fallback(json: <String, dynamic>{
-      'TotalRecordCount': 1,
-      'Items': [
-        <String, dynamic>{
-          'Id': 'item-1',
-          'Name': 'Paddington',
-          'Type': 'Movie',
-          'Tags': tags,
-        },
-      ],
-    });
+    server.fallback(
+      json: <String, dynamic>{
+        'TotalRecordCount': 1,
+        'Items': [
+          <String, dynamic>{'Id': 'item-1', 'Name': 'Paddington', 'Type': 'Movie', 'Tags': tags},
+        ],
+      },
+    );
 
     await tester.pumpWidget(
       ProviderScope(
@@ -91,28 +74,21 @@ void main() {
           // /Items with the queued page, so the index would read the films as
           // members of a set and the grid would collapse them away (#144).
           // These tests have no collections; say so.
-          collectionIndexProvider(session)
-              .overrideWith((ref) async => const CollectionIndex.empty()),
+          collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
           sharedPreferencesProvider.overrideWithValue(prefs),
-          deviceIdentityProvider.overrideWithValue(
-            const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-          ),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
           jellyfinApiFactoryProvider.overrideWithValue(
             JellyfinApiFactory(
               identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
               adapter: server,
             ),
           ),
-          kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: kids,
-              withoutShortlist: const <UnshortlistedUser>[],
-            ),
-          ),
+          kidsOverviewProvider(
+            session,
+          ).overrideWith((ref) async => KidsOverview(shortlisted: kids, withoutShortlist: const <UnshortlistedUser>[])),
           // Not what this test is about, and an unscripted ladder request would
           // answer with the item page above.
-          parentalRatingLadderProvider(session)
-              .overrideWith((ref) async => const ParentalRatingLadder.empty()),
+          parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -124,12 +100,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a tile carries the face of the child who has it',
-      (tester) async {
+  testWidgets('a tile carries the face of the child who has it', (tester) async {
     await pumpScreen(
       tester,
       tags: const ['kidnapping', 'kids-emma'],
-      kids: [kid('Emma', allowed: const ['kids-emma'])],
+      kids: [
+        kid('Emma', allowed: const ['kids-emma']),
+      ],
     );
 
     expect(find.text('Paddington'), findsOneWidget);
@@ -139,12 +116,13 @@ void main() {
     expect(find.text('E'), findsOneWidget);
   });
 
-  testWidgets('a child who has not been given it is not on the tile',
-      (tester) async {
+  testWidgets('a child who has not been given it is not on the tile', (tester) async {
     await pumpScreen(
       tester,
       tags: const ['dinosaur'],
-      kids: [kid('Emma', allowed: const ['kids-emma'])],
+      kids: [
+        kid('Emma', allowed: const ['kids-emma']),
+      ],
     );
 
     expect(find.text('Paddington'), findsOneWidget);
@@ -157,7 +135,9 @@ void main() {
     await pumpScreen(
       tester,
       tags: const ['no-horror'],
-      kids: [kid('Sam', blocked: const ['no-horror'])],
+      kids: [
+        kid('Sam', blocked: const ['no-horror']),
+      ],
     );
 
     expect(find.text('Paddington'), findsOneWidget);

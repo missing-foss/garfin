@@ -28,10 +28,7 @@ void main() {
   Widget app() {
     github = FakeJellyfinServer();
     return ProviderScope(
-      overrides: [
-        updateDioProvider
-            .overrideWithValue(Dio()..httpClientAdapter = github),
-      ],
+      overrides: [updateDioProvider.overrideWithValue(Dio()..httpClientAdapter = github)],
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -44,14 +41,12 @@ void main() {
     await tester.pumpWidget(app());
 
     final image = tester.widget<Image>(find.byType(Image));
-    expect((image.image as AssetImage).assetName,
-        'assets/brand/garfin-mark.png');
+    expect((image.image as AssetImage).assetName, 'assets/brand/garfin-mark.png');
     expect(find.text(appClientName), findsOneWidget);
     expect(find.textContaining(appVersion), findsWidgets);
   });
 
-  testWidgets('the mark is named to a screen reader, and offers it nothing to tap',
-      (tester) async {
+  testWidgets('the mark is named to a screen reader, and offers it nothing to tap', (tester) async {
     // The five taps are sighted-only by ruling. Without `excludeFromSemantics`
     // the gesture adds an unlabelled node with a tap action around the
     // picture — measured — which tells a screen reader something is there.
@@ -59,11 +54,8 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pump();
 
-    final picture = tester
-        .getSemantics(find.bySemanticsLabel(appClientName).first)
-        .getSemanticsData();
-    expect(picture.flagsCollection.isImage, isTrue,
-        reason: 'the picture keeps its label');
+    final picture = tester.getSemantics(find.bySemanticsLabel(appClientName).first).getSemanticsData();
+    expect(picture.flagsCollection.isImage, isTrue, reason: 'the picture keeps its label');
 
     final unnamedTaps = <String>[];
     void walk(SemanticsNode node) {
@@ -78,8 +70,7 @@ void main() {
     }
 
     walk(tester.getSemantics(find.byType(AboutScreen)));
-    expect(unnamedTaps, isEmpty,
-        reason: 'every tappable thing on About says what it is');
+    expect(unnamedTaps, isEmpty, reason: 'every tappable thing on About says what it is');
     handle.dispose();
   });
 
@@ -100,17 +91,19 @@ void main() {
     expect(find.text(supportUrl), findsOneWidget);
     expect(find.text('Support on Ko-fi'), findsOneWidget);
     expect(
-        find.text('Support pays for test devices, infrastructure and Claude. '
-            'Mostly, it buys a good coffee and keeps the motivation going for '
-            'the next projects.'),
-        findsOneWidget,
-        reason: 'what the money pays for, next to the link');
+      find.text(
+        'Support pays for test devices, infrastructure and Claude. '
+        'Mostly, it buys a good coffee and keeps the motivation going for '
+        'the next projects.',
+      ),
+      findsOneWidget,
+      reason: 'what the money pays for, next to the link',
+    );
     // Every one of them is tappable — the whole reason url_launcher was taken.
     expect(find.byIcon(Icons.open_in_new), findsNWidgets(5));
   });
 
-  testWidgets('nothing is asked of GitHub until the button is pressed',
-      (tester) async {
+  testWidgets('nothing is asked of GitHub until the button is pressed', (tester) async {
     // The privacy claim in one assertion: opening the screen contacts nobody.
     await tester.pumpWidget(app());
     await tester.pump(const Duration(seconds: 1));
@@ -120,12 +113,11 @@ void main() {
 
   testWidgets('a press reports being up to date', (tester) async {
     await tester.pumpWidget(app());
-    github.fallback(json: <dynamic>[
-      <String, Object?>{
-        'tag_name': 'v$appVersion',
-        'html_url': 'https://example.invalid/r',
-      },
-    ]);
+    github.fallback(
+      json: <dynamic>[
+        <String, Object?>{'tag_name': 'v$appVersion', 'html_url': 'https://example.invalid/r'},
+      ],
+    );
 
     await tester.tap(find.text('Check for updates'));
     await tester.pump();
@@ -135,15 +127,13 @@ void main() {
     expect(find.text('Garfin is up to date'), findsOneWidget);
   });
 
-  testWidgets('a newer release is named, and offers to open its page',
-      (tester) async {
+  testWidgets('a newer release is named, and offers to open its page', (tester) async {
     await tester.pumpWidget(app());
-    github.fallback(json: <dynamic>[
-      <String, Object?>{
-        'tag_name': 'v9.9.9',
-        'html_url': 'https://example.invalid/r',
-      },
-    ]);
+    github.fallback(
+      json: <dynamic>[
+        <String, Object?>{'tag_name': 'v9.9.9', 'html_url': 'https://example.invalid/r'},
+      ],
+    );
 
     await tester.tap(find.text('Check for updates'));
     await tester.pump();
@@ -154,8 +144,7 @@ void main() {
     expect(find.text('Open'), findsOneWidget);
   });
 
-  testWidgets('a check that cannot reach GitHub says so and stays usable',
-      (tester) async {
+  testWidgets('a check that cannot reach GitHub says so and stays usable', (tester) async {
     await tester.pumpWidget(app());
     github.fallback(status: 500);
 
@@ -171,17 +160,13 @@ void main() {
     // and the test then fails on an empty iterable rather than on the button's
     // state, which is a confusing way to learn that.
     final button = tester.widget<ButtonStyleButton>(
-      find.ancestor(
-        of: find.text('Check for updates'),
-        matching: find.bySubtype<ButtonStyleButton>(),
-      ),
+      find.ancestor(of: find.text('Check for updates'), matching: find.bySubtype<ButtonStyleButton>()),
     );
     expect(button.onPressed, isNotNull);
   });
 
   group('the bundled mark', () {
-    test('exists at every density and is the mark, not a placeholder',
-        () async {
+    test('exists at every density and is the mark, not a placeholder', () async {
       // Same lesson as the launcher icon (#67): a file that exists and is
       // non-empty can still be the wrong picture. `garfin-mark.svg` is the
       // source; these are output, and the brand lilac is what says the render
@@ -196,22 +181,18 @@ void main() {
 
         final codec = await ui.instantiateImageCodec(file.readAsBytesSync());
         final frame = await codec.getNextFrame();
-        final data =
-            await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
         var lilac = 0;
         var opaque = 0;
         for (var i = 0; i < data!.lengthInBytes; i += 4) {
           if (data.getUint8(i + 3) == 0) continue;
           opaque++;
-          if (data.getUint8(i) == 0xB6 &&
-              data.getUint8(i + 1) == 0x9D &&
-              data.getUint8(i + 2) == 0xF8) {
+          if (data.getUint8(i) == 0xB6 && data.getUint8(i + 1) == 0x9D && data.getUint8(i + 2) == 0xF8) {
             lilac++;
           }
         }
         expect(opaque, greaterThan(0), reason: '$path is entirely transparent');
-        expect(lilac, greaterThan(0),
-            reason: '$path has no brand lilac — it is not the mark');
+        expect(lilac, greaterThan(0), reason: '$path has no brand lilac — it is not the mark');
       }
     });
 

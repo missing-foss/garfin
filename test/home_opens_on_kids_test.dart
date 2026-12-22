@@ -44,12 +44,7 @@ void main() {
     user: const JellyfinUser(
       id: 'kid-1',
       name: 'Emma',
-      policy: UserPolicy(
-        isAdministrator: false,
-        isDisabled: false,
-        allowedTags: ['kids-emma'],
-        blockedTags: [],
-      ),
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
     ),
   );
 
@@ -66,18 +61,13 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: [emma],
-              withoutShortlist: const <UnshortlistedUser>[],
-            ),
+            (ref) async => KidsOverview(shortlisted: [emma], withoutShortlist: const <UnshortlistedUser>[]),
           ),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: HomeScreen(
-            state: const AuthSignedIn(session: session, verified: true),
-          ),
+          home: HomeScreen(state: const AuthSignedIn(session: session, verified: true)),
         ),
       ),
     );

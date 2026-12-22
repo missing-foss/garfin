@@ -20,8 +20,7 @@ enum HomeTab { kids, library, activity, settings }
 /// cannot change a sibling's `setState`. Holding it here lets that tap set the
 /// destination and the selection together, and lets a test read where the app
 /// went without reaching into a private state class.
-final homeTabProvider =
-    NotifierProvider<HomeTabController, HomeTab>(HomeTabController.new);
+final homeTabProvider = NotifierProvider<HomeTabController, HomeTab>(HomeTabController.new);
 
 class HomeTabController extends Notifier<HomeTab> {
   /// `docs/UI-SPEC.md` § Product shape: the app opens on the children.

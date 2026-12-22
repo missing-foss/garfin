@@ -45,17 +45,12 @@ class ActivityScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                l10n.activityEmpty,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge,
-              ),
+              Text(l10n.activityEmpty, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
               const SizedBox(height: 8),
               Text(
                 l10n.activityScope,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -76,8 +71,7 @@ class ActivityScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Text(
               l10n.activityScope,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           );
         }
@@ -119,9 +113,7 @@ class _EntryTileState extends ConsumerState<_EntryTile> {
             // Phrased by what it did to the child. Ground rule 3: for a
             // block-list account, adding a label and giving access are
             // opposites, and this screen speaks the parent's language.
-            entry.gaveAccess
-                ? l10n.activityHandedTo(entry.childName)
-                : l10n.activityTakenFrom(entry.childName),
+            entry.gaveAccess ? l10n.activityHandedTo(entry.childName) : l10n.activityTakenFrom(entry.childName),
             style: theme.textTheme.bodyMedium,
           ),
           // **The label itself, under the verb.** The verb says what happened
@@ -140,24 +132,15 @@ class _EntryTileState extends ConsumerState<_EntryTile> {
             ),
           Text(
             entry.isCollection
-                ? l10n.activityWhenCollection(
-                    _relative(l10n, entry.at), entry.collectionSize!)
+                ? l10n.activityWhenCollection(_relative(l10n, entry.at), entry.collectionSize!)
                 : _relative(l10n, entry.at),
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ],
       ),
       trailing: _undoing
-          ? const SizedBox(
-              height: 18,
-              width: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : TextButton(
-              onPressed: _undo,
-              child: Text(l10n.assignUndo),
-            ),
+          ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          : TextButton(onPressed: _undo, child: Text(l10n.assignUndo)),
     );
   }
 
@@ -168,8 +151,7 @@ class _EntryTileState extends ConsumerState<_EntryTile> {
     if (elapsed.inHours < 1) return l10n.activityMinutesAgo(elapsed.inMinutes);
     if (elapsed.inDays < 1) return l10n.activityHoursAgo(elapsed.inHours);
     if (elapsed.inDays < 7) return l10n.activityDaysAgo(elapsed.inDays);
-    return DateFormat.yMMMd(Localizations.localeOf(context).toString())
-        .format(at);
+    return DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(at);
   }
 
   /// Undo, as a **fresh forward write** — the same act the assign sheet's Undo
@@ -188,12 +170,8 @@ class _EntryTileState extends ConsumerState<_EntryTile> {
     // The child as they are **now**: their shortlist mode decides whether
     // reversing means adding the label or removing it, and it can have changed
     // in Jellyfin since the write.
-    final overview =
-        ref.read(kidsOverviewProvider(widget.session)).asData?.value;
-    final child = overview?.shortlisted
-        .map((k) => k.user)
-        .where((u) => u.id == entry.childId)
-        .firstOrNull;
+    final overview = ref.read(kidsOverviewProvider(widget.session)).asData?.value;
+    final child = overview?.shortlisted.map((k) => k.user).where((u) => u.id == entry.childId).firstOrNull;
     if (child == null) {
       // The account is gone, or Garfin can no longer interpret its shortlist.
       // Guessing a verb here is exactly what ground rule 3 forbids.
@@ -208,18 +186,14 @@ class _EntryTileState extends ConsumerState<_EntryTile> {
       TagChange(
         child: child,
         label: entry.label,
-        adding: child.policy.shortlistMode == ShortlistMode.allow
-            ? !entry.gaveAccess
-            : entry.gaveAccess,
+        adding: child.policy.shortlistMode == ShortlistMode.allow ? !entry.gaveAccess : entry.gaveAccess,
       ),
     ]);
 
     setState(() => _undoing = true);
     try {
       if (entry.isCollection) {
-        final set = await ref
-            .read(collectionRepositoryProvider(widget.session))
-            .setForId(entry.itemId);
+        final set = await ref.read(collectionRepositoryProvider(widget.session)).setForId(entry.itemId);
         // Undoing a give is a take, and it can leave the child with nothing:
         // the same hard warning Apply asks, for the whole set it touches.
         if (!mounted) return;
@@ -231,18 +205,9 @@ class _EntryTileState extends ConsumerState<_EntryTile> {
         )) {
           return;
         }
-        await repository.applyToCollection(
-          collectionId: entry.itemId,
-          memberIds: set.memberIds,
-          diff: reverse,
-        );
+        await repository.applyToCollection(collectionId: entry.itemId, memberIds: set.memberIds, diff: reverse);
       } else {
-        if (!await confirmLastItem(
-          context,
-          repository: repository,
-          diff: reverse,
-          touching: {entry.itemId},
-        )) {
+        if (!await confirmLastItem(context, repository: repository, diff: reverse, touching: {entry.itemId})) {
           return;
         }
         await repository.apply(itemId: entry.itemId, diff: reverse);

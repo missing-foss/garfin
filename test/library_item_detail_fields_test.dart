@@ -33,22 +33,13 @@ void main() {
 
     test('is null when the key is absent, which is what a file with no media '
         'answers', () {
-      final item = LibraryItem.fromJson(const {
-        'Id': 'b',
-        'Name': 'No media',
-        'Type': 'Movie',
-      });
+      final item = LibraryItem.fromJson(const {'Id': 'b', 'Name': 'No media', 'Type': 'Movie'});
 
       expect(item.runTimeTicks, isNull);
     });
 
     test('is null for a BoxSet, which never carries one', () {
-      final item = LibraryItem.fromJson(const {
-        'Id': 'c',
-        'Name': 'Ctl Set',
-        'Type': 'BoxSet',
-        'ChildCount': 2,
-      });
+      final item = LibraryItem.fromJson(const {'Id': 'c', 'Name': 'Ctl Set', 'Type': 'BoxSet', 'ChildCount': 2});
 
       expect(item.runTimeTicks, isNull);
     });
@@ -63,8 +54,7 @@ void main() {
         'ProductionLocations': ['Germany', 'France'],
       });
 
-      expect(item.productionLocations, ['Germany', 'France'],
-          reason: 'names, not codes, and more than one is normal');
+      expect(item.productionLocations, ['Germany', 'France'], reason: 'names, not codes, and more than one is normal');
     });
 
     test('is empty — never null — whether the server sent none or was not '
@@ -75,11 +65,7 @@ void main() {
         'Type': 'Movie',
         'ProductionLocations': <String>[],
       });
-      final notAsked = LibraryItem.fromJson(const {
-        'Id': 'f',
-        'Name': 'No country',
-        'Type': 'Movie',
-      });
+      final notAsked = LibraryItem.fromJson(const {'Id': 'f', 'Name': 'No country', 'Type': 'Movie'});
 
       expect(sentEmpty.productionLocations, isEmpty);
       expect(notAsked.productionLocations, isEmpty);
@@ -87,11 +73,7 @@ void main() {
   });
 
   test('an item with neither field still parses', () {
-    final item = LibraryItem.fromJson(const {
-      'Id': 'g',
-      'Name': 'Plain',
-      'Type': 'Movie',
-    });
+    final item = LibraryItem.fromJson(const {'Id': 'g', 'Name': 'Plain', 'Type': 'Movie'});
 
     expect(item.name, 'Plain');
     expect(item.runTimeTicks, isNull);
@@ -114,8 +96,7 @@ void main() {
 
     test('both scores are read, the integer one too', () {
       expect(film.communityRating, 8.3);
-      expect(film.criticRating, 89.0,
-          reason: 'JSON sent 89, an int, which must not read as absent');
+      expect(film.criticRating, 89.0, reason: 'JSON sent 89, an int, which must not read as absent');
     });
 
     test('genres are the names, in order', () {
@@ -127,11 +108,7 @@ void main() {
     });
 
     test('all four absent read as absent, not as zero', () {
-      final bare = LibraryItem.fromJson(const {
-        'Id': 'f',
-        'Name': 'Bare',
-        'Type': 'Series',
-      });
+      final bare = LibraryItem.fromJson(const {'Id': 'f', 'Name': 'Bare', 'Type': 'Series'});
 
       expect(bare.communityRating, isNull);
       expect(bare.criticRating, isNull);

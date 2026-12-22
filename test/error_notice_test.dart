@@ -36,17 +36,13 @@ void main() {
           JellyfinErrorKind.moved,
           JellyfinErrorKind.notAdministrator,
         ]) {
-          expect(jellyfinErrorText(l10n, JellyfinException(kind, detail: detail)),
-              contains(detail),
-              reason: '$kind');
+          expect(jellyfinErrorText(l10n, JellyfinException(kind, detail: detail)), contains(detail), reason: '$kind');
         }
       });
 
       test('a move with no new address says so without a hole', () {
-        final withAddress = jellyfinErrorText(
-            l10n, const JellyfinException(JellyfinErrorKind.moved, detail: detail));
-        final without =
-            jellyfinErrorText(l10n, const JellyfinException(JellyfinErrorKind.moved));
+        final withAddress = jellyfinErrorText(l10n, const JellyfinException(JellyfinErrorKind.moved, detail: detail));
+        final without = jellyfinErrorText(l10n, const JellyfinException(JellyfinErrorKind.moved));
         expect(without, isNot(contains('null')));
         expect(without, isNot(withAddress.replaceAll(detail, '')));
       });
@@ -55,18 +51,17 @@ void main() {
 
   group('ErrorNotice', () {
     Future<void> pump(WidgetTester tester, {String? diagnostic}) => tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: ErrorNotice(message: 'Could not reach the server', diagnostic: diagnostic),
-            ),
-          ),
-        );
+      MaterialApp(
+        home: Scaffold(
+          body: ErrorNotice(message: 'Could not reach the server', diagnostic: diagnostic),
+        ),
+      ),
+    );
 
     testWidgets('shows the cause underneath, selectable to copy', (tester) async {
       await pump(tester, diagnostic: 'SocketException: Connection refused (errno = 111)');
       expect(find.text('Could not reach the server'), findsOneWidget);
-      expect(find.widgetWithText(SelectableText, 'SocketException: Connection refused (errno = 111)'),
-          findsOneWidget);
+      expect(find.widgetWithText(SelectableText, 'SocketException: Connection refused (errno = 111)'), findsOneWidget);
     });
 
     testWidgets('with no cause, or an empty one, shows only the sentence', (tester) async {

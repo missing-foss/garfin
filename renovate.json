@@ -1,10 +1,20 @@
 {
   "description": [
     "Dependency updates for garfin. Renovate's pull requests go through reviewer-bot, CI and merge-bot like any other, and none is merged automatically.",
+    "Each pull request asks reviewer-bot for a review and is assigned to garfin-bot, the repository's owner bot, which fixes a red one: the assignment is what puts it in the owner's inbox.",
     "A release must be three days old before it is proposed; a release whose date the registry does not publish is still proposed.",
     "Updates arrive once a week, one pull request per manager group (pub, gradle, GitHub Actions), so a week of bumps is one review each rather than many.",
     "dev.flutter.flutter-plugin-loader is ignored: it ships inside the Flutter SDK and is not published to Maven, so its lookup can only fail and put a warning on the dashboard.",
-    "A pull request is rebased whenever it falls behind main, not only when it conflicts: the merge desk needs main as an ancestor, so one that is merely behind would otherwise wait for someone to tick its rebase box."
+    "A pull request is rebased whenever it falls behind main, not only when it conflicts: the merge desk needs main as an ancestor, so one that is merely behind would otherwise wait for someone to tick its rebase box.",
+    "Lock file maintenance refreshes pubspec.lock once a week, in its own pull request: every constraint in pubspec.yaml is a caret range, so a version inside its range never moves without it.",
+    "Lock file maintenance can also turn CI red: when it moves an Android plugin, android/gradle/verification-metadata.xml has to be refreshed by hand as for a Gradle bump. Whether it does depends on which plugins move that week.",
+    "The Gradle wrapper shares the gradle group, because a new Android Gradle Plugin can need a newer wrapper, and the two have to land together.",
+    "A pull request that moves the Gradle version is red until someone commits the matching distributionSha256Sum by hand, from Gradle's published .sha256 file. Renovate writes that sum by running gradlew, and this repository does not track gradlew, so it moves the URL alone. Gradle refuses the archive on the mismatch, on purpose.",
+    "A pull request that moves a Gradle dependency, or Flutter, is red until someone commits the refreshed android/gradle/verification-metadata.xml by hand, as docs/ENGINEERING.md says: this repository does not track gradlew, and the build needs the Flutter SDK, so Renovate cannot refresh it. Gradle refuses an artifact the file doesn't vouch for, on purpose.",
+    "Flutter comes from .tool-versions in its own group, because a bump can need a device check. That group also moves constraints.flutter here and the pin named in upstreams.yml, so the three never differ.",
+    "constraints.flutter is what Renovate resolves pubspec.lock with: it does not read .tool-versions, and the newest Flutter can resolve a lock the pinned one cannot.",
+    "A Flutter pull request is red until someone commits the matching flutter line in .ci-downloads by hand: that line carries the archive's sha256, which has to come from the publisher, and nothing here can write it. CI fails closed on the mismatch, on purpose.",
+    "Java has its own group and stays on its major: a new major is a toolchain decision, not a weekly update."
   ],
   "extends": [
     "config:recommended",
@@ -13,14 +23,53 @@
   "timezone": "Europe/Zurich",
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "constraints": {
+    "flutter": "3.50.1"
+  },
   "enabledManagers": [
     "pub",
     "gradle",
+    "gradle-wrapper",
+    "asdf",
+    "custom.regex",
     "github-actions"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^renovate\\.json$/"
+      ],
+      "matchStrings": [
+        "\"constraints\":\\s*\\{\\s*\"flutter\":\\s*\"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "flutter",
+      "datasourceTemplate": "flutter-version"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)upstreams\\.yml$/"
+      ],
+      "matchStrings": [
+        "Flutter SDK pinned (?<currentValue>\\S+) in \\.tool-versions"
+      ],
+      "depNameTemplate": "flutter",
+      "datasourceTemplate": "flutter-version"
+    }
   ],
   "pinDigests": true,
   "automerge": false,
+  "reviewers": [
+    "reviewer-bot"
+  ],
+  "assignees": [
+    "garfin-bot"
+  ],
   "rebaseWhen": "behind-base-branch",
+  "lockFileMaintenance": {
+    "enabled": true
+  },
   "ignoreDeps": [
     "dev.flutter.flutter-plugin-loader"
   ],
@@ -33,9 +82,41 @@
     },
     {
       "matchManagers": [
-        "gradle"
+        "gradle",
+        "gradle-wrapper"
       ],
       "groupName": "gradle dependencies"
+    },
+    {
+      "matchManagers": [
+        "asdf",
+        "custom.regex"
+      ],
+      "matchDepNames": [
+        "flutter"
+      ],
+      "groupName": "flutter"
+    },
+    {
+      "matchManagers": [
+        "asdf"
+      ],
+      "matchDepNames": [
+        "java"
+      ],
+      "groupName": "java"
+    },
+    {
+      "matchManagers": [
+        "asdf"
+      ],
+      "matchDepNames": [
+        "java"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     },
     {
       "matchManagers": [

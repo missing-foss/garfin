@@ -15,7 +15,7 @@ const appClientName = 'Garfin';
 /// which fails if the two drift. Reading it at runtime instead would mean a
 /// `package_info_plus` dependency for one string, and every new dependency
 /// costs a licence review (`CONTRIBUTING.md`).
-const appVersion = '0.3.1';
+const appVersion = '0.4.0';
 
 /// The packages Garfin itself chose to depend on.
 ///
@@ -101,8 +101,7 @@ const platformDependencies = <String>['FreeDroidWarn'];
 ///
 /// A constant rather than a localised string for the same reason as
 /// [sourceUrl]: a URL is the same in every locale.
-const jellyfinUsersDocsUrl =
-    'https://jellyfin.org/docs/general/server/users/adding-managing-users';
+const jellyfinUsersDocsUrl = 'https://jellyfin.org/docs/general/server/users/adding-managing-users';
 
 /// Where the source lives, shown in Settings → About.
 ///

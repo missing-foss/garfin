@@ -16,12 +16,7 @@ typedef LabelNormalizer = String Function(String label);
 
 /// One child's label, inside a collision.
 class CollidingLabel {
-  const CollidingLabel({
-    required this.userId,
-    required this.userName,
-    required this.label,
-    required this.mode,
-  });
+  const CollidingLabel({required this.userId, required this.userName, required this.label, required this.mode});
 
   /// Keyed on the id, not the name: names repeat on a Jellyfin server and can
   /// be changed without the account changing — the same reason
@@ -104,10 +99,7 @@ class LabelCollision {
 ///
 /// Order is first-seen throughout, so the same input gives the same output and
 /// a test can say what it expects.
-List<LabelCollision> findLabelCollisions(
-  Iterable<JellyfinUser> children, {
-  required LabelNormalizer normalize,
-}) {
+List<LabelCollision> findLabelCollisions(Iterable<JellyfinUser> children, {required LabelNormalizer normalize}) {
   final groups = <String, List<CollidingLabel>>{};
   final order = <String>[];
 
@@ -122,12 +114,7 @@ List<LabelCollision> findLabelCollisions(
         order.add(key);
         return <CollidingLabel>[];
       });
-      group.add(CollidingLabel(
-        userId: child.id,
-        userName: child.name,
-        label: label,
-        mode: mode,
-      ));
+      group.add(CollidingLabel(userId: child.id, userName: child.name, label: label, mode: mode));
     }
   }
 
@@ -188,8 +175,6 @@ List<LabelCollision> findLabelCollisions(
 /// keep apart, and cannot miss a pair the server folds. Over-warning is the
 /// same error this already makes knowingly on 10.11.11, and the copy is
 /// conditional for that reason. See `docs/JELLYFIN-API.md`.
-String foldLabelLikeJellyfin(String label) => removeDiacritics(label)
-    .toLowerCase()
-    .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
+String foldLabelLikeJellyfin(String label) => removeDiacritics(
+  label,
+).toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();

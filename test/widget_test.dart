@@ -33,22 +33,18 @@ void main() {
     // braces rather than load-bearing: it keeps these tests about sign-in even
     // if the gate ever moves back up. The gate has its own tests in
     // `unlock_gate_test.dart` and `unlock_start_test.dart`.
-    SharedPreferences.setMockInitialValues(
-      <String, Object>{'unlock_required': false},
-    );
+    SharedPreferences.setMockInitialValues(<String, Object>{'unlock_required': false});
     prefs = await SharedPreferences.getInstance();
   });
 
   Widget app() => ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          deviceIdentityProvider.overrideWithValue(identity),
-          jellyfinApiFactoryProvider.overrideWithValue(
-            JellyfinApiFactory(identity: identity, adapter: server),
-          ),
-        ],
-        child: const GarfinApp(),
-      );
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      deviceIdentityProvider.overrideWithValue(identity),
+      jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
+    ],
+    child: const GarfinApp(),
+  );
 
   /// Types an address and taps Continue.
   ///
@@ -66,8 +62,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
   }
 
-  testWidgets('starts at the address step when nothing is stored',
-      (tester) async {
+  testWidgets('starts at the address step when nothing is stored', (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
 
@@ -75,12 +70,10 @@ void main() {
     expect(find.text('Server address'), findsOneWidget);
   });
 
-  testWidgets('offers both methods when the server has Quick Connect on',
-      (tester) async {
+  testWidgets('offers both methods when the server has Quick Connect on', (tester) async {
     server
       ..on('/QuickConnect/Enabled', json: true)
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': 'secret-value'})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': 'secret-value'})
       ..fallback(json: {'Authenticated': false});
 
     await tester.pumpWidget(app());
@@ -95,12 +88,10 @@ void main() {
     expect(find.text('Connected to http://host:8096'), findsOneWidget);
   });
 
-  testWidgets('shows the six-digit code once the pairing starts',
-      (tester) async {
+  testWidgets('shows the six-digit code once the pairing starts', (tester) async {
     server
       ..on('/QuickConnect/Enabled', json: true)
-      ..on('/QuickConnect/Initiate',
-          json: {'Code': '123456', 'Secret': 'secret-value'})
+      ..on('/QuickConnect/Initiate', json: {'Code': '123456', 'Secret': 'secret-value'})
       ..fallback(json: {'Authenticated': false});
 
     await tester.pumpWidget(app());
@@ -112,8 +103,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsWidgets);
   });
 
-  testWidgets('hides the Quick Connect tab when the server has it off',
-      (tester) async {
+  testWidgets('hides the Quick Connect tab when the server has it off', (tester) async {
     // A disabled feature should not look like a broken one: no tab at all,
     // rather than a tab that opens onto an explanation (issue #17).
     server.on('/QuickConnect/Enabled', json: false);
@@ -127,14 +117,10 @@ void main() {
     expect(server.callsTo('/QuickConnect/Initiate'), 0);
   });
 
-  testWidgets('refuses a non-admin account on screen, naming it',
-      (tester) async {
+  testWidgets('refuses a non-admin account on screen, naming it', (tester) async {
     server
       ..on('/QuickConnect/Enabled', json: false)
-      ..on(
-        '/Users/AuthenticateByName',
-        json: authResultJson(name: 'Emma', isAdministrator: false),
-      );
+      ..on('/Users/AuthenticateByName', json: authResultJson(name: 'Emma', isAdministrator: false));
 
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
@@ -152,24 +138,17 @@ void main() {
     expect(find.text('Username'), findsOneWidget);
   });
 
-  testWidgets('drops a password typed into the address, and says it did',
-      (tester) async {
+  testWidgets('drops a password typed into the address, and says it did', (tester) async {
     server.on('/QuickConnect/Enabled', json: false);
 
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byType(TextField).first,
-      'https://parent:hunter2@jf.example.org',
-    );
+    await tester.enterText(find.byType(TextField).first, 'https://parent:hunter2@jf.example.org');
     await tester.tap(find.text('Continue'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
-    expect(
-      find.textContaining('had a username and password in it'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('had a username and password in it'), findsOneWidget);
     // Nowhere on screen, and nowhere in preferences.
     for (final text in find.byType(Text).evaluate()) {
       expect((text.widget as Text).data ?? '', isNot(contains('hunter2')));
@@ -184,27 +163,19 @@ void main() {
     }
   });
 
-  testWidgets('says so plainly when the server cannot be reached',
-      (tester) async {
-    server.on(
-      '/QuickConnect/Enabled',
-      failWith: DioExceptionType.connectionError,
-    );
+  testWidgets('says so plainly when the server cannot be reached', (tester) async {
+    server.on('/QuickConnect/Enabled', failWith: DioExceptionType.connectionError);
 
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     await enterServer(tester);
 
-    expect(
-      find.textContaining("couldn't reach http://host:8096"),
-      findsOneWidget,
-    );
+    expect(find.textContaining("couldn't reach http://host:8096"), findsOneWidget);
     // Still on the address step, with the address there to correct.
     expect(find.text('Which server?'), findsOneWidget);
   });
 
-  testWidgets('a secure-storage failure on restore lands on sign-in',
-      (tester) async {
+  testWidgets('a secure-storage failure on restore lands on sign-in', (tester) async {
     // Issue #35. `flutter_secure_storage` is backed by
     // `EncryptedSharedPreferences`, whose master key lives in the Keystore and
     // is not backed up. So a restored install can hold a blob it cannot
@@ -235,9 +206,7 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           deviceIdentityProvider.overrideWithValue(identity),
-          jellyfinApiFactoryProvider.overrideWithValue(
-            JellyfinApiFactory(identity: identity, adapter: server),
-          ),
+          jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
           tokenStoreProvider.overrideWithValue(store),
         ],
         child: const GarfinApp(),

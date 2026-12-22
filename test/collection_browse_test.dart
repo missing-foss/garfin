@@ -44,12 +44,7 @@ void main() {
     user: JellyfinUser(
       id: 'kid-emma',
       name: 'Emma',
-      policy: const UserPolicy(
-        isAdministrator: false,
-        isDisabled: false,
-        allowedTags: ['kids-emma'],
-        blockedTags: [],
-      ),
+      policy: const UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
     ),
   );
 
@@ -64,15 +59,14 @@ void main() {
     int? childCount,
     int? recursiveItemCount,
     List<String> tags = const [],
-  }) =>
-      <String, dynamic>{
-        'Id': id,
-        'Name': name,
-        'Type': type,
-        'Tags': tags,
-        'ChildCount': ?childCount,
-        'RecursiveItemCount': ?recursiveItemCount,
-      };
+  }) => <String, dynamic>{
+    'Id': id,
+    'Name': name,
+    'Type': type,
+    'Tags': tags,
+    'ChildCount': ?childCount,
+    'RecursiveItemCount': ?recursiveItemCount,
+  };
 
   Future<void> pumpLibrary(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -85,26 +79,22 @@ void main() {
       (q) => q['parentId'] == 'coll-1',
       json: <String, dynamic>{
         'TotalRecordCount': 2,
-        'Items': [
-          item('film-1', 'Paddington'),
-          item('film-2', 'Paddington 2'),
-        ],
+        'Items': [item('film-1', 'Paddington'), item('film-2', 'Paddington 2')],
       },
     );
 
-    server.fallback(json: <String, dynamic>{
-      'TotalRecordCount': 1,
-      'Items': [item('coll-1', 'The Paddington Collection',
-          type: 'BoxSet', childCount: 2)],
-    });
+    server.fallback(
+      json: <String, dynamic>{
+        'TotalRecordCount': 1,
+        'Items': [item('coll-1', 'The Paddington Collection', type: 'BoxSet', childCount: 2)],
+      },
+    );
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          deviceIdentityProvider.overrideWithValue(
-            const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-          ),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
           jellyfinApiFactoryProvider.overrideWithValue(
             JellyfinApiFactory(
               identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
@@ -112,13 +102,9 @@ void main() {
             ),
           ),
           kidsOverviewProvider(session).overrideWith(
-            (ref) async => KidsOverview(
-              shortlisted: [emma],
-              withoutShortlist: const <UnshortlistedUser>[],
-            ),
+            (ref) async => KidsOverview(shortlisted: [emma], withoutShortlist: const <UnshortlistedUser>[]),
           ),
-          parentalRatingLadderProvider(session)
-              .overrideWith((ref) async => const ParentalRatingLadder.empty()),
+          parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -130,8 +116,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('tapping a collection opens it instead of the assign sheet',
-      (tester) async {
+  testWidgets('tapping a collection opens it instead of the assign sheet', (tester) async {
     await pumpLibrary(tester);
     expect(find.text('The Paddington Collection'), findsOneWidget);
 
@@ -147,24 +132,19 @@ void main() {
     expect(find.text('Who gets this?'), findsNothing);
   });
 
-  testWidgets('the members come from the set, not the grid page',
-      (tester) async {
+  testWidgets('the members come from the set, not the grid page', (tester) async {
     await pumpLibrary(tester);
     await tester.tap(find.text('The Paddington Collection'));
     await tester.pumpAndSettle();
 
     // A positive control on the harness itself: the request went out with the
     // container's id, so an empty member grid would mean something.
-    expect(
-      server.requests.any((r) => r.queryParameters['parentId'] == 'coll-1'),
-      isTrue,
-    );
+    expect(server.requests.any((r) => r.queryParameters['parentId'] == 'coll-1'), isTrue);
     expect(find.text('Paddington'), findsOneWidget);
     expect(find.text('2 titles in this collection'), findsOneWidget);
   });
 
-  testWidgets('handing the whole set over is a button, not the tap',
-      (tester) async {
+  testWidgets('handing the whole set over is a button, not the tap', (tester) async {
     await pumpLibrary(tester);
     await tester.tap(find.text('The Paddington Collection'));
     await tester.pumpAndSettle();
@@ -218,8 +198,7 @@ void main() {
   /// `IncludeItemTypes`, so a nested collection arrives as an ordinary member
   /// with `Type='BoxSet'`. A franchise split into phases is the canonical
   /// shape.
-  testWidgets('a collection inside a collection opens too, and assigns nothing',
-      (tester) async {
+  testWidgets('a collection inside a collection opens too, and assigns nothing', (tester) async {
     await pumpLibrary(tester);
 
     // Registered AFTER pumpLibrary, deliberately: matchers are checked newest
@@ -269,8 +248,7 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Phase One'), findsOneWidget);
   });
 
-  testWidgets('a member opens the ordinary assign sheet for itself',
-      (tester) async {
+  testWidgets('a member opens the ordinary assign sheet for itself', (tester) async {
     await pumpLibrary(tester);
     await tester.tap(find.text('The Paddington Collection'));
     await tester.pumpAndSettle();
@@ -295,21 +273,20 @@ void main() {
     /// count, on tiles that carry both one tap away on the main grid.
     ///
     /// Found in review of the change that put the episode badge on the grid.
-    testWidgets('the members query asks for the counts the tiles draw',
-        (tester) async {
+    testWidgets('the members query asks for the counts the tiles draw', (tester) async {
       await pumpLibrary(tester);
       await tester.tap(find.text('The Paddington Collection'));
       await tester.pumpAndSettle();
 
-      final members = server.requests
-          .where((r) => r.queryParameters['parentId'] == 'coll-1')
-          .toList();
-      expect(members, isNotEmpty,
-          reason: 'the control: the members query was made at all');
-      expect(members.first.queryParameters['Fields'],
-          'Tags,ChildCount,RecursiveItemCount,ProductionLocations,Genres,Studios',
-          reason: 'the same fields the grid asks for, because these are the '
-              'same tiles');
+      final members = server.requests.where((r) => r.queryParameters['parentId'] == 'coll-1').toList();
+      expect(members, isNotEmpty, reason: 'the control: the members query was made at all');
+      expect(
+        members.first.queryParameters['Fields'],
+        'Tags,ChildCount,RecursiveItemCount,ProductionLocations,Genres,Studios',
+        reason:
+            'the same fields the grid asks for, because these are the '
+            'same tiles',
+      );
     });
 
     // **This one cannot stand in for the query assertion above, and does not
@@ -331,10 +308,7 @@ void main() {
           // Both counts, deliberately different, so a tile reading the wrong
           // field is visible rather than merely unproven — `ChildCount` on a
           // series is its seasons.
-          'Items': [
-            item('show-1', 'Alpha Show',
-                type: 'Series', childCount: 2, recursiveItemCount: 5),
-          ],
+          'Items': [item('show-1', 'Alpha Show', type: 'Series', childCount: 2, recursiveItemCount: 5)],
         },
       );
 
@@ -345,8 +319,7 @@ void main() {
       await tester.ensureVisible(find.text('Alpha Show'));
       await tester.pumpAndSettle();
       expect(find.text('5 episodes'), findsOneWidget);
-      expect(find.text('2 episodes'), findsNothing,
-          reason: 'two is the seasons, here as much as on the grid');
+      expect(find.text('2 episodes'), findsNothing, reason: 'two is the seasons, here as much as on the grid');
     });
   });
 }

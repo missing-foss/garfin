@@ -42,11 +42,11 @@ void main() {
   );
 
   Widget app(TextDirection direction, Widget home) => MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => Directionality(textDirection: direction, child: child!),
-        home: home,
-      );
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => Directionality(textDirection: direction, child: child!),
+    home: home,
+  );
 
   /// How far [target] sits from the start edge of [within].
   double fromStart(WidgetTester tester, Finder target, Finder within, TextDirection direction) {
@@ -68,17 +68,18 @@ void main() {
     return (ltr, rtl);
   }
 
-  testWidgets('the library filter row keeps its gap between the search field and the tune button',
-      (tester) async {
+  testWidgets('the library filter row keeps its gap between the search field and the tune button', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final (ltr, rtl) = await both(
       tester,
       (d) async {
-        await tester.pumpWidget(ProviderScope(
-          key: ValueKey(d),
-          child: app(d, const Scaffold(body: LibraryFilterBar(session: session))),
-        ));
+        await tester.pumpWidget(
+          ProviderScope(
+            key: ValueKey(d),
+            child: app(d, const Scaffold(body: LibraryFilterBar(session: session))),
+          ),
+        );
         await tester.pumpAndSettle();
       },
       (d) {
@@ -92,32 +93,34 @@ void main() {
 
   group('a library tile with faces on it', () {
     Future<void> pump(WidgetTester tester, TextDirection d) async {
-      await tester.pumpWidget(app(
-        d,
-        Scaffold(
-          body: Align(
-            alignment: AlignmentDirectional.topStart,
-            child: SizedBox(
-              width: 160,
-              height: 300,
-              child: LibraryTile(
-                key: ValueKey(d),
-                entry: const LibraryEntry(
-                  item: LibraryItem(id: 'a', name: 'Paddington', type: 'Movie', tags: []),
-                  state: LibraryItemState.unknown,
+      await tester.pumpWidget(
+        app(
+          d,
+          Scaffold(
+            body: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: SizedBox(
+                width: 160,
+                height: 300,
+                child: LibraryTile(
+                  key: ValueKey(d),
+                  entry: const LibraryEntry(
+                    item: LibraryItem(id: 'a', name: 'Paddington', type: 'Movie', tags: []),
+                    state: LibraryItemState.unknown,
+                  ),
+                  serverUrl: 'http://host:8096',
+                  childName: null,
+                  holders: const [
+                    ItemHolder(userId: 'id-Emma', name: 'Emma'),
+                    ItemHolder(userId: 'id-Leo', name: 'Leo'),
+                  ],
+                  suitability: AgeSuitability.unknown,
                 ),
-                serverUrl: 'http://host:8096',
-                childName: null,
-                holders: const [
-                  ItemHolder(userId: 'id-Emma', name: 'Emma'),
-                  ItemHolder(userId: 'id-Leo', name: 'Leo'),
-                ],
-                suitability: AgeSuitability.unknown,
               ),
             ),
           ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
     }
 
@@ -159,12 +162,11 @@ void main() {
       ),
       birthYear: 2016,
     );
-    final (ltr, rtl) = await both(
-      tester,
-      (d) async {
-        SharedPreferences.setMockInitialValues(<String, Object>{});
-        final prefs = await SharedPreferences.getInstance();
-        await tester.pumpWidget(ProviderScope(
+    final (ltr, rtl) = await both(tester, (d) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(
+        ProviderScope(
           key: ValueKey(d),
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
@@ -174,11 +176,10 @@ void main() {
             childSessionsProvider(session).overrideWith((ref) async => <ActiveSession>[]),
           ],
           child: app(d, const Scaffold(body: KidsScreen(session: session))),
-        ));
-        await tester.pumpAndSettle();
-      },
-      (d) => fromStart(tester, find.widgetWithText(TextButton, 'Sign in on a device'), find.byType(Card).first, d),
-    );
+        ),
+      );
+      await tester.pumpAndSettle();
+    }, (d) => fromStart(tester, find.widgetWithText(TextButton, 'Sign in on a device'), find.byType(Card).first, d));
     expect(rtl, closeTo(ltr, 0.5));
   });
 
@@ -188,30 +189,37 @@ void main() {
       (d) async {
         SharedPreferences.setMockInitialValues(<String, Object>{});
         final prefs = await SharedPreferences.getInstance();
-        await tester.pumpWidget(ProviderScope(
-          key: ValueKey(d),
-          overrides: [
-            sharedPreferencesProvider.overrideWithValue(prefs),
-            kidsOverviewProvider(session).overrideWith(
-              (ref) async => const KidsOverview(shortlisted: [], withoutShortlist: <UnshortlistedUser>[]),
-            ),
-          ],
-          child: app(
-            d,
-            Scaffold(
-              appBar: AppBar(title: const Text('Library'), actions: const [PickingForAvatar(session: session)]),
+        await tester.pumpWidget(
+          ProviderScope(
+            key: ValueKey(d),
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              kidsOverviewProvider(session).overrideWith(
+                (ref) async => const KidsOverview(shortlisted: [], withoutShortlist: <UnshortlistedUser>[]),
+              ),
+            ],
+            child: app(
+              d,
+              Scaffold(
+                appBar: AppBar(
+                  title: const Text('Library'),
+                  actions: const [PickingForAvatar(session: session)],
+                ),
+              ),
             ),
           ),
-        ));
+        );
         await tester.pumpAndSettle();
       },
       // Measured from the end: the margin is on the side away from the title.
       (d) {
         // With nobody picked the mark is the private "everyone" one.
-        final avatar = tester.getRect(find.descendant(
-          of: find.byType(PickingForAvatar),
-          matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_EveryoneMark'),
-        ));
+        final avatar = tester.getRect(
+          find.descendant(
+            of: find.byType(PickingForAvatar),
+            matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_EveryoneMark'),
+          ),
+        );
         final bar = tester.getRect(find.byType(AppBar));
         return d == TextDirection.ltr ? bar.right - avatar.right : avatar.left - bar.left;
       },

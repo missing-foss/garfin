@@ -29,10 +29,7 @@ import 'jellyfin_api.dart';
 /// each one what is in it. That is 1 + N calls, which is why [index] is built
 /// once and cached rather than asked per sheet.
 class CollectionRepository {
-  const CollectionRepository({
-    required this._api,
-    required this._adminUserId,
-  });
+  const CollectionRepository({required this._api, required this._adminUserId});
 
   final JellyfinApi _api;
   final String _adminUserId;
@@ -54,18 +51,13 @@ class CollectionRepository {
     // asks for it, and `null` means the server was not asked rather than that
     // the set is empty. `collections()` does ask, so this is the defensive
     // form of a condition that holds — which is the right way round.
-    final worthAsking = collections
-        .where((collection) => collection.childCount != 0)
-        .toList(growable: false);
+    final worthAsking = collections.where((collection) => collection.childCount != 0).toList(growable: false);
 
     final sets = await mapBounded<LibraryItem, CollectionSet>(
       worthAsking,
       (collection) async => CollectionSet(
         collection: collection,
-        members: await _api.collectionMembers(
-          userId: _adminUserId,
-          collectionId: collection.id,
-        ),
+        members: await _api.collectionMembers(userId: _adminUserId, collectionId: collection.id),
       ),
     );
     return CollectionIndex(sets);
@@ -82,16 +74,15 @@ class CollectionRepository {
     LibraryItem collection, {
     String sortBy = 'SortName',
     String sortOrder = 'Ascending',
-  }) async =>
-      CollectionSet(
-        collection: collection,
-        members: await _api.collectionMembers(
-          userId: _adminUserId,
-          collectionId: collection.id,
-          sortBy: sortBy,
-          sortOrder: sortOrder,
-        ),
-      );
+  }) async => CollectionSet(
+    collection: collection,
+    members: await _api.collectionMembers(
+      userId: _adminUserId,
+      collectionId: collection.id,
+      sortBy: sortBy,
+      sortOrder: sortOrder,
+    ),
+  );
 
   /// The same, from an id alone — what the Activity log has.
   ///
@@ -101,16 +92,10 @@ class CollectionRepository {
   /// mistake as posting a captured item body. The container is read singly,
   /// which also checks it still exists.
   Future<CollectionSet> setForId(String collectionId) async {
-    final container = await _api.fullItem(
-      userId: _adminUserId,
-      itemId: collectionId,
-    );
+    final container = await _api.fullItem(userId: _adminUserId, itemId: collectionId);
     return CollectionSet(
       collection: LibraryItem.fromJson(container),
-      members: await _api.collectionMembers(
-        userId: _adminUserId,
-        collectionId: collectionId,
-      ),
+      members: await _api.collectionMembers(userId: _adminUserId, collectionId: collectionId),
     );
   }
 }

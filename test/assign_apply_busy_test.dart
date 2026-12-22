@@ -47,25 +47,10 @@ void main() {
   const emma = JellyfinUser(
     id: 'kid-1',
     name: 'Emma',
-    policy: UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-emma'],
-      blockedTags: [],
-    ),
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
   );
-  const film = LibraryItem(
-    id: 'item-1',
-    name: 'Paddington',
-    type: 'Movie',
-    tags: <String>['kids-emma'],
-  );
-  const boxSet = LibraryItem(
-    id: 'set-1',
-    name: 'Paddington Collection',
-    type: 'BoxSet',
-    tags: <String>[],
-  );
+  const film = LibraryItem(id: 'item-1', name: 'Paddington', type: 'Movie', tags: <String>['kids-emma']);
+  const boxSet = LibraryItem(id: 'set-1', name: 'Paddington Collection', type: 'BoxSet', tags: <String>[]);
 
   late FakeJellyfinServer server;
 
@@ -82,27 +67,17 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: identity, adapter: server),
-        ),
-        assignRowsProvider(AssignRequest(session: session, item: item))
-            .overrideWith(
+        jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
+        assignRowsProvider(AssignRequest(session: session, item: item)).overrideWith(
           (ref) async => [
-            AssignRow(
-              child: emma,
-              label: 'kids-emma',
-              hasLabel: hasLabel,
-              visibleCount: 3,
-              libraryTotal: 10,
-            ),
+            AssignRow(child: emma, label: 'kids-emma', hasLabel: hasLabel, visibleCount: 3, libraryTotal: 10),
           ],
         ),
         if (set != null)
           collectionSetProvider(
             const CollectionRequest(session: session, collection: boxSet),
           ).overrideWith((ref) => set()),
-        collectionIndexProvider(session)
-            .overrideWith((ref) async => const CollectionIndex.empty()),
+        collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
       ],
     );
     addTearDown(c.dispose);
@@ -125,23 +100,16 @@ void main() {
   /// a tap needs both the fake clock and `runAsync`.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
       await tester.pump(const Duration(milliseconds: 50));
     }
   }
 
-  Finder spinner() => find.descendant(
-        of: find.byType(FilledButton),
-        matching: find.byType(CircularProgressIndicator),
-      );
-  bool applyEnabled(WidgetTester tester) =>
-      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed != null;
+  Finder spinner() => find.descendant(of: find.byType(FilledButton), matching: find.byType(CircularProgressIndicator));
+  bool applyEnabled(WidgetTester tester) => tester.widget<FilledButton>(find.byType(FilledButton)).onPressed != null;
 
   setUp(() {
-    server = FakeJellyfinServer()
-      ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
+    server = FakeJellyfinServer()..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
     for (final id in ['item-1', 'set-1', 'film-1']) {
       server.onQuery(
         '/Users/admin-1/Items/$id',
@@ -151,28 +119,23 @@ void main() {
     }
   });
 
-  testWidgets('a set still loading is waited for, not called a server error',
-      (tester) async {
+  testWidgets('a set still loading is waited for, not called a server error', (tester) async {
     final membership = Completer<CollectionSet>();
-    await pump(tester,
-        item: boxSet, hasLabel: false, set: () => membership.future);
+    await pump(tester, item: boxSet, hasLabel: false, set: () => membership.future);
 
     await tester.tap(find.byType(SwitchListTile));
     await tester.pump();
     await tester.tap(find.byType(FilledButton));
     await tester.pump();
 
-    expect(find.text(serverError), findsNothing,
-        reason: 'nothing has failed; the membership is on its way');
+    expect(find.text(serverError), findsNothing, reason: 'nothing has failed; the membership is on its way');
     expect(spinner(), findsOneWidget, reason: 'and the wait is visible');
     expect(applyEnabled(tester), isFalse);
 
     membership.complete(
       const CollectionSet(
         collection: boxSet,
-        members: [
-          LibraryItem(id: 'film-1', name: 'film-1', type: 'Movie', tags: []),
-        ],
+        members: [LibraryItem(id: 'film-1', name: 'film-1', type: 'Movie', tags: [])],
       ),
     );
     await settle(tester);
@@ -185,8 +148,7 @@ void main() {
     );
   });
 
-  testWidgets('Apply shows it is working while the last-item question is asked',
-      (tester) async {
+  testWidgets('Apply shows it is working while the last-item question is asked', (tester) async {
     // The question's count, slow: the round trip that used to pass with the
     // button still reading Apply.
     server.onQuery(
@@ -202,10 +164,8 @@ void main() {
     await tester.tap(find.byType(FilledButton));
     await tester.pump();
 
-    expect(spinner(), findsOneWidget,
-        reason: 'the question is real work, and it shows');
-    expect(applyEnabled(tester), isFalse,
-        reason: 'and a second tap must not ask it twice');
+    expect(spinner(), findsOneWidget, reason: 'the question is real work, and it shows');
+    expect(applyEnabled(tester), isFalse, reason: 'and a second tap must not ask it twice');
 
     await settle(tester);
   });

@@ -59,21 +59,16 @@ void main() {
   );
 
   AssignRow rowFor(int i) => AssignRow(
-        child: JellyfinUser(
-          id: 'kid-$i',
-          name: 'Kid $i',
-          policy: UserPolicy(
-            isAdministrator: false,
-            isDisabled: false,
-            allowedTags: ['kids-$i'],
-            blockedTags: const [],
-          ),
-        ),
-        label: 'kids-$i',
-        hasLabel: false,
-        visibleCount: 24,
-        libraryTotal: 400,
-      );
+    child: JellyfinUser(
+      id: 'kid-$i',
+      name: 'Kid $i',
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-$i'], blockedTags: const []),
+    ),
+    label: 'kids-$i',
+    hasLabel: false,
+    visibleCount: 24,
+    libraryTotal: 400,
+  );
 
   /// A Pixel 9 Pro at its default display size, and Android's font size.
   void phone(WidgetTester tester, {double textScale = 1.0}) {
@@ -81,8 +76,7 @@ void main() {
     tester.view.physicalSize = const Size(1280, 2850);
     tester.view.devicePixelRatio = dpr;
     tester.view.padding = const FakeViewPadding(top: 24 * dpr, bottom: 24 * dpr);
-    tester.view.viewPadding =
-        const FakeViewPadding(top: 24 * dpr, bottom: 24 * dpr);
+    tester.view.viewPadding = const FakeViewPadding(top: 24 * dpr, bottom: 24 * dpr);
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -95,15 +89,11 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          deviceIdentityProvider.overrideWithValue(
-            const DeviceIdentity(deviceId: 'device-1', deviceName: 'Test'),
-          ),
-          assignRowsProvider(const AssignRequest(session: session, item: film))
-              .overrideWith(
-            (ref) async => [for (var i = 1; i <= kids; i++) rowFor(i)],
-          ),
-          collectionIndexProvider(session)
-              .overrideWith((ref) async => const CollectionIndex.empty()),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'device-1', deviceName: 'Test')),
+          assignRowsProvider(
+            const AssignRequest(session: session, item: film),
+          ).overrideWith((ref) async => [for (var i = 1; i <= kids; i++) rowFor(i)]),
+          collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -123,8 +113,7 @@ void main() {
         body: Builder(
           builder: (context) => Center(
             child: TextButton(
-              onPressed: () =>
-                  showAssignSheet(context, session: session, item: film),
+              onPressed: () => showAssignSheet(context, session: session, item: film),
               child: const Text('open'),
             ),
           ),
@@ -139,60 +128,49 @@ void main() {
   /// The tablet's surface: the view in a panel-shaped box, as `AssignPanel`
   /// lays it out — an `Expanded` under the close button.
   Future<void> openPanel(WidgetTester tester, {required int kids}) => pump(
-        tester,
-        Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 360,
-              height: 600,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: AssignView(
-                      session: session,
-                      item: film,
-                      onClose: () {},
-                    ),
-                  ),
-                ],
+    tester,
+    Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 360,
+          height: 600,
+          child: Column(
+            children: [
+              Expanded(
+                child: AssignView(session: session, item: film, onClose: () {}),
               ),
-            ),
+            ],
           ),
         ),
-        kids: kids,
-      );
+      ),
+    ),
+    kids: kids,
+  );
 
-  Finder scrollables() =>
-      find.descendant(of: find.byType(AssignView), matching: find.byType(Scrollable));
+  Finder scrollables() => find.descendant(of: find.byType(AssignView), matching: find.byType(Scrollable));
 
   group('one scrollable, with the head inside it', () {
     // On both surfaces, because they are one view and a fix that reached
     // only the sheet would leave the panel's kids under a pinned poster.
-    for (final (surface, open) in [
-      ('sheet', openSheet),
-      ('panel', openPanel),
-    ]) {
+    for (final (surface, open) in [('sheet', openSheet), ('panel', openPanel)]) {
       testWidgets(surface, (tester) async {
         phone(tester);
         await open(tester, kids: 3);
 
         expect(scrollables(), findsOneWidget);
         expect(
-          find.descendant(
-            of: scrollables(),
-            matching: find.byType(ItemDetailHead),
-          ),
+          find.descendant(of: scrollables(), matching: find.byType(ItemDetailHead)),
           findsOneWidget,
-          reason: 'a head outside the scrollable is pinned, and the kids get '
+          reason:
+              'a head outside the scrollable is pinned, and the kids get '
               'only what it leaves',
         );
       });
     }
   });
 
-  testWidgets('at font size 1.3 the kids scroll in the sheet, not a strip',
-      (tester) async {
+  testWidgets('at font size 1.3 the kids scroll in the sheet, not a strip', (tester) async {
     phone(tester, textScale: 1.3);
     await openSheet(tester, kids: 2);
 
@@ -200,13 +178,16 @@ void main() {
     final window = tester.getSize(scrollables()).height;
     // Measured before the change: 67dp, under a tenth of the screen. With the
     // head inside, the window is the sheet less the handle and Apply.
-    expect(window, greaterThan(screen.height * 0.6),
-        reason: 'the scrolling area was ${window.toStringAsFixed(0)}dp of '
-            '${screen.height.toStringAsFixed(0)}');
+    expect(
+      window,
+      greaterThan(screen.height * 0.6),
+      reason:
+          'the scrolling area was ${window.toStringAsFixed(0)}dp of '
+          '${screen.height.toStringAsFixed(0)}',
+    );
   });
 
-  testWidgets('Apply stays on screen while the last of eight kids is reached',
-      (tester) async {
+  testWidgets('Apply stays on screen while the last of eight kids is reached', (tester) async {
     phone(tester, textScale: 1.3);
     await openSheet(tester, kids: 8);
 
@@ -218,17 +199,12 @@ void main() {
 
     expect(applyOnScreen(), isTrue, reason: 'before any scroll');
 
-    await tester.scrollUntilVisible(
-      find.text('Kid 8'),
-      100,
-      scrollable: scrollables(),
-    );
+    await tester.scrollUntilVisible(find.text('Kid 8'), 100, scrollable: scrollables());
     await tester.pumpAndSettle();
 
     final last = tester.getRect(find.widgetWithText(SwitchListTile, 'Kid 8'));
     final window = tester.getRect(scrollables());
-    expect(last.bottom, lessThanOrEqualTo(window.bottom + 0.5),
-        reason: 'the last kid can be brought fully into view');
+    expect(last.bottom, lessThanOrEqualTo(window.bottom + 0.5), reason: 'the last kid can be brought fully into view');
     expect(applyOnScreen(), isTrue, reason: 'after scrolling to the last kid');
   });
 }

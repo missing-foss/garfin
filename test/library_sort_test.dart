@@ -78,13 +78,12 @@ void main() {
     late FakeJellyfinServer server;
     setUp(() => server = FakeJellyfinServer());
 
-    Map<String, dynamic> row(String id, String name, {String type = 'Movie'}) =>
-        <String, dynamic>{
-          'Id': id,
-          'Name': name,
-          'Type': type,
-          'Tags': const <String>[],
-        };
+    Map<String, dynamic> row(String id, String name, {String type = 'Movie'}) => <String, dynamic>{
+      'Id': id,
+      'Name': name,
+      'Type': type,
+      'Tags': const <String>[],
+    };
 
     Future<ProviderContainer> pump(
       WidgetTester tester, {
@@ -94,34 +93,29 @@ void main() {
       SharedPreferences.setMockInitialValues(prefs);
       final store = await SharedPreferences.getInstance();
 
-      server.fallback(json: <String, dynamic>{
-        'TotalRecordCount': 2,
-        'Items': [row('f1', 'Alpha'), row('f2', 'Bravo')],
-      });
+      server.fallback(
+        json: <String, dynamic>{
+          'TotalRecordCount': 2,
+          'Items': [row('f1', 'Alpha'), row('f2', 'Bravo')],
+        },
+      );
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(store),
-            deviceIdentityProvider.overrideWithValue(
-              const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-            ),
+            deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
             jellyfinApiFactoryProvider.overrideWithValue(
               JellyfinApiFactory(
                 identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
                 adapter: server,
               ),
             ),
-            collectionIndexProvider(session)
-                .overrideWith((ref) async => const CollectionIndex.empty()),
+            collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
             kidsOverviewProvider(session).overrideWith(
-              (ref) async => const KidsOverview(
-                shortlisted: <KidSummary>[],
-                withoutShortlist: <UnshortlistedUser>[],
-              ),
+              (ref) async => const KidsOverview(shortlisted: <KidSummary>[], withoutShortlist: <UnshortlistedUser>[]),
             ),
-            parentalRatingLadderProvider(session)
-                .overrideWith((ref) async => const ParentalRatingLadder.empty()),
+            parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
           ],
           child: MaterialApp(
             localizationsDelegates: appLocalizationsDelegates,
@@ -138,30 +132,27 @@ void main() {
     /// identified by `StartIndex`, so a collection's member query cannot be
     /// mistaken for it.
     List<(String?, String?)> gridSorts() => server.requests
-        .where((r) =>
-            r.path == '/Items' && r.queryParameters.containsKey('StartIndex'))
-        .map((r) => (
-              r.queryParameters['SortBy'] as String?,
-              r.queryParameters['SortOrder'] as String?,
-            ))
+        .where((r) => r.path == '/Items' && r.queryParameters.containsKey('StartIndex'))
+        .map((r) => (r.queryParameters['SortBy'] as String?, r.queryParameters['SortOrder'] as String?))
         .toList();
 
     testWidgets('the library grid, with nothing chosen', (tester) async {
-      await pump(tester, home: const Scaffold(body: LibraryScreen(session: session)));
-
-      expect(gridSorts().first, ('SortName', 'Ascending'),
-          reason: 'the default is what the app did before the setting existed');
-    });
-
-    testWidgets('the library grid, sorted by date added, newest first',
-        (tester) async {
       await pump(
         tester,
         home: const Scaffold(body: LibraryScreen(session: session)),
-        prefs: <String, Object>{
-          'looks_library_sort': 'dateAdded',
-          'looks_library_sort_descending': true,
-        },
+      );
+
+      expect(gridSorts().first, (
+        'SortName',
+        'Ascending',
+      ), reason: 'the default is what the app did before the setting existed');
+    });
+
+    testWidgets('the library grid, sorted by date added, newest first', (tester) async {
+      await pump(
+        tester,
+        home: const Scaffold(body: LibraryScreen(session: session)),
+        prefs: <String, Object>{'looks_library_sort': 'dateAdded', 'looks_library_sort_descending': true},
       );
 
       expect(gridSorts().first, ('DateCreated', 'Descending'));
@@ -175,20 +166,13 @@ void main() {
         home: Scaffold(
           body: CollectionScreen(
             session: session,
-            collection: LibraryItem(
-              id: 'set-1',
-              name: 'Bear Films',
-              type: 'BoxSet',
-              tags: const [],
-            ),
+            collection: LibraryItem(id: 'set-1', name: 'Bear Films', type: 'BoxSet', tags: const []),
           ),
         ),
         prefs: <String, Object>{'looks_library_sort': 'releaseDate'},
       );
 
-      final members = server.requests.where(
-        (r) => r.queryParameters['parentId'] == 'set-1',
-      );
+      final members = server.requests.where((r) => r.queryParameters['parentId'] == 'set-1');
       expect(members, isNotEmpty, reason: 'the members were asked for at all');
       expect(members.last.queryParameters['SortBy'], 'PremiereDate');
       expect(members.last.queryParameters['SortOrder'], 'Ascending');
@@ -211,25 +195,27 @@ void main() {
       // with the same films would leave nothing to restore.
       const page = LibraryRepository.pageSize;
       server
-        ..onQuery('/Items', (q) => '${q['StartIndex']}' == '0',
-            json: <String, dynamic>{
-              'TotalRecordCount': page * 2,
-              'Items': [for (var i = 0; i < page; i++) row('f$i', 'Film $i')],
-            })
-        ..onQuery('/Items', (q) => '${q['StartIndex']}' == '$page',
-            json: <String, dynamic>{
-              'TotalRecordCount': page * 2,
-              'Items': [
-                for (var i = page; i < page * 2; i++) row('f$i', 'Film $i'),
-              ],
-            });
+        ..onQuery(
+          '/Items',
+          (q) => '${q['StartIndex']}' == '0',
+          json: <String, dynamic>{
+            'TotalRecordCount': page * 2,
+            'Items': [for (var i = 0; i < page; i++) row('f$i', 'Film $i')],
+          },
+        )
+        ..onQuery(
+          '/Items',
+          (q) => '${q['StartIndex']}' == '$page',
+          json: <String, dynamic>{
+            'TotalRecordCount': page * 2,
+            'Items': [for (var i = page; i < page * 2; i++) row('f$i', 'Film $i')],
+          },
+        );
 
       final container = ProviderContainer(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          deviceIdentityProvider.overrideWithValue(
-            const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-          ),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
           jellyfinApiFactoryProvider.overrideWithValue(
             JellyfinApiFactory(
               identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
@@ -237,10 +223,7 @@ void main() {
             ),
           ),
           kidsOverviewProvider(session).overrideWith(
-            (ref) async => const KidsOverview(
-              shortlisted: <KidSummary>[],
-              withoutShortlist: <UnshortlistedUser>[],
-            ),
+            (ref) async => const KidsOverview(shortlisted: <KidSummary>[], withoutShortlist: <UnshortlistedUser>[]),
           ),
         ],
       );
@@ -248,26 +231,19 @@ void main() {
 
       await container.read(libraryControllerProvider(session).future);
       await container.read(libraryControllerProvider(session).notifier).loadMore();
-      expect(gridSorts().length, 2,
-          reason: 'two pages are open, so there is a window to lose');
+      expect(gridSorts().length, 2, reason: 'two pages are open, so there is a window to lose');
 
-      await container
-          .read(settingsProvider.notifier)
-          .setLibrarySort(LibrarySort.dateAdded);
+      await container.read(settingsProvider.notifier).setLibrarySort(LibrarySort.dateAdded);
       await container.read(libraryControllerProvider(session).future);
 
       // **One page, not two.** A refresh of the *same* list asks for as much as
       // was on screen, which here would be both pages; a new list asks for one.
       // That count is the assertion, because both paths begin at index 0 and
       // only the amount they ask for says which one ran.
-      final reordered = server.requests
-          .where((r) => r.queryParameters['SortBy'] == 'DateCreated')
-          .toList();
-      expect(reordered, hasLength(1),
-          reason: 'a new order is a new list, and a new list starts at the top');
+      final reordered = server.requests.where((r) => r.queryParameters['SortBy'] == 'DateCreated').toList();
+      expect(reordered, hasLength(1), reason: 'a new order is a new list, and a new list starts at the top');
       expect(reordered.single.queryParameters['StartIndex'], 0);
     });
-
   });
 
   group('the Settings row', () {
@@ -294,14 +270,14 @@ void main() {
       final l10n = await AppLocalizations.delegate.load(const Locale('en'));
       // The looks group is below the fold on a test-sized window, and a lazy
       // list has not built what has not been reached.
-      await tester.scrollUntilVisible(
-        find.text(l10n.settingsLibrarySort),
-        200,
-      );
+      await tester.scrollUntilVisible(find.text(l10n.settingsLibrarySort), 200);
       await tester.pumpAndSettle();
       expect(find.text(l10n.settingsLibrarySort), findsOneWidget);
-      expect(find.text(l10n.settingsLibrarySortName), findsOneWidget,
-          reason: 'the row says what it is sorting by, not just that it does');
+      expect(
+        find.text(l10n.settingsLibrarySortName),
+        findsOneWidget,
+        reason: 'the row says what it is sorting by, not just that it does',
+      );
 
       await tester.tap(find.byTooltip(l10n.settingsLibrarySortAscending));
       await tester.pump();

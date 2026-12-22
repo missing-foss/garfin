@@ -88,14 +88,14 @@ class JellyfinApi {
   /// False hides the tab rather than letting `Initiate` fail — a disabled
   /// feature should not look like a broken one.
   Future<bool> quickConnectEnabled() => _call(() async {
-        final response = await _dio.get<dynamic>('/QuickConnect/Enabled');
-        // The endpoint answers a bare JSON boolean. Some proxies hand it back
-        // as the string "true"; accept both rather than reading a stray quote
-        // as "Quick Connect is off".
-        final data = response.data;
-        if (data is bool) return data;
-        return data.toString().trim().toLowerCase() == 'true';
-      });
+    final response = await _dio.get<dynamic>('/QuickConnect/Enabled');
+    // The endpoint answers a bare JSON boolean. Some proxies hand it back
+    // as the string "true"; accept both rather than reading a stray quote
+    // as "Quick Connect is off".
+    final data = response.data;
+    if (data is bool) return data;
+    return data.toString().trim().toLowerCase() == 'true';
+  });
 
   /// Starts a pairing and returns the six-digit code plus the secret.
   ///
@@ -113,30 +113,22 @@ class JellyfinApi {
   /// The caller owns the secret's lifetime and must not persist it — see
   /// [QuickConnectInitiation] and `QuickConnectSession`, which is what actually
   /// holds it.
-  Future<QuickConnectInitiation> initiateQuickConnect({
-    CancelToken? cancelToken,
-  }) =>
-      _call(
-        () async {
-          final response = await _dio.post<dynamic>(
-            '/QuickConnect/Initiate',
-            cancelToken: cancelToken,
-          );
-          return QuickConnectInitiation.fromJson(_asMap(response.data));
-        },
-        // A 401 here is not "wrong credentials" — measured, the server answers
-        // 401 "Quick connect is disabled" when the feature is off. That happens
-        // when it is switched off between the `Enabled` probe and this call, and
-        // telling the user their password was wrong would send them off fixing
-        // the wrong thing. A missing route means the same to them: no Quick
-        // Connect on this server, use the password tab.
-        remap: const {
-          JellyfinErrorKind.unauthorized:
-              JellyfinErrorKind.quickConnectUnavailable,
-          JellyfinErrorKind.notFound:
-              JellyfinErrorKind.quickConnectUnavailable,
-        },
-      );
+  Future<QuickConnectInitiation> initiateQuickConnect({CancelToken? cancelToken}) => _call(
+    () async {
+      final response = await _dio.post<dynamic>('/QuickConnect/Initiate', cancelToken: cancelToken);
+      return QuickConnectInitiation.fromJson(_asMap(response.data));
+    },
+    // A 401 here is not "wrong credentials" — measured, the server answers
+    // 401 "Quick connect is disabled" when the feature is off. That happens
+    // when it is switched off between the `Enabled` probe and this call, and
+    // telling the user their password was wrong would send them off fixing
+    // the wrong thing. A missing route means the same to them: no Quick
+    // Connect on this server, use the password tab.
+    remap: const {
+      JellyfinErrorKind.unauthorized: JellyfinErrorKind.quickConnectUnavailable,
+      JellyfinErrorKind.notFound: JellyfinErrorKind.quickConnectUnavailable,
+    },
+  );
 
   /// One poll of the pairing's state.
   ///
@@ -145,50 +137,40 @@ class JellyfinApi {
   /// `401 "Quick connect is disabled"`. Those are different sentences to the
   /// user — "ask for a new code" against "use a password instead" — so they map
   /// to different kinds rather than to a generic failure.
-  Future<QuickConnectStatus> quickConnectStatus(
-    String secret, {
-    CancelToken? cancelToken,
-  }) =>
-      _call(
-        () async {
-          final response = await _dio.get<dynamic>(
-            '/QuickConnect/Connect',
-            queryParameters: {'secret': secret},
-            cancelToken: cancelToken,
-          );
-          return QuickConnectStatus.fromJson(_asMap(response.data));
-        },
-        remap: const {
-          JellyfinErrorKind.notFound: JellyfinErrorKind.quickConnectExpired,
-          JellyfinErrorKind.unauthorized:
-              JellyfinErrorKind.quickConnectUnavailable,
-        },
+  Future<QuickConnectStatus> quickConnectStatus(String secret, {CancelToken? cancelToken}) => _call(
+    () async {
+      final response = await _dio.get<dynamic>(
+        '/QuickConnect/Connect',
+        queryParameters: {'secret': secret},
+        cancelToken: cancelToken,
       );
+      return QuickConnectStatus.fromJson(_asMap(response.data));
+    },
+    remap: const {
+      JellyfinErrorKind.notFound: JellyfinErrorKind.quickConnectExpired,
+      JellyfinErrorKind.unauthorized: JellyfinErrorKind.quickConnectUnavailable,
+    },
+  );
 
   /// Trades an approved secret for an access token.
-  Future<AuthenticationResult> authenticateWithQuickConnect(
-    String secret, {
-    CancelToken? cancelToken,
-  }) =>
-      _call(
-        () async {
-          final response = await _dio.post<dynamic>(
-            '/Users/AuthenticateWithQuickConnect',
-            data: {'Secret': secret},
-            cancelToken: cancelToken,
-          );
-          return AuthenticationResult.fromJson(_asMap(response.data));
-        },
-        // Measured: trading a secret that has not been approved yet answers
-        // 404. That should not happen — the poll gates this call — but if the
-        // pairing is raced or the secret has aged out, "ask for a new code" is
-        // the right thing to say.
-        remap: const {
-          JellyfinErrorKind.notFound: JellyfinErrorKind.quickConnectExpired,
-          JellyfinErrorKind.unauthorized:
-              JellyfinErrorKind.quickConnectUnavailable,
-        },
+  Future<AuthenticationResult> authenticateWithQuickConnect(String secret, {CancelToken? cancelToken}) => _call(
+    () async {
+      final response = await _dio.post<dynamic>(
+        '/Users/AuthenticateWithQuickConnect',
+        data: {'Secret': secret},
+        cancelToken: cancelToken,
       );
+      return AuthenticationResult.fromJson(_asMap(response.data));
+    },
+    // Measured: trading a secret that has not been approved yet answers
+    // 404. That should not happen — the poll gates this call — but if the
+    // pairing is raced or the secret has aged out, "ask for a new code" is
+    // the right thing to say.
+    remap: const {
+      JellyfinErrorKind.notFound: JellyfinErrorKind.quickConnectExpired,
+      JellyfinErrorKind.unauthorized: JellyfinErrorKind.quickConnectUnavailable,
+    },
+  );
 
   /// Approves a Quick Connect code **on another user's behalf** (#40).
   ///
@@ -211,10 +193,7 @@ class JellyfinApi {
   /// **Garfin never sees the secret.** Only the requesting device holds it,
   /// which is also why nothing can be shown about the device being approved —
   /// see the failure map below and `docs/JELLYFIN-API.md`.
-  Future<void> approveQuickConnect({
-    required String code,
-    required String userId,
-  }) {
+  Future<void> approveQuickConnect({required String code, required String userId}) {
     // **`Authorize` fails open to the approving administrator.** Measured on
     // 10.11.11, and it is the reason this guard exists rather than a general
     // validator:
@@ -246,46 +225,39 @@ class JellyfinApi {
     }
 
     return _call(
-        () async {
-          await _dio.post<dynamic>(
-            '/QuickConnect/Authorize',
-            // `trimmed`, not `userId`: the value that was checked and the value
-            // that goes out should be the same thing. Whitespace here could
-            // only ever produce a server-side 400 — never the fail-open above —
-            // but a guard that validates one string and sends another is the
-            // shape the next bug takes.
-            queryParameters: <String, dynamic>{
-              'code': code,
-              'userId': trimmed,
-            },
-          );
-        },
-        // Measured on 10.11.11, each case on its **own fresh code**:
-        //
-        //     a code nobody asked for            -> 404
-        //     a well-formed but absent user id   -> 400
-        //     the same code twice                -> 500
-        //
-        // An earlier reading of this said the last two both answered 500. That
-        // was a confounded measurement — the absent-user case reused a code
-        // that a previous step had already spent, so the 500 came from the
-        // code, not the id. The UI still offers "it may already have been used"
-        // as a reason to check rather than asserting it, because a 500 has no
-        // other documented meaning here; the difference is that the doc no
-        // longer claims the server cannot tell them apart.
-        remap: const {
-          JellyfinErrorKind.notFound: JellyfinErrorKind.quickConnectExpired,
-          JellyfinErrorKind.unauthorized:
-              JellyfinErrorKind.quickConnectUnavailable,
-        },
-      );
+      () async {
+        await _dio.post<dynamic>(
+          '/QuickConnect/Authorize',
+          // `trimmed`, not `userId`: the value that was checked and the value
+          // that goes out should be the same thing. Whitespace here could
+          // only ever produce a server-side 400 — never the fail-open above —
+          // but a guard that validates one string and sends another is the
+          // shape the next bug takes.
+          queryParameters: <String, dynamic>{'code': code, 'userId': trimmed},
+        );
+      },
+      // Measured on 10.11.11, each case on its **own fresh code**:
+      //
+      //     a code nobody asked for            -> 404
+      //     a well-formed but absent user id   -> 400
+      //     the same code twice                -> 500
+      //
+      // An earlier reading of this said the last two both answered 500. That
+      // was a confounded measurement — the absent-user case reused a code
+      // that a previous step had already spent, so the 500 came from the
+      // code, not the id. The UI still offers "it may already have been used"
+      // as a reason to check rather than asserting it, because a 500 has no
+      // other documented meaning here; the difference is that the doc no
+      // longer claims the server cannot tell them apart.
+      remap: const {
+        JellyfinErrorKind.notFound: JellyfinErrorKind.quickConnectExpired,
+        JellyfinErrorKind.unauthorized: JellyfinErrorKind.quickConnectUnavailable,
+      },
+    );
   }
 
   /// The password fallback.
-  Future<AuthenticationResult> authenticateByName({
-    required String username,
-    required String password,
-  }) =>
+  Future<AuthenticationResult> authenticateByName({required String username, required String password}) =>
       _call(() async {
         final response = await _dio.post<dynamic>(
           '/Users/AuthenticateByName',
@@ -303,9 +275,9 @@ class JellyfinApi {
   /// ground rule 7 is about the account Garfin is *using*, not only the one it
   /// signed in with.
   Future<JellyfinUser> currentUser() => _call(() async {
-        final response = await _dio.get<dynamic>('/Users/Me');
-        return JellyfinUser.fromJson(_asMap(response.data));
-      });
+    final response = await _dio.get<dynamic>('/Users/Me');
+    return JellyfinUser.fromJson(_asMap(response.data));
+  });
 
   /// Every user on the server, with their policy.
   ///
@@ -315,35 +287,26 @@ class JellyfinApi {
   /// sign-in is the only thing standing between one and a Kids screen that
   /// looks entirely functional.
   Future<List<JellyfinUser>> users() => _call(() async {
-        final response = await _dio.get<dynamic>('/Users');
-        final data = response.data;
-        if (data is! List) {
-          throw const JellyfinException(
-            JellyfinErrorKind.server,
-            message: 'unexpected response shape',
-          );
-        }
-        return data
-            .whereType<Map<String, dynamic>>()
-            .map(JellyfinUser.fromJson)
-            .toList(growable: false);
-      });
+    final response = await _dio.get<dynamic>('/Users');
+    final data = response.data;
+    if (data is! List) {
+      throw const JellyfinException(JellyfinErrorKind.server, message: 'unexpected response shape');
+    }
+    return data.whereType<Map<String, dynamic>>().map(JellyfinUser.fromJson).toList(growable: false);
+  });
 
   /// The server's parental rating ladder for this install's locale.
   ///
   /// Fetched, never hardcoded — the list differs by locale, and entry zero has
   /// no `Value`. See [ParentalRatingLadder].
   Future<ParentalRatingLadder> parentalRatings() => _call(() async {
-        final response = await _dio.get<dynamic>('/Localization/ParentalRatings');
-        final data = response.data;
-        if (data is! List) {
-          throw const JellyfinException(
-            JellyfinErrorKind.server,
-            message: 'unexpected response shape',
-          );
-        }
-        return ParentalRatingLadder.fromJson(data);
-      });
+    final response = await _dio.get<dynamic>('/Localization/ParentalRatings');
+    final data = response.data;
+    if (data is! List) {
+      throw const JellyfinException(JellyfinErrorKind.server, message: 'unexpected response shape');
+    }
+    return ParentalRatingLadder.fromJson(data);
+  });
 
   /// The server's country list: the two-letter codes it recognises, and the
   /// code for each country name it knows.
@@ -362,16 +325,13 @@ class JellyfinApi {
   /// settles the question rather than a table shipped in here. See
   /// `docs/JELLYFIN-API.md` § Which certification system a rating names.
   Future<CountryLookup> countries() => _call(() async {
-        final response = await _dio.get<dynamic>('/Localization/Countries');
-        final data = response.data;
-        if (data is! List) {
-          throw const JellyfinException(
-            JellyfinErrorKind.server,
-            message: 'unexpected response shape',
-          );
-        }
-        return CountryLookup.fromRows(data.whereType<Map<String, dynamic>>());
-      });
+    final response = await _dio.get<dynamic>('/Localization/Countries');
+    final data = response.data;
+    if (data is! List) {
+      throw const JellyfinException(JellyfinErrorKind.server, message: 'unexpected response shape');
+    }
+    return CountryLookup.fromRows(data.whereType<Map<String, dynamic>>());
+  });
 
   /// The libraries [userId] can open.
   ///
@@ -380,20 +340,16 @@ class JellyfinApi {
   /// each, but the *set* differs — five libraries for the administrator, one
   /// for a child enabled on one. Re-measured on 12.1.0: the ids still match.
   /// See `docs/JELLYFIN-API.md` § Counting per library.
-  Future<List<MediaLibrary>> libraries({required String userId}) =>
-      _call(() async {
-        final response = await _dio.get<dynamic>(
-          '/UserViews',
-          queryParameters: <String, dynamic>{'userId': userId},
-        );
-        final items = readField(_asMap(response.data), 'Items');
-        if (items is! List) return const [];
-        return items
-            .whereType<Map<String, dynamic>>()
-            .map(MediaLibrary.fromJson)
-            .whereType<MediaLibrary>()
-            .toList(growable: false);
-      });
+  Future<List<MediaLibrary>> libraries({required String userId}) => _call(() async {
+    final response = await _dio.get<dynamic>('/UserViews', queryParameters: <String, dynamic>{'userId': userId});
+    final items = readField(_asMap(response.data), 'Items');
+    if (items is! List) return const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(MediaLibrary.fromJson)
+        .whereType<MediaLibrary>()
+        .toList(growable: false);
+  });
 
   /// What one child can see inside one library.
   ///
@@ -419,11 +375,7 @@ class JellyfinApi {
   /// at every library regardless answered **0** for a music, book or home-video
   /// library that was not empty, because it asked each of them for something
   /// they cannot contain.
-  Future<int> visibleItemCountIn({
-    required String userId,
-    required String libraryId,
-    required String itemTypes,
-  }) =>
+  Future<int> visibleItemCountIn({required String userId, required String libraryId, required String itemTypes}) =>
       _call(() async {
         final response = await _dio.get<dynamic>(
           '/Items',
@@ -454,19 +406,68 @@ class JellyfinApi {
   ///
   /// `Recursive=true` is required or the count covers only top-level items.
   Future<int> visibleItemCount({required String userId}) => _call(() async {
-        final response = await _dio.get<dynamic>(
-          '/Items',
-          queryParameters: <String, dynamic>{
-            'userId': userId,
-            'Recursive': true,
-            'Limit': 0,
-            // Folders and collections would inflate the number with things a
-            // parent does not think of as "titles".
-            'IncludeItemTypes': 'Movie,Series',
-          },
-        );
-        return readInt(_asMap(response.data), 'TotalRecordCount') ?? 0;
-      });
+    final response = await _dio.get<dynamic>(
+      '/Items',
+      queryParameters: <String, dynamic>{
+        'userId': userId,
+        'Recursive': true,
+        'Limit': 0,
+        // Folders and collections would inflate the number with things a
+        // parent does not think of as "titles".
+        'IncludeItemTypes': 'Movie,Series',
+      },
+    );
+    return readInt(_asMap(response.data), 'TotalRecordCount') ?? 0;
+  });
+
+  /// Every age rating in the library [userId] sees, with how many films and
+  /// series carry it, and how many carry none ([RatingCounts.unrated]). For
+  /// the household's rating table (`docs/design/rating-table.md` §2).
+  ///
+  /// **One pass, a thousand titles a page, `OfficialRating` alone.** Measured
+  /// on 10.11.11 and 12.4.0 with 620 films over 13 ratings: 146 ms and 66 ms
+  /// in one page, against 450 ms for one count per rating (which also needs
+  /// the rating list from `/Items/Filters` first). `/Items/Filters2` has no
+  /// ratings. The counts matched the fixture exactly on both. See
+  /// `docs/JELLYFIN-API.md` § Ratings in a library.
+  Future<RatingCounts> ratingCounts({required String userId}) => _call(() async {
+    final rated = <String, int>{};
+    var unrated = 0;
+    var start = 0;
+    while (true) {
+      final response = await _dio.get<dynamic>(
+        '/Items',
+        queryParameters: <String, dynamic>{
+          'userId': userId,
+          'Recursive': true,
+          'IncludeItemTypes': 'Movie,Series',
+          'Fields': 'OfficialRating',
+          'EnableImages': false,
+          'EnableUserData': false,
+          'StartIndex': start,
+          'Limit': ratingCountsPage,
+        },
+      );
+      final items = _itemsOf(response.data);
+      for (final item in items) {
+        final name = item.officialRating?.trim() ?? '';
+        if (name.isEmpty) {
+          unrated++;
+        } else {
+          rated[name] = (rated[name] ?? 0) + 1;
+        }
+      }
+      start += items.length;
+      final total = readInt(_asMap(response.data), 'TotalRecordCount') ?? 0;
+      // An empty page ends it too: a server that ignored StartIndex would
+      // otherwise be read forever.
+      if (items.isEmpty || start >= total) break;
+    }
+    return RatingCounts(rated: rated, unrated: unrated);
+  });
+
+  /// How many titles [ratingCounts] reads per request.
+  static const ratingCountsPage = 1000;
 
   /// One page of the library, as a given user sees it.
   ///
@@ -491,83 +492,157 @@ class JellyfinApi {
     // defaults are what every call sent before it existed.
     String sortBy = 'SortName',
     String sortOrder = 'Ascending',
-  }) =>
-      _call(() async {
-        // A search that resolved to nothing answers empty WITHOUT asking the
-        // server. Letting it through would send a query carrying no person or
-        // studio parameter at all -- `searchQueryParameters` has nothing to
-        // add -- and the server would return the whole library. A name nobody
-        // is credited under would then look identical to no search at all,
-        // which is the one outcome this screen exists to prevent.
-        if (filters.isImpossible) return const LibraryPage.empty();
-        final response = await _dio.get<dynamic>(
-          '/Items',
-          queryParameters: <String, dynamic>{
-            'userId': userId,
-            'Recursive': true,
-            'StartIndex': startIndex,
-            'Limit': limit,
-            'IncludeItemTypes':
-                (filters.type == null ? itemTypes : [filters.type!]).join(','),
-            // Title, cast-and-crew or studio, decided by the scope and built
-            // in one place so this query and the count subtracted from it
-            // cannot drift. `Recursive` above is load-bearing for the title
-            // case: without it the same query answers with folders, not films.
-            ...searchQueryParameters(filters),
-            if (filters.genre != null) 'genres': filters.genre,
-            if (filters.decade != null)
-              'years': filters.decadeYears.join(','),
-            // The child's cap goes out as the **number** from their policy.
-            // Measured: `maxOfficialRating` accepts the numeric value as well
-            // as a name, and this locale's ladder has five names sharing value
-            // 0 — so a name would mean choosing one of them arbitrarily. It
-            // also fails safe against the other measured behaviour: a value the
-            // server cannot parse filters *nothing*, silently.
-            if (filters.withinCap && maxParentalRating != null)
-              'maxOfficialRating': maxParentalRating,
-            // `ChildCount` is **absent** without asking for it, the same way
-            // `Tags` is. Measured on 10.11.11: `Fields=Tags` alone returns no
-            // `ChildCount` at all, so `LibraryItem.childCount` was always null
-            // and the collection count badge `docs/UI-SPEC.md` asks for — which
-            // `library_tile.dart` guards on that field being non-null — had
-            // never once rendered.
-            //
-            // `RecursiveItemCount` is absent on the same terms and is asked for
-            // because `ChildCount` counts **one level down**: a two-season,
-            // five-episode show reports `ChildCount: 2`, which as a badge would
-            // read "2 titles". The recursive count is the 5. Measured to cost
-            // nothing — mean of five runs, 21.6 ms without the field and
-            // 18.9 ms with it, a difference that is noise and the wrong sign to
-            // be a cost.
-            //
-            // `ProductionLocations` joins them for the detail view, on the same
-            // terms: measured 2026-09-17 on 12.1.0, the key is **absent** from a
-            // list row until it is asked for, while `RunTimeTicks` arrives
-            // unasked whenever the item has media. So one of the two fields the
-            // detail view wants is free and the other is a name in this list.
-            //
-            // `Genres` and `Studios` join them for #160 on the same terms —
-            // measured 2026-09-18 on 12.1.0, both absent from a list row until
-            // named here — while `CommunityRating` and `CriticRating` arrive
-            // unasked.
-            'Fields': _gridFields,
-            'SortBy': sortBy,
-            'SortOrder': sortOrder,
-          },
-        );
-        final data = _asMap(response.data);
-        final items = readField(data, 'Items');
-        return LibraryPage(
-          items: items is List
-              ? items
-                  .whereType<Map<String, dynamic>>()
-                  .map(LibraryItem.fromJson)
-                  .toList(growable: false)
-              : const [],
-          totalRecordCount: readInt(data, 'TotalRecordCount') ?? 0,
-          startIndex: startIndex,
-        );
-      });
+  }) => _call(() async {
+    // A search that resolved to nothing answers empty WITHOUT asking the
+    // server. Letting it through would send a query carrying no person or
+    // studio parameter at all -- `searchQueryParameters` has nothing to
+    // add -- and the server would return the whole library. A name nobody
+    // is credited under would then look identical to no search at all,
+    // which is the one outcome this screen exists to prevent.
+    if (filters.isImpossible) return const LibraryPage.empty();
+    final response = await _dio.get<dynamic>(
+      '/Items',
+      queryParameters: <String, dynamic>{
+        'userId': userId,
+        'Recursive': true,
+        'StartIndex': startIndex,
+        'Limit': limit,
+        'IncludeItemTypes': (filters.type == null ? itemTypes : [filters.type!]).join(','),
+        // Title, cast-and-crew or studio, decided by the scope and built
+        // in one place so this query and the count subtracted from it
+        // cannot drift. `Recursive` above is load-bearing for the title
+        // case: without it the same query answers with folders, not films.
+        ...searchQueryParameters(filters),
+        if (filters.genre != null) 'genres': filters.genre,
+        if (filters.decade != null) 'years': filters.decadeYears.join(','),
+        // The child's cap goes out as the **number** from their policy.
+        // Measured: `maxOfficialRating` accepts the numeric value as well
+        // as a name, and this locale's ladder has five names sharing value
+        // 0 — so a name would mean choosing one of them arbitrarily. It
+        // also fails safe against the other measured behaviour: a value the
+        // server cannot parse filters *nothing*, silently.
+        if (filters.withinCap && maxParentalRating != null) 'maxOfficialRating': maxParentalRating,
+        // `ChildCount` is **absent** without asking for it, the same way
+        // `Tags` is. Measured on 10.11.11: `Fields=Tags` alone returns no
+        // `ChildCount` at all, so `LibraryItem.childCount` was always null
+        // and the collection count badge `docs/UI-SPEC.md` asks for — which
+        // `library_tile.dart` guards on that field being non-null — had
+        // never once rendered.
+        //
+        // `RecursiveItemCount` is absent on the same terms and is asked for
+        // because `ChildCount` counts **one level down**: a two-season,
+        // five-episode show reports `ChildCount: 2`, which as a badge would
+        // read "2 titles". The recursive count is the 5. Measured to cost
+        // nothing — mean of five runs, 21.6 ms without the field and
+        // 18.9 ms with it, a difference that is noise and the wrong sign to
+        // be a cost.
+        //
+        // `ProductionLocations` joins them for the detail view, on the same
+        // terms: measured 2026-09-17 on 12.1.0, the key is **absent** from a
+        // list row until it is asked for, while `RunTimeTicks` arrives
+        // unasked whenever the item has media. So one of the two fields the
+        // detail view wants is free and the other is a name in this list.
+        //
+        // `Genres` and `Studios` join them for #160 on the same terms —
+        // measured 2026-09-18 on 12.1.0, both absent from a list row until
+        // named here — while `CommunityRating` and `CriticRating` arrive
+        // unasked.
+        'Fields': _gridFields,
+        'SortBy': sortBy,
+        'SortOrder': sortOrder,
+      },
+    );
+    final data = _asMap(response.data);
+    final items = readField(data, 'Items');
+    return LibraryPage(
+      items: items is List
+          ? items.whereType<Map<String, dynamic>>().map(LibraryItem.fromJson).toList(growable: false)
+          : const [],
+      totalRecordCount: readInt(data, 'TotalRecordCount') ?? 0,
+      startIndex: startIndex,
+    );
+  });
+
+  /// Titles that could be suggested to a child, before any are dropped.
+  ///
+  /// Asked as the **administrator** ([adminUserId]): the point is what the
+  /// child cannot see yet. The child's cap goes out as the number from their
+  /// policy, as in [libraryPage]; [parentId] narrows to one library the child
+  /// can open. Newest first (`SortBy=DateCreated`), which the server honours;
+  /// [limit] keeps the query small whatever the library's size.
+  ///
+  /// What the server does **not** do, measured 2026-11-15 on 10.11.11 and
+  /// 12.1.0: `excludeTags` and `minDateCreated` are both
+  /// **ignored** — every item came back — while `tags=` and
+  /// `minCommunityRating` are applied. So "not tagged for this child" and
+  /// "added in the last 30 days" are decided by the caller from `Tags` and
+  /// `DateCreated`, both asked for here.
+  ///
+  /// [genres] goes out `|`-joined, the delimiter `genres=` takes (a comma
+  /// answers 0, see [libraryPage]).
+  Future<List<LibraryItem>> suggestionCandidates({
+    required String adminUserId,
+    required String parentId,
+    required List<String> itemTypes,
+    required int limit,
+    int startIndex = 0,
+    int? maxParentalRating,
+    List<String> genres = const [],
+    double? minCommunityRating,
+  }) => _call(() async {
+    final response = await _dio.get<dynamic>(
+      '/Items',
+      queryParameters: <String, dynamic>{
+        'userId': adminUserId,
+        'parentId': parentId,
+        'Recursive': true,
+        'IncludeItemTypes': itemTypes.join(','),
+        'Limit': limit,
+        if (startIndex > 0) 'StartIndex': startIndex,
+        'maxOfficialRating': ?maxParentalRating,
+        if (genres.isNotEmpty) 'genres': genres.join('|'),
+        'minCommunityRating': ?minCommunityRating,
+        'Fields': '$_gridFields,DateCreated',
+        'SortBy': 'DateCreated,SortName',
+        'SortOrder': 'Descending',
+      },
+    );
+    return _itemsOf(response.data);
+  });
+
+  /// What a child has watched or marked as a favourite, most recent first.
+  ///
+  /// Asked with the administrator's token and `userId=` the child: measured
+  /// 2026-11-15 on 10.11.11 and 12.1.0, the server answers
+  /// with the child's own `UserData` — the admin's plays do not leak in, and a
+  /// child's token asking for the admin's answers 403. `filters=` takes one
+  /// filter here, so played and favourites are two requests.
+  Future<List<LibraryItem>> watchedOrFavourite({required String childUserId, required int limit}) => _call(() async {
+    Future<List<LibraryItem>> ask(String filter, String sortBy) async {
+      final response = await _dio.get<dynamic>(
+        '/Items',
+        queryParameters: <String, dynamic>{
+          'userId': childUserId,
+          'Recursive': true,
+          'IncludeItemTypes': 'Movie,Series',
+          'filters': filter,
+          'Limit': limit,
+          'Fields': 'Genres',
+          'SortBy': sortBy,
+          'SortOrder': 'Descending',
+        },
+      );
+      return _itemsOf(response.data);
+    }
+
+    final played = await ask('IsPlayed', 'DatePlayed');
+    final favourites = await ask('IsFavorite', 'DateCreated');
+    final seen = <String>{};
+    return [
+      for (final item in [...played, ...favourites])
+        if (seen.add(item.id)) item,
+    ];
+  });
 
   /// The genres present in this library, for the filter chip.
   ///
@@ -577,20 +652,17 @@ class JellyfinApi {
   /// indexed", which is not the same as "no genres", and the chip hides itself
   /// rather than claiming the library has none.
   Future<List<String>> genres({required String userId}) => _call(() async {
-        final response = await _dio.get<dynamic>(
-          '/Genres',
-          queryParameters: <String, dynamic>{
-            'userId': userId,
-            'Recursive': true,
-            'IncludeItemTypes': 'Movie,Series',
-            'SortBy': 'SortName',
-          },
-        );
-        return _itemsOf(response.data)
-            .map((item) => item.name)
-            .where((name) => name.isNotEmpty)
-            .toList(growable: false);
-      });
+    final response = await _dio.get<dynamic>(
+      '/Genres',
+      queryParameters: <String, dynamic>{
+        'userId': userId,
+        'Recursive': true,
+        'IncludeItemTypes': 'Movie,Series',
+        'SortBy': 'SortName',
+      },
+    );
+    return _itemsOf(response.data).map((item) => item.name).where((name) => name.isNotEmpty).toList(growable: false);
+  });
 
   /// Turns what a parent typed into the exact name `person=` / `studios=` need.
   ///
@@ -620,11 +692,7 @@ class JellyfinApi {
   ///
   /// The first hint of the right type wins. The server sorts them by its own
   /// relevance and this is a parent finding one film, not a disambiguation UI.
-  Future<String?> resolveSearchName({
-    required String userId,
-    required String term,
-    required SearchScope scope,
-  }) {
+  Future<String?> resolveSearchName({required String userId, required String term, required SearchScope scope}) {
     final wanted = switch (scope) {
       SearchScope.castAndCrew => 'Person',
       SearchScope.studio => 'Studio',
@@ -660,18 +728,59 @@ class JellyfinApi {
 
   /// The production years present, which the Decade chip groups by ten.
   Future<List<int>> years({required String userId}) => _call(() async {
+    final response = await _dio.get<dynamic>(
+      '/Years',
+      queryParameters: <String, dynamic>{'userId': userId, 'Recursive': true, 'SortBy': 'SortName'},
+    );
+    return _itemsOf(response.data).map((item) => int.tryParse(item.name)).whereType<int>().toList(growable: false);
+  });
+
+  /// The items named by [ids], as [userId] (the administrator) sees them:
+  /// their names and posters, for the *Not for this child* list in Settings,
+  /// which keeps ids only. An id the server no longer has is simply absent.
+  ///
+  /// No `Recursive`, as [visibleIds] explains: `ids=` is its own lookup.
+  Future<List<LibraryItem>> itemsByIds({required String userId, required List<String> ids}) => _call(() async {
+    if (ids.isEmpty) return const [];
+    final response = await _dio.get<dynamic>(
+      '/Items',
+      queryParameters: <String, dynamic>{
+        'userId': userId,
+        'ids': ids.join(','),
+        'Limit': ids.length,
+        'enableUserData': false,
+      },
+    );
+    return _itemsOf(response.data);
+  });
+
+  /// Up to [limit] titles rated exactly [rating], in no set order, for the
+  /// rating posters (`docs/design/rating-table.md` §2, T3).
+  ///
+  /// `OfficialRatings=` is matched **exactly and case-sensitively**, and
+  /// several ratings would be `|`-joined: measured on 12.4.0, `TP` answered
+  /// 120 of 120, `tp` and `TP,-12` answered 0, `TP|-12` 200. Only one is
+  /// asked here, and the answer is filtered again by rating, so a server that
+  /// ignored the filter shows no wrong poster: it shows none.
+  Future<List<LibraryItem>> itemsRated({required String userId, required String rating, int limit = 6}) =>
+      _call(() async {
         final response = await _dio.get<dynamic>(
-          '/Years',
+          '/Items',
           queryParameters: <String, dynamic>{
             'userId': userId,
             'Recursive': true,
-            'SortBy': 'SortName',
+            'IncludeItemTypes': 'Movie,Series',
+            'OfficialRatings': rating,
+            'SortBy': 'Random',
+            'Limit': limit,
+            'Fields': _gridFields,
+            'EnableUserData': false,
           },
         );
-        return _itemsOf(response.data)
-            .map((item) => int.tryParse(item.name))
-            .whereType<int>()
-            .toList(growable: false);
+        return [
+          for (final item in _itemsOf(response.data))
+            if (item.officialRating?.trim() == rating) item,
+        ];
       });
 
   /// Of [ids], the ones the server shows to [userId].
@@ -696,33 +805,29 @@ class JellyfinApi {
   /// recursion, this would return an empty set — a *successful* empty response,
   /// which the caller's fallback does not catch — and every labelled item on
   /// the grid would render as held back.
-  Future<Set<String>> visibleIds({
-    required String userId,
-    required List<String> ids,
-  }) =>
-      _call(() async {
-        if (ids.isEmpty) return <String>{};
-        final response = await _dio.get<dynamic>(
-          '/Items',
-          queryParameters: <String, dynamic>{
-            'userId': userId,
-            'ids': ids.join(','),
-            'Limit': ids.length,
-            // Nothing here is rendered — only membership is read — so ask for
-            // as little as the endpoint will send.
-            'enableImages': false,
-            'enableUserData': false,
-          },
-        );
-        final data = _asMap(response.data);
-        final items = readField(data, 'Items');
-        if (items is! List) return <String>{};
-        return items
-            .whereType<Map<String, dynamic>>()
-            .map((item) => readString(item, 'Id') ?? '')
-            .where((id) => id.isNotEmpty)
-            .toSet();
-      });
+  Future<Set<String>> visibleIds({required String userId, required List<String> ids}) => _call(() async {
+    if (ids.isEmpty) return <String>{};
+    final response = await _dio.get<dynamic>(
+      '/Items',
+      queryParameters: <String, dynamic>{
+        'userId': userId,
+        'ids': ids.join(','),
+        'Limit': ids.length,
+        // Nothing here is rendered — only membership is read — so ask for
+        // as little as the endpoint will send.
+        'enableImages': false,
+        'enableUserData': false,
+      },
+    );
+    final data = _asMap(response.data);
+    final items = readField(data, 'Items');
+    if (items is! List) return <String>{};
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map((item) => readString(item, 'Id') ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet();
+  });
 
   /// How many items carry [tag], as the server counts them.
   ///
@@ -759,35 +864,32 @@ class JellyfinApi {
     List<String> itemTypes = const ['Movie', 'Series', 'BoxSet'],
     LibraryFilters filters = const LibraryFilters(),
     int? maxParentalRating,
-  }) =>
-      _call(() async {
-        // Same short-circuit as the grid query, and it has to be the same:
-        // this total is subtracted from that one. If the grid answers empty
-        // and this answered a full-library count, the subtraction would go
-        // negative on a search that simply found nobody.
-        if (filters.isImpossible) return 0;
-        final response = await _dio.get<dynamic>(
-          '/Items',
-          queryParameters: <String, dynamic>{
-            'userId': userId,
-            'Recursive': true,
-            'Limit': 0,
-            'tags': tags.join('|'),
-            'IncludeItemTypes':
-                (filters.type == null ? itemTypes : [filters.type!]).join(','),
-            // The same filters the grid's own query carries, because this
-            // count is subtracted from that query's total (#81). A filter on
-            // one side and not the other subtracts one population from a
-            // different one, and the answer looks perfectly reasonable.
-            ...searchQueryParameters(filters),
-            if (filters.genre != null) 'genres': filters.genre,
-            if (filters.decade != null) 'years': filters.decadeYears.join(','),
-            if (filters.withinCap && maxParentalRating != null)
-              'maxOfficialRating': maxParentalRating,
-          },
-        );
-        return readInt(_asMap(response.data), 'TotalRecordCount') ?? 0;
-      });
+  }) => _call(() async {
+    // Same short-circuit as the grid query, and it has to be the same:
+    // this total is subtracted from that one. If the grid answers empty
+    // and this answered a full-library count, the subtraction would go
+    // negative on a search that simply found nobody.
+    if (filters.isImpossible) return 0;
+    final response = await _dio.get<dynamic>(
+      '/Items',
+      queryParameters: <String, dynamic>{
+        'userId': userId,
+        'Recursive': true,
+        'Limit': 0,
+        'tags': tags.join('|'),
+        'IncludeItemTypes': (filters.type == null ? itemTypes : [filters.type!]).join(','),
+        // The same filters the grid's own query carries, because this
+        // count is subtracted from that query's total (#81). A filter on
+        // one side and not the other subtracts one population from a
+        // different one, and the answer looks perfectly reasonable.
+        ...searchQueryParameters(filters),
+        if (filters.genre != null) 'genres': filters.genre,
+        if (filters.decade != null) 'years': filters.decadeYears.join(','),
+        if (filters.withinCap && maxParentalRating != null) 'maxOfficialRating': maxParentalRating,
+      },
+    );
+    return readInt(_asMap(response.data), 'TotalRecordCount') ?? 0;
+  });
 
   /// The ids of the items carrying any of [tags], at most [limit] of them.
   ///
@@ -801,53 +903,43 @@ class JellyfinApi {
     required List<String> tags,
     required int limit,
     List<String> itemTypes = const ['Movie', 'Series', 'BoxSet'],
-  }) =>
-      _call(() async {
-        final response = await _dio.get<dynamic>(
-          '/Items',
-          queryParameters: <String, dynamic>{
-            'userId': userId,
-            'Recursive': true,
-            'Limit': limit,
-            'tags': tags.join('|'),
-            'IncludeItemTypes': itemTypes.join(','),
-          },
-        );
-        return _itemsOf(response.data)
-            .map((item) => item.id)
-            .toList(growable: false);
-      });
+  }) => _call(() async {
+    final response = await _dio.get<dynamic>(
+      '/Items',
+      queryParameters: <String, dynamic>{
+        'userId': userId,
+        'Recursive': true,
+        'Limit': limit,
+        'tags': tags.join('|'),
+        'IncludeItemTypes': itemTypes.join(','),
+      },
+    );
+    return _itemsOf(response.data).map((item) => item.id).toList(growable: false);
+  });
 
   /// The server's version, from the one endpoint that answers without a token.
   ///
   /// Null when the field is absent. Read once at sign-in, for the log — see
   /// `isTestedServerVersion`.
   Future<String?> serverVersion() => _call(() async {
-        final response = await _dio.get<dynamic>('/System/Info/Public');
-        return readString(_asMap(response.data), 'Version');
-      });
+    final response = await _dio.get<dynamic>('/System/Info/Public');
+    return readString(_asMap(response.data), 'Version');
+  });
 
   /// Every BoxSet on the server, for the reverse index a sheet needs.
   ///
   /// **Every one, page by page** — one call per 500 sets (see [_everyPage]);
   /// the members come from [collectionMembers], the same way, per set.
-  Future<List<LibraryItem>> collections({
-    required String userId,
-    int pageSize = _listingPage,
-  }) =>
-      _call(
-        () => _everyPage(
-          <String, dynamic>{
-            'userId': userId,
-            'Recursive': true,
-            'IncludeItemTypes': 'BoxSet',
-            'Fields': 'Tags,ChildCount',
-            'SortBy': 'SortName',
-            'SortOrder': 'Ascending',
-          },
-          pageSize: pageSize,
-        ),
-      );
+  Future<List<LibraryItem>> collections({required String userId, int pageSize = _listingPage}) => _call(
+    () => _everyPage(<String, dynamic>{
+      'userId': userId,
+      'Recursive': true,
+      'IncludeItemTypes': 'BoxSet',
+      'Fields': 'Tags,ChildCount',
+      'SortBy': 'SortName',
+      'SortOrder': 'Ascending',
+    }, pageSize: pageSize),
+  );
 
   /// What is inside a collection.
   ///
@@ -873,37 +965,33 @@ class JellyfinApi {
     int pageSize = _listingPage,
     String sortBy = 'SortName',
     String sortOrder = 'Ascending',
-  }) =>
-      _call(
-        () => _everyPage(
-          <String, dynamic>{
-            'userId': userId,
-            'parentId': collectionId,
-            // **The same fields the grid asks for, because these are the same
-            // tiles.** `collection_screen.dart` renders members through
-            // `LibraryGrid`, so a member is drawn by exactly the widget the
-            // library grid uses — and a field absent here is a badge missing
-            // there, silently, on a tile that has one two taps away.
-            //
-            // `Tags` alone was enough while only per-child state was drawn.
-            // It stopped being enough the moment a count went on a tile: a
-            // series inside a set lost its episode count, and a set inside a
-            // set had been losing its "{count} titles" for longer than that.
-            //
-            // The detail head is the same lesson a third time: a film opened
-            // from inside a set is drawn by the same sheet, and without
-            // `ProductionLocations` here it said *Unknown* for a country it
-            // had. So this is the grid's list, not a copy of it.
-            'Fields': _gridFields,
-            // Same tiles, same order as the grid they came from: browsing a set
-            // is the library narrowed to one container, so a parent who chose
-            // an order chose it here too.
-            'SortBy': sortBy,
-            'SortOrder': sortOrder,
-          },
-          pageSize: pageSize,
-        ),
-      );
+  }) => _call(
+    () => _everyPage(<String, dynamic>{
+      'userId': userId,
+      'parentId': collectionId,
+      // **The same fields the grid asks for, because these are the same
+      // tiles.** `collection_screen.dart` renders members through
+      // `LibraryGrid`, so a member is drawn by exactly the widget the
+      // library grid uses — and a field absent here is a badge missing
+      // there, silently, on a tile that has one two taps away.
+      //
+      // `Tags` alone was enough while only per-child state was drawn.
+      // It stopped being enough the moment a count went on a tile: a
+      // series inside a set lost its episode count, and a set inside a
+      // set had been losing its "{count} titles" for longer than that.
+      //
+      // The detail head is the same lesson a third time: a film opened
+      // from inside a set is drawn by the same sheet, and without
+      // `ProductionLocations` here it said *Unknown* for a country it
+      // had. So this is the grid's list, not a copy of it.
+      'Fields': _gridFields,
+      // Same tiles, same order as the grid they came from: browsing a set
+      // is the library narrowed to one container, so a parent who chose
+      // an order chose it here too.
+      'SortBy': sortBy,
+      'SortOrder': sortOrder,
+    }, pageSize: pageSize),
+  );
 
   /// One `Limit` of a listing that is read whole.
   static const _listingPage = 500;
@@ -931,10 +1019,7 @@ class JellyfinApi {
   /// same items again, from something that ignores `StartIndex` — would
   /// otherwise be read until the duplicates reached the total, and hand over
   /// a membership made of repeats.
-  Future<List<LibraryItem>> _everyPage(
-    Map<String, dynamic> query, {
-    required int pageSize,
-  }) async {
+  Future<List<LibraryItem>> _everyPage(Map<String, dynamic> query, {required int pageSize}) async {
     final items = <LibraryItem>[];
     final seen = <String>{};
     // The first page's total, held to on every page after it.
@@ -943,11 +1028,7 @@ class JellyfinApi {
     while (true) {
       final response = await _dio.get<dynamic>(
         '/Items',
-        queryParameters: <String, dynamic>{
-          ...query,
-          'StartIndex': items.length,
-          'Limit': pageSize,
-        },
+        queryParameters: <String, dynamic>{...query, 'StartIndex': items.length, 'Limit': pageSize},
       );
       final page = _itemsOf(response.data);
       final total = readInt(_asMap(response.data), 'TotalRecordCount');
@@ -967,12 +1048,12 @@ class JellyfinApi {
           message: 'listing changed during the read: $expected then $total',
         );
       }
-      final fresh = [for (final item in page) if (seen.add(item.id)) item];
+      final fresh = [
+        for (final item in page)
+          if (seen.add(item.id)) item,
+      ];
       if (page.isNotEmpty && fresh.isEmpty) {
-        throw JellyfinException(
-          JellyfinErrorKind.server,
-          message: 'listing did not advance past ${items.length}',
-        );
+        throw JellyfinException(JellyfinErrorKind.server, message: 'listing did not advance past ${items.length}');
       }
       items.addAll(fresh);
       // No total at all: the page size is the only signal there is.
@@ -982,10 +1063,7 @@ class JellyfinApi {
       }
       if (items.length >= total) return items;
       if (page.isEmpty) {
-        throw JellyfinException(
-          JellyfinErrorKind.server,
-          message: 'listing stopped at ${items.length} of $total',
-        );
+        throw JellyfinException(JellyfinErrorKind.server, message: 'listing stopped at ${items.length} of $total');
       }
     }
   }
@@ -1003,39 +1081,28 @@ class JellyfinApi {
   /// liveness one: at 1 second the idle admin session drops out while the
   /// child's remains.
   Future<List<ActiveSession>> sessions() => _call(() async {
-        final response = await _dio.get<dynamic>('/Sessions');
-        final data = response.data;
-        if (data is! List) {
-          throw const JellyfinException(
-            JellyfinErrorKind.server,
-            message: 'unexpected response shape',
-          );
-        }
-        return data
-            .whereType<Map<String, dynamic>>()
-            .map(ActiveSession.fromJson)
-            .whereType<ActiveSession>()
-            .toList(growable: false);
-      });
+    final response = await _dio.get<dynamic>('/Sessions');
+    final data = response.data;
+    if (data is! List) {
+      throw const JellyfinException(JellyfinErrorKind.server, message: 'unexpected response shape');
+    }
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(ActiveSession.fromJson)
+        .whereType<ActiveSession>()
+        .toList(growable: false);
+  });
 
   /// Puts a line of text on a session's screen.
   ///
   /// **A 204 means the server accepted it, not that anybody saw it.** Measured:
   /// this answers 204 against a session whose `SupportsRemoteControl` is false
   /// and which cannot display anything. The copy says what was sent.
-  Future<void> sendSessionMessage({
-    required String sessionId,
-    required String text,
-    required String header,
-  }) =>
+  Future<void> sendSessionMessage({required String sessionId, required String text, required String header}) =>
       _call(() async {
         await _dio.post<dynamic>(
           '/Sessions/$sessionId/Message',
-          data: <String, dynamic>{
-            'Text': text,
-            'Header': header,
-            'TimeoutMs': 8000,
-          },
+          data: <String, dynamic>{'Text': text, 'Header': header, 'TimeoutMs': 8000},
         );
       });
 
@@ -1046,16 +1113,15 @@ class JellyfinApi {
   /// device, keeps answering 200. So it ends this sign-in and no other. A
   /// second call with the dead token answers 401, as does one with none.
   Future<void> logout() => _call(() async {
-        await _dio.post<dynamic>('/Sessions/Logout');
-      });
+    await _dio.post<dynamic>('/Sessions/Logout');
+  });
 
   /// Asks a session to stop whatever it is playing.
   ///
   /// Same caveat as [sendSessionMessage]: 204 is acceptance, not compliance.
-  Future<void> stopSessionPlayback({required String sessionId}) =>
-      _call(() async {
-        await _dio.post<dynamic>('/Sessions/$sessionId/Playing/Stop');
-      });
+  Future<void> stopSessionPlayback({required String sessionId}) => _call(() async {
+    await _dio.post<dynamic>('/Sessions/$sessionId/Playing/Stop');
+  });
 
   /// Ends a session by revoking its device.
   ///
@@ -1071,11 +1137,8 @@ class JellyfinApi {
   /// request answers 401. The caller must never offer this for
   /// `DeviceIdentity.deviceId`.
   Future<void> endSession({required String deviceId}) => _call(() async {
-        await _dio.delete<dynamic>(
-          '/Devices',
-          queryParameters: <String, dynamic>{'id': deviceId},
-        );
-      });
+    await _dio.delete<dynamic>('/Devices', queryParameters: <String, dynamic>{'id': deviceId});
+  });
 
   /// The complete item, as the only legal source for a write.
   ///
@@ -1104,39 +1167,35 @@ class JellyfinApi {
   /// item. That fails closed — a refused read, never a wrong write — but it
   /// would be a puzzling afternoon for whoever first hands this an id typed by
   /// hand or lifted out of a deep link.
-  Future<Map<String, dynamic>> fullItem({
-    required String userId,
-    required String itemId,
-  }) =>
-      _call(() async {
-        final response = await _dio.get<dynamic>('/Users/$userId/Items/$itemId');
-        final item = _asMap(response.data);
-        if (readString(item, 'Id') != itemId) {
-          throw const JellyfinException(
-            JellyfinErrorKind.notFound,
-            message: 'the server answered with a different item',
-          );
-        }
-        return item;
-      });
+  Future<Map<String, dynamic>> fullItem({required String userId, required String itemId}) => _call(() async {
+    final response = await _dio.get<dynamic>('/Users/$userId/Items/$itemId');
+    final item = _asMap(response.data);
+    if (readString(item, 'Id') != itemId) {
+      throw const JellyfinException(JellyfinErrorKind.notFound, message: 'the server answered with a different item');
+    }
+    return item;
+  });
 
   /// Posts a complete item back.
   ///
   /// Takes the raw map deliberately, and never a typed model: a typed model is
   /// exactly how a field goes missing from a full-object replace. Whatever came
   /// back from [fullItem] goes back unchanged apart from the one key being
-  /// altered.
+  /// altered, with **one exception: `Trickplay` is left out**.
+  ///
+  /// Jellyfin cannot read back its own `Trickplay`: measured on 10.11.11 and
+  /// 12.4.0, an item that has trickplay images answers **500** to its own body
+  /// and saves nothing. The key describes images the server made; an item
+  /// update does not use it, and without it the write answers 204 and the item
+  /// still has its `Trickplay` afterwards. Leave out no other key: a missing
+  /// one is how a full-object replace wipes a field.
   ///
   /// Measured round-trip on 10.11.11 — `GET`, add one tag, `POST`, re-`GET`:
   /// 52 fields before and after, none lost, none gained, and only `Tags` and
   /// the server's own `Etag` different. Removal is symmetric.
-  Future<void> replaceItem({
-    required String itemId,
-    required Map<String, dynamic> item,
-  }) =>
-      _call(() async {
-        await _dio.post<dynamic>('/Items/$itemId', data: item);
-      });
+  Future<void> replaceItem({required String itemId, required Map<String, dynamic> item}) => _call(() async {
+    await _dio.post<dynamic>('/Items/$itemId', data: <String, dynamic>{...item}..remove('Trickplay'));
+  });
 
   /// Asks the server to re-read an item's metadata after a write.
   ///
@@ -1155,13 +1214,11 @@ class JellyfinApi {
   /// silently, and the only sign would be a child who cannot see the film they
   /// were just given.
   Future<void> refreshItem({required String itemId}) => _call(() async {
-        await _dio.post<dynamic>(
-          '/Items/$itemId/Refresh',
-          queryParameters: <String, dynamic>{
-            'metadataRefreshMode': 'FullRefresh',
-          },
-        );
-      });
+    await _dio.post<dynamic>(
+      '/Items/$itemId/Refresh',
+      queryParameters: <String, dynamic>{'metadataRefreshMode': 'FullRefresh'},
+    );
+  });
 
   /// Runs one call, converting dio's exception into Garfin's.
   ///
@@ -1169,36 +1226,25 @@ class JellyfinApi {
   /// 401 is "wrong password" on `AuthenticateByName` and "Quick Connect is
   /// switched off" on the Quick Connect routes, and the user needs to be told
   /// the second one, not the first.
-  Future<T> _call<T>(
-    Future<T> Function() body, {
-    Map<JellyfinErrorKind, JellyfinErrorKind>? remap,
-  }) async {
+  Future<T> _call<T>(Future<T> Function() body, {Map<JellyfinErrorKind, JellyfinErrorKind>? remap}) async {
     try {
       return await body();
     } on DioException catch (error) {
       final mapped = JellyfinException.fromDio(error);
       final remapped = remap?[mapped.kind];
-      return Future.error(
-        remapped == null
-            ? mapped
-            : JellyfinException(remapped, message: mapped.message),
-      );
+      return Future.error(remapped == null ? mapped : JellyfinException(remapped, message: mapped.message));
     }
   }
 
   /// The fields every tile asks for, shared by the grid and a set's members
   /// because both are drawn by the same tile and open the same sheet.
-  static const _gridFields =
-      'Tags,ChildCount,RecursiveItemCount,ProductionLocations,Genres,Studios';
+  static const _gridFields = 'Tags,ChildCount,RecursiveItemCount,ProductionLocations,Genres,Studios';
 
   /// The `Items` array of a list response, as models.
   static List<LibraryItem> _itemsOf(dynamic data) {
     final items = readField(_asMap(data), 'Items');
     if (items is! List) return const [];
-    return items
-        .whereType<Map<String, dynamic>>()
-        .map(LibraryItem.fromJson)
-        .toList(growable: false);
+    return items.whereType<Map<String, dynamic>>().map(LibraryItem.fromJson).toList(growable: false);
   }
 
   static Map<String, dynamic> _asMap(dynamic data) {
@@ -1206,10 +1252,7 @@ class JellyfinApi {
     // A body that is not the JSON object we expected means we are talking to
     // something that is not this endpoint — a captive portal, a reverse proxy
     // error page, or a different product entirely.
-    throw const JellyfinException(
-      JellyfinErrorKind.server,
-      message: 'unexpected response shape',
-    );
+    throw const JellyfinException(JellyfinErrorKind.server, message: 'unexpected response shape');
   }
 }
 
@@ -1261,16 +1304,20 @@ class JellyfinApiFactory {
       ),
     );
     if (adapter != null) dio.httpClientAdapter = adapter!;
-    dio.interceptors.add(
-      MediaBrowserAuthInterceptor(
-        identity: identity,
-        readToken: readToken ?? () => null,
-      ),
-    );
+    dio.interceptors.add(MediaBrowserAuthInterceptor(identity: identity, readToken: readToken ?? () => null));
     // Only where a token is sent: a 401 without one is a wrong password.
     if (readToken != null && signals != null) {
       dio.interceptors.add(SessionSignalInterceptor(signals!));
     }
     return JellyfinApi(dio);
   }
+}
+
+/// The age ratings in a library: each rating's name as the server gives it,
+/// with how many titles carry it, and how many carry none.
+class RatingCounts {
+  const RatingCounts({required this.rated, required this.unrated});
+
+  final Map<String, int> rated;
+  final int unrated;
 }

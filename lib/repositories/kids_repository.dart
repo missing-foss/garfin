@@ -17,11 +17,7 @@ import 'jellyfin_api.dart';
 /// when a card is opened, and each of those is a `TotalRecordCount` the server
 /// answered with the child's own policy applied.
 class KidsRepository {
-  const KidsRepository({
-    required this._api,
-    required this._birthYears,
-    required this._serverUrl,
-  });
+  const KidsRepository({required this._api, required this._birthYears, required this._serverUrl});
 
   final JellyfinApi _api;
 
@@ -39,8 +35,7 @@ class KidsRepository {
     return KidsRoster(
       shortlisted: <KidFace>[
         for (final user in users)
-          if (user.policy.shortlistMode != ShortlistMode.none)
-            KidFace(user: user, avatarUrl: avatarUrlFor(user)),
+          if (user.policy.shortlistMode != ShortlistMode.none) KidFace(user: user, avatarUrl: avatarUrlFor(user)),
       ],
       // The picture is resolved here too (#79). It used to be built only for
       // shortlisted kids, so the unmanaged half of the same screen showed a
@@ -58,7 +53,6 @@ class KidsRepository {
   /// Takes the roster rather than re-listing the users, so the split costs no
   /// extra request.
   Future<KidsOverview> load(KidsRoster roster) async {
-
     // One ladder for everyone, not one fetch per child. It is a property of the
     // server, and 56 entries on a default install is not something to re-ask
     // for once per card.
@@ -94,30 +88,24 @@ class KidsRepository {
     // ladder simply answers null, which is the same path as a rung that is not
     // in the list.
     final ladder = await _api.parentalRatings().then<ParentalRatingLadder>(
-          (value) => value,
-          onError: (Object error, _) {
-            log.info('parental ratings unavailable: ${error.runtimeType}');
-            return const ParentalRatingLadder.empty();
-          },
-        );
+      (value) => value,
+      onError: (Object error, _) {
+        log.info('parental ratings unavailable: ${error.runtimeType}');
+        return const ParentalRatingLadder.empty();
+      },
+    );
 
     final shortlisted = <KidSummary>[
       for (final face in roster.shortlisted)
         KidSummary(
           user: face.user,
-          ratingCapName: ladder.nameFor(
-            face.user.policy.maxParentalRating,
-            face.user.policy.maxParentalSubRating,
-          ),
+          ratingCapName: ladder.nameFor(face.user.policy.maxParentalRating, face.user.policy.maxParentalSubRating),
           birthYear: _birthYears.read(face.user.id),
           avatarUrl: avatarUrlFor(face.user),
         ),
     ];
 
-    return KidsOverview(
-      shortlisted: shortlisted,
-      withoutShortlist: roster.withoutShortlist,
-    );
+    return KidsOverview(shortlisted: shortlisted, withoutShortlist: roster.withoutShortlist);
   }
 
   /// The avatar URL, or null when the user has no picture.
@@ -131,9 +119,7 @@ class KidsRepository {
   String? avatarUrlFor(JellyfinUser user) {
     final tag = user.primaryImageTag;
     if (tag == null || tag.isEmpty) return null;
-    final base = _serverUrl.endsWith('/')
-        ? _serverUrl.substring(0, _serverUrl.length - 1)
-        : _serverUrl;
+    final base = _serverUrl.endsWith('/') ? _serverUrl.substring(0, _serverUrl.length - 1) : _serverUrl;
     return '$base/Users/${user.id}/Images/Primary?tag=$tag';
   }
 }

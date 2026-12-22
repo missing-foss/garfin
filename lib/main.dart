@@ -56,7 +56,6 @@ Future<void> main() async {
   );
 }
 
-
 /// Adds the licences of dependencies Flutter cannot discover for itself.
 ///
 /// `LicenseRegistry` is populated from Dart package licences and the engine's
@@ -107,9 +106,9 @@ class _GarfinAppState extends ConsumerState<GarfinApp> {
     // unprotected frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(ref.read(windowSecurityProvider).setScreenshotsAllowed(
-            allowed: ref.read(settingsProvider).allowScreenshots,
-          ));
+      unawaited(
+        ref.read(windowSecurityProvider).setScreenshotsAllowed(allowed: ref.read(settingsProvider).allowScreenshots),
+      );
     });
   }
 
@@ -123,9 +122,9 @@ class _GarfinAppState extends ConsumerState<GarfinApp> {
         // seed below it — and the brand seed whenever Settings says so, which
         // is the only way to get Garfin's own purple on a phone that has
         // dynamic colour.
-        final light = (settings.dynamicColour ? lightDynamic : null) ??
-            ColorScheme.fromSeed(seedColor: seedColor);
-        final dark = (settings.dynamicColour ? darkDynamic : null) ??
+        final light = (settings.dynamicColour ? lightDynamic : null) ?? ColorScheme.fromSeed(seedColor: seedColor);
+        final dark =
+            (settings.dynamicColour ? darkDynamic : null) ??
             ColorScheme.fromSeed(seedColor: seedColor, brightness: Brightness.dark);
 
         return MaterialApp(

@@ -37,9 +37,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder theMark() => find.byWidgetPredicate(
-        (w) => w is Image && w.semanticLabel == 'Garfin',
-      );
+  Finder theMark() => find.byWidgetPredicate((w) => w is Image && w.semanticLabel == 'Garfin');
 
   Future<void> tapMark(WidgetTester tester, int times) async {
     for (var i = 0; i < times; i++) {
@@ -56,8 +54,7 @@ void main() {
     }
   }
 
-  GarfinTankState tank(WidgetTester tester) =>
-      tester.state<GarfinTankState>(find.byType(GarfinTank));
+  GarfinTankState tank(WidgetTester tester) => tester.state<GarfinTankState>(find.byType(GarfinTank));
 
   group('finding it', () {
     testWidgets('four taps open nothing', (tester) async {
@@ -77,10 +74,7 @@ void main() {
     testWidgets('leaving puts About back exactly as it was', (tester) async {
       await pumpAbout(tester);
       // What About showed before, to compare against after.
-      final before = tester
-          .widgetList<Text>(find.byType(Text))
-          .map((t) => t.data)
-          .toList();
+      final before = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).toList();
 
       await tapMark(tester, 5);
       await tester.pump();
@@ -101,23 +95,15 @@ void main() {
 
   group('the one rule', () {
     /// The tank with a world of exactly one circle, placed on the fish.
-    Future<GarfinTankState> tankWithOne(
-      WidgetTester tester, {
-      required double radius,
-    }) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: GarfinTank(seed: 1)),
-      );
+    Future<GarfinTankState> tankWithOne(WidgetTester tester, {required double radius}) async {
+      await tester.pumpWidget(const MaterialApp(home: GarfinTank(seed: 1)));
       await step(tester);
       final state = tank(tester);
       state.drifters
         ..clear()
-        ..add(TankDrifter(
-          position: state.player,
-          velocity: Offset.zero,
-          radius: radius,
-          colour: const Color(0xFFEADDFF),
-        ));
+        ..add(
+          TankDrifter(position: state.player, velocity: Offset.zero, radius: radius, colour: const Color(0xFFEADDFF)),
+        );
       return state;
     }
 
@@ -129,13 +115,15 @@ void main() {
       await step(tester, frames: 2);
 
       expect(state.playerRadius, greaterThan(before));
-      expect(identical(state.drifters.single, eaten), isFalse,
-          reason: 'the circle it ate is gone, replaced by a new one');
+      expect(
+        identical(state.drifters.single, eaten),
+        isFalse,
+        reason: 'the circle it ate is gone, replaced by a new one',
+      );
       await step(tester);
     });
 
-    testWidgets('something bigger deflects you, and you shrink',
-        (tester) async {
+    testWidgets('something bigger deflects you, and you shrink', (tester) async {
       final state = await tankWithOne(tester, radius: 60);
       final before = state.playerRadius;
       final at = state.player;
@@ -151,8 +139,7 @@ void main() {
       final state = await tankWithOne(tester, radius: 80);
       await step(tester, frames: 60);
 
-      expect(state.playerRadius, greaterThan(0),
-          reason: 'there is no fail state; the fish cannot vanish');
+      expect(state.playerRadius, greaterThan(0), reason: 'there is no fail state; the fish cannot vanish');
       expect(find.byType(GarfinTank), findsOneWidget);
       await step(tester);
     });
@@ -169,8 +156,7 @@ void main() {
       return state;
     }
 
-    testWidgets('the fish closes half the gap in one half-life',
-        (tester) async {
+    testWidgets('the fish closes half the gap in one half-life', (tester) async {
       final state = await emptyTank(tester);
       final from = state.player;
       const to = Offset(700, 500);
@@ -182,23 +168,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 45));
 
       final covered = (state.player - from).distance / gap;
-      expect(covered, greaterThan(0.40),
-          reason: 'the old easing covered 11% here, and was reported as the '
-              'fish being hard to move');
+      expect(
+        covered,
+        greaterThan(0.40),
+        reason:
+            'the old easing covered 11% here, and was reported as the '
+            'fish being hard to move',
+      );
       expect(covered, lessThan(0.60));
       await step(tester);
     });
 
-    testWidgets('and still trails rather than sticking to the finger',
-        (tester) async {
+    testWidgets('and still trails rather than sticking to the finger', (tester) async {
       final state = await emptyTank(tester);
       const to = Offset(700, 500);
 
       await tester.tapAt(to);
       await tester.pump(const Duration(milliseconds: 16));
 
-      expect(state.player, isNot(to),
-          reason: 'a fish welded to the fingertip is not a fish');
+      expect(state.player, isNot(to), reason: 'a fish welded to the fingertip is not a fish');
       await step(tester);
     });
   });
@@ -219,8 +207,7 @@ void main() {
       return radii;
     }
 
-    double shareBelow(List<double> radii, double player) =>
-        radii.where((r) => r < player).length / radii.length;
+    double shareBelow(List<double> radii, double player) => radii.where((r) => r < player).length / radii.length;
 
     testWidgets('the opening is not thin', (tester) async {
       // At the starting radius the old draw left 39% of the tank edible —
@@ -237,23 +224,18 @@ void main() {
       final radii = await radiiAt(tester, 80);
 
       final threats = 1 - shareBelow(radii, 80);
-      expect(threats, greaterThan(0.20),
-          reason: 'a fish that cannot lose is not playing');
-      expect(shareBelow(radii, 80), greaterThan(0.40),
-          reason: 'and it must still have something to chase');
+      expect(threats, greaterThan(0.20), reason: 'a fish that cannot lose is not playing');
+      expect(shareBelow(radii, 80), greaterThan(0.40), reason: 'and it must still have something to chase');
     });
 
-    testWidgets('neither end of the size range breaks the rule',
-        (tester) async {
+    testWidgets('neither end of the size range breaks the rule', (tester) async {
       // The clamps are the risk: an edible circle rounded up past the fish, or
       // a threat rounded down under it, would invert the rule at the extremes.
       for (final player in const [12.0, 90.0]) {
         final radii = await radiiAt(tester, player);
         expect(radii.every((r) => r != player), isTrue);
-        expect(shareBelow(radii, player), greaterThan(0.40),
-            reason: 'something to eat at radius $player');
-        expect(1 - shareBelow(radii, player), greaterThan(0.10),
-            reason: 'something to fear at radius $player');
+        expect(shareBelow(radii, player), greaterThan(0.40), reason: 'something to eat at radius $player');
+        expect(1 - shareBelow(radii, player), greaterThan(0.10), reason: 'something to fear at radius $player');
       }
     });
   });

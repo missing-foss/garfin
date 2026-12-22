@@ -64,10 +64,7 @@ const double kAssignPanelWidth = 360;
 ///
 /// An unbounded width — inside a `Row`, or a shrink-wrapping list — is returned
 /// unchanged rather than clamped against infinity.
-EdgeInsets readableInsets(
-  BoxConstraints constraints, [
-  EdgeInsets base = EdgeInsets.zero,
-]) {
+EdgeInsets readableInsets(BoxConstraints constraints, [EdgeInsets base = EdgeInsets.zero]) {
   if (!constraints.hasBoundedWidth) return base;
   final slack = constraints.maxWidth - base.horizontal - kReadableMaxWidth;
   if (slack <= 0) return base;
@@ -82,13 +79,10 @@ EdgeInsets readableInsets(
 /// remember. It takes the constraints it is given, so a list inside a narrower
 /// pane than the window caps against the pane.
 class ReadableList extends StatelessWidget {
-  const ReadableList({
-    super.key,
-    this.padding = EdgeInsets.zero,
-    required this.children,
-  })  : itemCount = null,
-        itemBuilder = null,
-        separatorBuilder = null;
+  const ReadableList({super.key, this.padding = EdgeInsets.zero, required this.children})
+    : itemCount = null,
+      itemBuilder = null,
+      separatorBuilder = null;
 
   const ReadableList.separated({
     super.key,
@@ -111,18 +105,18 @@ class ReadableList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final insets = readableInsets(constraints, padding);
-          final rows = children;
-          if (rows != null) return ListView(padding: insets, children: rows);
-          return ListView.separated(
-            padding: insets,
-            itemCount: itemCount!,
-            itemBuilder: itemBuilder!,
-            separatorBuilder: separatorBuilder!,
-          );
-        },
+    builder: (context, constraints) {
+      final insets = readableInsets(constraints, padding);
+      final rows = children;
+      if (rows != null) return ListView(padding: insets, children: rows);
+      return ListView.separated(
+        padding: insets,
+        itemCount: itemCount!,
+        itemBuilder: itemBuilder!,
+        separatorBuilder: separatorBuilder!,
       );
+    },
+  );
 }
 
 /// A [SingleChildScrollView] under the same cap, for the forms.
@@ -131,22 +125,16 @@ class ReadableList extends StatelessWidget {
 /// fields and buttons; stretched across a tablet in landscape a text field
 /// becomes a line nobody wants to read back.
 class ReadableScroll extends StatelessWidget {
-  const ReadableScroll({
-    super.key,
-    this.padding = EdgeInsets.zero,
-    required this.child,
-  });
+  const ReadableScroll({super.key, this.padding = EdgeInsets.zero, required this.child});
 
   final EdgeInsets padding;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: readableInsets(constraints, padding),
-          child: child,
-        ),
-      );
+    builder: (context, constraints) =>
+        SingleChildScrollView(padding: readableInsets(constraints, padding), child: child),
+  );
 }
 
 /// The same cap for content that does not scroll — a sheet, a panel.
@@ -155,24 +143,20 @@ class ReadableScroll extends StatelessWidget {
 /// by default, so on a tablet the assign preview's switches end up a hand's
 /// width from the names they belong to, exactly as the list screens did.
 class ReadableWidth extends StatelessWidget {
-  const ReadableWidth({
-    super.key,
-    required this.child,
-    this.maxWidth = kReadableMaxWidth,
-  });
+  const ReadableWidth({super.key, required this.child, this.maxWidth = kReadableMaxWidth});
 
   final Widget child;
   final double maxWidth;
 
   @override
   Widget build(BuildContext context) => Center(
-        // Shrink-wraps vertically. Without this a sheet wrapped in it takes
-        // the full height it is offered instead of the height of its contents,
-        // which on a tablet is a preview of two switches over most of a screen.
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
-          child: child,
-        ),
-      );
+    // Shrink-wraps vertically. Without this a sheet wrapped in it takes
+    // the full height it is offered instead of the height of its contents,
+    // which on a tablet is a preview of two switches over most of a screen.
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: child,
+    ),
+  );
 }

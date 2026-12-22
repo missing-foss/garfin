@@ -87,6 +87,8 @@ GPLv2 relicence is available, which the paragraph above explains it is not.
    waited for with a spinner over a write that already finished.
 2. **`POST /Items/{id}` replaces the whole item.** Always `GET` the full metadata object first,
    mutate only `Tags`, and post the complete object back. Dropping fields corrupts the library.
+   The one exception is `Trickplay`, which is left out: the server refuses its own
+   (`docs/JELLYFIN-API.md`).
    "The full object" is not one thing — the DTO varies by endpoint and by `Fields`. The exact
    endpoint and field list are **derived empirically, not assumed**; see `docs/JELLYFIN-API.md`.
    Every PR touching the write path must show a before/after round-trip diff against a real
@@ -242,9 +244,40 @@ gitleaks, each with the sha256 the archive is checked against before it is extra
 Android SDK packages the forge CI installs. The same verify step fails on an SDK level or a
 cmdline-tools build written into a workflow, and on a `.ci-downloads` flutter line that names a
 different version from `.tool-versions` — which CI also refuses, so **a Flutter bump changes both
-files**, with the new archive's sha256 taken from Flutter's release index.
+files**, with the new archive's sha256 taken from Flutter's release index. Renovate's Flutter pull
+request moves `.tool-versions`, `constraints.flutter` in `renovate.json` and the pin named in
+`upstreams.yml`. The `.ci-downloads` line and the version below are a hand commit on that
+branch, and it stays red until they are in.
 
-- Flutter 3.44.9 stable · Dart 3.12.2
+A Renovate pull request that moves the Gradle version changes `distributionUrl` in
+`gradle-wrapper.properties` and leaves `distributionSha256Sum`, because Renovate writes the sum by
+running `gradlew`, which this repository does not track. Gradle refuses the archive until the sum
+from Gradle's published `.sha256` file is a hand commit on that branch. Either hand commit stops
+Renovate rebasing the branch, so main has to be merged into it by hand from then on.
+
+Every library and plugin Gradle downloads is checked against a sha256 in
+`android/gradle/verification-metadata.xml`. A mismatch, or a download the file doesn't list, fails
+the build with `Dependency verification failed`, naming the artifact. Signatures (`pgp`) aren't
+checked; the checksums are. **Any change to what Gradle downloads refreshes the file in the same
+pull request**: a new library, Android Gradle Plugin, Kotlin or Gradle version, and a Flutter bump,
+which brings its own engine artifacts. From `android/`, with an empty Gradle home:
+
+    export GRADLE_USER_HOME="$(mktemp -d)"
+    ./gradlew --no-daemon --write-verification-metadata sha256 assembleDebug assembleRelease :app:cyclonedxDirectBom
+
+Both builds and the SBOM task, because CI runs all three: the task resolves the SBOM plugin's own
+libraries. The empty Gradle home matters: a warm cache skips fetching the
+metadata of versions Gradle weighs and doesn't pick, such as a Kotlin BOM, which CI's empty cache
+does fetch. A file written from a warm cache lacked three of them, and CI refused the build. The
+command adds what's new and keeps what's there. Read the file's diff before committing (the new
+entries should be exactly the versions the change brought in), then run `flutter build apk
+--debug` and `--release` with it from a second empty Gradle home. Renovate can't do this here: it
+would run `./gradlew --write-verification-metadata sha256 dependencies`, but `gradlew` isn't tracked,
+the build needs the Flutter SDK, and that command misses `aapt2`, which only a build resolves
+(measured from an empty Gradle home: 732 of the 733 components). So a Renovate pull request that moves a Gradle dependency or
+Flutter is red until the refreshed file is a hand commit on its branch, like the two above.
+
+- Flutter 3.47.9 stable · Dart 3.13.7
 - Android SDK platform 36, build-tools 36.0.0, platform-tools (`ANDROID_HOME`)
 - JDK 17 · `minSdk 26`, `compileSdk`/`targetSdk` follow Flutter's default
 - An emulator image is optional. Without one, `flutter devices` shows desktop only; plug in a
@@ -260,6 +293,44 @@ Worth turning off if you would rather not send analytics upstream:
 A release build embeds the absolute path of the directory it was built in (`libapp.so`, via the
 generated plugin registrant's `file://` URI). `--obfuscate --split-debug-info` does not remove it,
 and the symbol files carry it too. Build releases from a directory whose path discloses nothing.
+
+### The release SBOM
+
+Each release APK gets an SBOM beside it, `<APK name>.cdx.json`: CycloneDX 1.7 JSON, made from the
+same checkout and build as the APK. The handbook's release convention lists it in `SHA256SUMS` with
+the APK. Releases are built with `--split-per-abi`, so there is one SBOM per APK. The three list
+the same components except the Flutter engine, each its own APK's; each file also gets its own
+serial number and timestamp. After `flutter build apk --release --split-per-abi`:
+
+    for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+      tool/sbom/apk.sh "$apk"
+    done
+
+Without `OUT` each SBOM is written beside its APK as `<APK name>.cdx.json`. When the APK is renamed
+for upload, give the SBOM the same new name plus `.cdx.json`. A universal APK, as CI builds, gets one
+SBOM that lists all three engines.
+
+It needs `trivy` (the version in `.ci-downloads`) and `python3` on the path, `ANDROID_HOME` set, and
+the same setup as a build. What goes in:
+
+- the pub packages: Trivy on `pubspec.lock`, dev packages included, since the lock doesn't tell
+  which only the dev tools use;
+- the Android libraries: the CycloneDX Gradle plugin on `releaseRuntimeClasspath`, configured at the
+  end of `android/app/build.gradle.kts`. That classpath holds Flutter's engine for every ABI; the
+  SBOM keeps those the APK carries, read from the folders under its `lib/`;
+- the Flutter SDK's own packages (`source: sdk` in the lock: `flutter`, `sky_engine` and the rest):
+  pub records them at `0.0.0`, so they take the Flutter version pinned in `.tool-versions` instead,
+  in version, purl and reference. With no pin, no SBOM;
+- the bundled fonts: the hand-kept fragment `assets/sbom.cdx.json`, which names each font's files
+  and is checked against the table in `assets/README.md`.
+
+The version is the APK's own `versionName`, read with `aapt2`. The script fails closed: no file when
+a side is empty, a component has no version, an engine of the APK's isn't on the classpath, a
+font's version isn't in `assets/README.md`, or the lock's `source: sdk` packages and the `0.0.0` ones
+in Trivy's SBOM are not the same set. CI runs `tool/sbom/test_merge.py`, then the script on every
+build against the release APK, and checks that a few known components are listed and that `flutter`
+and `sky_engine` carry the pinned version. When a font changes, change the font, the README's
+table and the fragment together.
 
 ## Status
 

@@ -53,11 +53,7 @@ void main() {
     user: const JellyfinUser(
       id: 'emma',
       name: 'Emma',
-      policy: UserPolicy(
-        isAdministrator: false,
-        isDisabled: false,
-        allowedTags: ['kids-emma'],
-      ),
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma']),
     ),
   );
 
@@ -76,20 +72,13 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: identity, adapter: server),
-        ),
+        jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
         rosterFromOverview(session),
-        kidsOverviewProvider(session).overrideWith(
-          (ref) async => KidsOverview(
-            shortlisted: kids,
-            withoutShortlist: unmanaged,
-          ),
-        ),
-        parentalRatingLadderProvider(session)
-            .overrideWith((ref) async => const ParentalRatingLadder.empty()),
-        collectionIndexProvider(session)
-            .overrideWith((ref) async => const CollectionIndex.empty()),
+        kidsOverviewProvider(
+          session,
+        ).overrideWith((ref) async => KidsOverview(shortlisted: kids, withoutShortlist: unmanaged)),
+        parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
+        collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
         ...extra,
       ],
     );
@@ -113,12 +102,10 @@ void main() {
   }
 
   group('an empty grid', () {
-    testWidgets('a search that matched nothing says so, with the search',
-        (tester) async {
+    testWidgets('a search that matched nothing says so, with the search', (tester) async {
       server.fallback(json: <String, dynamic>{'Items': <Object>[], 'TotalRecordCount': 0});
       final c = await container();
-      c.read(libraryFiltersProvider.notifier)
-          .set(const LibraryFilters(searchTerm: 'zzz'));
+      c.read(libraryFiltersProvider.notifier).set(const LibraryFilters(searchTerm: 'zzz'));
 
       await show(tester, c, const LibraryScreen(session: session));
 
@@ -126,8 +113,7 @@ void main() {
       expect(find.text('Nothing here yet.'), findsNothing);
     });
 
-    testWidgets('a filter in the giving view is not "has everything"',
-        (tester) async {
+    testWidgets('a filter in the giving view is not "has everything"', (tester) async {
       // Two Comedies, both already Emma's: the giving view drops them, and
       // the slice is empty with a total of two.
       final given = [
@@ -143,19 +129,16 @@ void main() {
       final c = await container(kids: [emma]);
       c.read(pickingForProvider.notifier).select('emma');
       c.read(libraryViewProvider.notifier).set(LibraryView.toGive);
-      c.read(libraryFiltersProvider.notifier)
-          .set(const LibraryFilters(genre: 'Comedy'));
+      c.read(libraryFiltersProvider.notifier).set(const LibraryFilters(genre: 'Comedy'));
 
       await show(tester, c, const LibraryScreen(session: session));
 
       expect(find.text('Nothing here matches these filters.'), findsOneWidget);
-      expect(find.text('Emma has everything already.'), findsNothing,
-          reason: 'true of the Comedies, not of Emma');
+      expect(find.text('Emma has everything already.'), findsNothing, reason: 'true of the Comedies, not of Emma');
     });
   });
 
-  testWidgets('a rating filter on a child with no cap is not a filter',
-      (tester) async {
+  testWidgets('a rating filter on a child with no cap is not a filter', (tester) async {
     // What a face tap leaves on for every child, capped or not. For Emma, who
     // has no cap, it narrows nothing, so everything given is still "has
     // everything", not "matches nothing".
@@ -171,8 +154,7 @@ void main() {
     final c = await container(kids: [emma]);
     c.read(pickingForProvider.notifier).select('emma');
     c.read(libraryViewProvider.notifier).set(LibraryView.toGive);
-    c.read(libraryFiltersProvider.notifier)
-        .set(const LibraryFilters(withinCap: true));
+    c.read(libraryFiltersProvider.notifier).set(const LibraryFilters(withinCap: true));
 
     await show(tester, c, const LibraryScreen(session: session));
 
@@ -180,34 +162,24 @@ void main() {
     expect(find.text('Nothing here matches these filters.'), findsNothing);
   });
 
-  const boxSet = LibraryItem(
-    id: 'set-1',
-    name: 'Paddington Collection',
-    type: 'BoxSet',
-    tags: <String>[],
-  );
+  const boxSet = LibraryItem(id: 'set-1', name: 'Paddington Collection', type: 'BoxSet', tags: <String>[]);
 
-  testWidgets("a collection that failed to load can be tried again",
-      (tester) async {
+  testWidgets("a collection that failed to load can be tried again", (tester) async {
     var reads = 0;
-    final c = await container(extra: [
-      collectionSetProvider(
-        const CollectionRequest(session: session, collection: boxSet),
-      ).overrideWith((ref) async {
-        reads++;
-        if (reads == 1) {
-          throw const JellyfinException(JellyfinErrorKind.unreachable);
-        }
-        return const CollectionSet(collection: boxSet, members: []);
-      }),
-    ]);
+    final c = await container(
+      extra: [
+        collectionSetProvider(const CollectionRequest(session: session, collection: boxSet)).overrideWith((ref) async {
+          reads++;
+          if (reads == 1) {
+            throw const JellyfinException(JellyfinErrorKind.unreachable);
+          }
+          return const CollectionSet(collection: boxSet, members: []);
+        }),
+      ],
+    );
     server.fallback(json: <String, dynamic>{'Items': <Object>[], 'TotalRecordCount': 0});
 
-    await show(
-      tester,
-      c,
-      const CollectionScreen(session: session, collection: boxSet),
-    );
+    await show(tester, c, const CollectionScreen(session: session, collection: boxSet));
     expect(reads, 1);
 
     await tester.tap(find.text('Try again'));
@@ -221,27 +193,23 @@ void main() {
     // Both films given to Emma, the container not: the set is shut, and the
     // repair is offered.
     final films = [
-      for (final id in ['f1', 'f2'])
-        LibraryItem(id: id, name: id, type: 'Movie', tags: const ['kids-emma']),
+      for (final id in ['f1', 'f2']) LibraryItem(id: id, name: id, type: 'Movie', tags: const ['kids-emma']),
     ];
-    final c = await container(kids: [emma], extra: [
-      collectionSetProvider(
-        const CollectionRequest(session: session, collection: boxSet),
-      ).overrideWith(
-        (ref) async => CollectionSet(collection: boxSet, members: films),
-      ),
-    ]);
+    final c = await container(
+      kids: [emma],
+      extra: [
+        collectionSetProvider(
+          const CollectionRequest(session: session, collection: boxSet),
+        ).overrideWith((ref) async => CollectionSet(collection: boxSet, members: films)),
+      ],
+    );
     c.read(pickingForProvider.notifier).select('emma');
     server
       ..fallback(json: <String, dynamic>{'Items': <Object>[], 'TotalRecordCount': 0})
       // The repair's write reads the container first, and that read fails.
       ..onQuery('/Users/admin-1/Items/set-1', (_) => true, status: 500);
 
-    await show(
-      tester,
-      c,
-      const CollectionScreen(session: session, collection: boxSet),
-    );
+    await show(tester, c, const CollectionScreen(session: session, collection: boxSet));
     await tester.tap(find.text('Show them the collection'));
     await settle(tester);
 
@@ -252,16 +220,14 @@ void main() {
     // Accounts, none of them managed: the first-run welcome with its link.
     // The test binding has no URL launcher, so the launch fails as an
     // unhandled one would on a phone with nothing to open it.
-    final c = await container(unmanaged: const [
-      UnshortlistedUser(
-        user: JellyfinUser(
-          id: 'adult',
-          name: 'Alex',
-          policy: UserPolicy(isAdministrator: false, isDisabled: false),
+    final c = await container(
+      unmanaged: const [
+        UnshortlistedUser(
+          user: JellyfinUser(id: 'adult', name: 'Alex', policy: UserPolicy(isAdministrator: false, isDisabled: false)),
+          avatarUrl: null,
         ),
-        avatarUrl: null,
-      ),
-    ]);
+      ],
+    );
     await show(tester, c, const KidsScreen(session: session));
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
@@ -278,9 +244,7 @@ void main() {
 /// both the fake clock and `runAsync`.
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
     await tester.pump(const Duration(milliseconds: 50));
   }
 }

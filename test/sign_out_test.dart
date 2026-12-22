@@ -11,6 +11,7 @@ import 'package:garfin/l10n/gen/app_localizations.dart';
 import 'package:garfin/providers/app_providers.dart';
 import 'package:garfin/providers/auth_providers.dart';
 import 'package:garfin/repositories/birth_year_store.dart';
+import 'package:garfin/repositories/suggestion_choices_store.dart';
 import 'package:garfin/repositories/device_identity.dart';
 import 'package:garfin/repositories/jellyfin_api.dart';
 import 'package:garfin/repositories/jellyfin_exception.dart';
@@ -71,6 +72,7 @@ void main() {
         tokenStore: const SecureTokenStore(FlutterSecureStorage()),
         settings: ServerSettingsStore(prefs),
         birthYears: BirthYearStore(prefs),
+        suggestionChoices: SuggestionChoicesStore(prefs),
       );
     });
 
@@ -81,31 +83,46 @@ void main() {
 
       final revoke = server.requests.singleWhere((r) => r.path == logout);
       expect(revoke.method, 'POST');
-      expect(revoke.headers['Authorization'], contains('Token="token-abc"'),
-          reason: 'the token being revoked is the one sent');
+      expect(
+        revoke.headers['Authorization'],
+        contains('Token="token-abc"'),
+        reason: 'the token being revoked is the one sent',
+      );
       expect(secure, isNot(contains(tokenKey)));
     });
 
     test('still signs out when the server cannot be reached', () async {
-      server.onQuery(logout, (_) => true,
-          failWith: DioExceptionType.connectionError);
+      server.onQuery(logout, (_) => true, failWith: DioExceptionType.connectionError);
 
       await repository.signOut();
 
-      expect(secure, isNot(contains(tokenKey)),
-          reason: 'sign-out must work with no network');
+      expect(secure, isNot(contains(tokenKey)), reason: 'sign-out must work with no network');
       expect(prefs.getString('user_id'), isNull);
     });
 
     test('a slow server does not hold the sign-out up', () async {
-      server.onQuery(logout, (_) => true,
-          status: 204, delay: const Duration(seconds: 30));
+      server.onQuery(logout, (_) => true, status: 204, delay: const Duration(seconds: 30));
 
       final watch = Stopwatch()..start();
       await repository.signOut();
 
       expect(watch.elapsed, lessThan(AuthRepository.revokeTimeout * 2));
       expect(secure, isNot(contains(tokenKey)));
+    });
+
+    test('forgets what was set aside from suggestions, keeping the period', () async {
+      final choices = SuggestionChoicesStore(prefs);
+      await choices.setPeriod(NotNowPeriod.sixMonths);
+      await choices.putNotNow('mia-1', 'film-1', now: DateTime.utc(2026, 11, 15));
+      await choices.putNotFor('mia-1', 'film-2');
+
+      await repository.signOut(revoke: false);
+
+      // User and item ids are per server: kept, they would point at nothing
+      // or at someone else's titles after a server change.
+      expect(choices.notNow('mia-1', now: DateTime.utc(2026, 11, 15)), isEmpty);
+      expect(choices.notFor('mia-1'), isEmpty);
+      expect(choices.period, NotNowPeriod.sixMonths);
     });
 
     test('revoke: false asks nothing of the server', () async {
@@ -118,13 +135,10 @@ void main() {
 
   group('the controller', () {
     Map<String, dynamic> user({required bool admin}) => <String, dynamic>{
-          'Id': 'admin-1',
-          'Name': 'Alex',
-          'Policy': <String, dynamic>{
-            'IsAdministrator': admin,
-            'IsDisabled': false,
-          },
-        };
+      'Id': 'admin-1',
+      'Name': 'Alex',
+      'Policy': <String, dynamic>{'IsAdministrator': admin, 'IsDisabled': false},
+    };
 
     Future<ProviderContainer> signedIn() async {
       await stored();
@@ -134,11 +148,8 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           deviceIdentityProvider.overrideWithValue(identity),
           jellyfinApiFactoryProvider.overrideWith(
-            (ref) => JellyfinApiFactory(
-              identity: identity,
-              adapter: server,
-              signals: ref.watch(sessionSignalsProvider),
-            ),
+            (ref) =>
+                JellyfinApiFactory(identity: identity, adapter: server, signals: ref.watch(sessionSignalsProvider)),
           ),
         ],
       );
@@ -152,20 +163,17 @@ void main() {
       return c.read(authControllerProvider).value;
     }
 
-    test('a token the server refused is not sent back to be revoked',
-        () async {
+    test('a token the server refused is not sent back to be revoked', () async {
       server.onQuery(me, (_) => true, status: 401);
       final c = await signedIn();
 
       final state = await launch(c);
 
-      expect((state! as AuthSignedOut).reason?.kind,
-          JellyfinErrorKind.unauthorized);
+      expect((state! as AuthSignedOut).reason?.kind, JellyfinErrorKind.unauthorized);
       expect(server.callsTo(logout), 0);
     });
 
-    test("a demoted account's token still works, so it is revoked",
-        () async {
+    test("a demoted account's token still works, so it is revoked", () async {
       server
         ..onQuery(me, (_) => true, json: user(admin: false))
         ..onQuery(logout, (_) => true, status: 204);
@@ -173,13 +181,11 @@ void main() {
 
       final state = await launch(c);
 
-      expect((state! as AuthSignedOut).reason?.kind,
-          JellyfinErrorKind.notAdministrator);
+      expect((state! as AuthSignedOut).reason?.kind, JellyfinErrorKind.notAdministrator);
       expect(server.callsTo(logout), 1);
     });
 
-    test('a revoke the server refuses does not start a check mid-sign-out',
-        () async {
+    test('a revoke the server refuses does not start a check mid-sign-out', () async {
       // Revoked from the dashboard meanwhile: the revoke itself answers 401,
       // which reports to the session relay like any other. Checking the
       // session being given up would race the sign-out and could end it as
@@ -196,18 +202,15 @@ void main() {
 
       expect(server.callsTo(me), 1, reason: 'the launch check only');
       final state = c.read(authControllerProvider).value;
-      expect((state! as AuthSignedOut).reason, isNull,
-          reason: "the parent's own sign-out, not a refusal");
+      expect((state! as AuthSignedOut).reason, isNull, reason: "the parent's own sign-out, not a refusal");
     });
 
-    testWidgets('Settings asks first, and Cancel keeps the session',
-        (tester) async {
+    testWidgets('Settings asks first, and Cancel keeps the session', (tester) async {
       server
         ..onQuery(me, (_) => true, json: user(admin: true))
         ..onQuery(logout, (_) => true, status: 204);
       final c = await signedIn();
-      final signedInState =
-          (await tester.runAsync(() => launch(c)))! as AuthSignedIn;
+      final signedInState = (await tester.runAsync(() => launch(c)))! as AuthSignedIn;
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -215,9 +218,7 @@ void main() {
           child: MaterialApp(
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: SettingsScreen(session: signedInState.session),
-            ),
+            home: Scaffold(body: SettingsScreen(session: signedInState.session)),
           ),
         ),
       );
@@ -230,8 +231,7 @@ void main() {
       }
 
       await tapSignOut();
-      expect(find.text('Sign out?'), findsOneWidget,
-          reason: 'the row asks before it signs out');
+      expect(find.text('Sign out?'), findsOneWidget, reason: 'the row asks before it signs out');
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(c.read(authControllerProvider).value, isA<AuthSignedIn>());
@@ -239,14 +239,9 @@ void main() {
 
       await tapSignOut();
       // The dialog's own button, not the row behind it.
-      await tester.tap(find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('Sign out'),
-      ));
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Sign out')));
       for (var i = 0; i < 10; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(c.read(authControllerProvider).value, isA<AuthSignedOut>());

@@ -58,10 +58,7 @@ class SecureTokenStore implements TokenStore {
 ///
 /// Never throws: a check that could stop the app starting would be worse than
 /// the loss it reports.
-Future<SecureStorageUpgradeStatus?> logSecureStorageUpgradeStatus(
-  FlutterSecureStorage storage,
-  Logger log,
-) async {
+Future<SecureStorageUpgradeStatus?> logSecureStorageUpgradeStatus(FlutterSecureStorage storage, Logger log) async {
   try {
     final status = await storage.checkUpgradeStatus();
     if (status.hasDataLoss) {

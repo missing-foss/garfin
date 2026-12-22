@@ -27,16 +27,16 @@ class GarfinSettings {
   });
 
   factory GarfinSettings.from(AppSettingsStore store) => GarfinSettings(
-        collectionPrompt: store.collectionPrompt,
-        refreshAfterWrite: store.refreshAfterWrite,
-        hideShared: store.hideShared,
-        allowScreenshots: store.allowScreenshots,
-        themeMode: store.themeMode,
-        dynamicColour: store.dynamicColour,
-        posterSize: store.posterSize,
-        librarySort: store.librarySort,
-        librarySortDescending: store.librarySortDescending,
-      );
+    collectionPrompt: store.collectionPrompt,
+    refreshAfterWrite: store.refreshAfterWrite,
+    hideShared: store.hideShared,
+    allowScreenshots: store.allowScreenshots,
+    themeMode: store.themeMode,
+    dynamicColour: store.dynamicColour,
+    posterSize: store.posterSize,
+    librarySort: store.librarySort,
+    librarySortDescending: store.librarySortDescending,
+  );
 
   final CollectionPrompt collectionPrompt;
   final bool refreshAfterWrite;
@@ -59,8 +59,7 @@ final appSettingsStoreProvider = Provider<AppSettingsStore>(
 /// state, so what the screen shows and what the next launch reads cannot drift.
 class SettingsController extends Notifier<GarfinSettings> {
   @override
-  GarfinSettings build() =>
-      GarfinSettings.from(ref.watch(appSettingsStoreProvider));
+  GarfinSettings build() => GarfinSettings.from(ref.watch(appSettingsStoreProvider));
 
   AppSettingsStore get _store => ref.read(appSettingsStoreProvider);
 
@@ -82,9 +81,7 @@ class SettingsController extends Notifier<GarfinSettings> {
   /// a parent can see, rather than leaving them believing protection is back
   /// when it is not.
   Future<void> setAllowScreenshots(bool value) async {
-    final applied = await ref
-        .read(windowSecurityProvider)
-        .setScreenshotsAllowed(allowed: value);
+    final applied = await ref.read(windowSecurityProvider).setScreenshotsAllowed(allowed: value);
     if (!applied) return;
     await _store.setAllowScreenshots(value);
     state = GarfinSettings.from(_store);
@@ -121,5 +118,4 @@ class SettingsController extends Notifier<GarfinSettings> {
   }
 }
 
-final settingsProvider =
-    NotifierProvider<SettingsController, GarfinSettings>(SettingsController.new);
+final settingsProvider = NotifierProvider<SettingsController, GarfinSettings>(SettingsController.new);

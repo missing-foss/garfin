@@ -31,8 +31,7 @@ void main() {
     now = DateTime(2026, 8, 3, 20, 0);
   });
 
-  Future<Widget> gatedApp(
-      [Map<String, Object> stored = const <String, Object>{}]) async {
+  Future<Widget> gatedApp([Map<String, Object> stored = const <String, Object>{}]) async {
     SharedPreferences.setMockInitialValues(stored);
     prefs = await SharedPreferences.getInstance();
 
@@ -56,22 +55,14 @@ void main() {
   /// something the framework will let a test do — and stepping through it is
   /// closer to what actually happens anyway.
   Future<void> background(WidgetTester tester) async {
-    for (final state in [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-    ]) {
+    for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump();
   }
 
   Future<void> foreground(WidgetTester tester) async {
-    for (final state in [
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]) {
+    for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump();
@@ -88,19 +79,12 @@ void main() {
     // is only built while something holds a semantics handle and so makes for a
     // test that passes or fails depending on what ran before it.
     final excluded = tester.widget<ExcludeSemantics>(
-      find
-          .descendant(
-            of: find.byType(UnlockGate),
-            matching: find.byType(ExcludeSemantics),
-          )
-          .first,
+      find.descendant(of: find.byType(UnlockGate), matching: find.byType(ExcludeSemantics)).first,
     );
-    expect(excluded.excluding, isTrue,
-        reason: 'a screen reader must not read out the app behind the gate');
+    expect(excluded.excluding, isTrue, reason: 'a screen reader must not read out the app behind the gate');
   }
 
-  testWidgets('covers the app on a cold start and asks straight away',
-      (tester) async {
+  testWidgets('covers the app on a cold start and asks straight away', (tester) async {
     // Leave the prompt hanging, the way a real one sits on screen.
     device.autoAnswer = false;
 
@@ -130,8 +114,7 @@ void main() {
     expect(find.byType(LockScreen), findsNothing);
   });
 
-  testWidgets('stays up after a wrong fingerprint, and says why',
-      (tester) async {
+  testWidgets('stays up after a wrong fingerprint, and says why', (tester) async {
     device.outcome = UnlockOutcome.failed;
 
     await tester.pumpWidget(await gatedApp());
@@ -151,24 +134,18 @@ void main() {
     expect(device.prompts, 2);
   });
 
-  testWidgets('a platform-channel failure leaves a working Unlock button',
-      (tester) async {
+  testWidgets('a platform-channel failure leaves a working Unlock button', (tester) async {
     // The failure this whole feature must never produce: a lock screen with no
     // working control. `canBeEnforced()` reaches the platform through pigeon,
     // which raises PlatformException rather than LocalAuthException.
-    device.throwOnCanBeEnforced =
-        PlatformException(code: 'channel-error', message: 'no channel');
+    device.throwOnCanBeEnforced = PlatformException(code: 'channel-error', message: 'no channel');
 
     await tester.pumpWidget(await gatedApp());
     await tester.pumpAndSettle();
 
-    expect(
-      find.text("The phone couldn't ask for that just now. Try again."),
-      findsOneWidget,
-    );
+    expect(find.text("The phone couldn't ask for that just now. Try again."), findsOneWidget);
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(button.onPressed, isNotNull,
-        reason: 'a disabled button here is a permanent lock-out');
+    expect(button.onPressed, isNotNull, reason: 'a disabled button here is a permanent lock-out');
 
     // And the button works once the channel comes back.
     device.throwOnCanBeEnforced = null;
@@ -178,17 +155,13 @@ void main() {
     expect(find.text('behind the gate'), findsOneWidget);
   });
 
-  testWidgets('a phone with no PIN is told plainly and let through',
-      (tester) async {
+  testWidgets('a phone with no PIN is told plainly and let through', (tester) async {
     device.enforceable = false;
 
     await tester.pumpWidget(await gatedApp());
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('no PIN, pattern or fingerprint set'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('no PIN, pattern or fingerprint set'), findsOneWidget);
     expectCovered(tester);
 
     await tester.tap(find.text('Continue'));
@@ -228,8 +201,7 @@ void main() {
     expect(device.prompts, 1);
   });
 
-  testWidgets('the app behind the gate keeps its state across a relock',
-      (tester) async {
+  testWidgets('the app behind the gate keeps its state across a relock', (tester) async {
     await tester.pumpWidget(await gatedApp());
     await tester.pumpAndSettle();
 
@@ -253,8 +225,7 @@ void main() {
     expect(find.text('tapped 1'), findsOneWidget);
   });
 
-  testWidgets('what is behind the gate cannot be tapped while it is up',
-      (tester) async {
+  testWidgets('what is behind the gate cannot be tapped while it is up', (tester) async {
     device.outcome = UnlockOutcome.failed;
 
     await tester.pumpWidget(await gatedApp());
@@ -267,9 +238,7 @@ void main() {
   });
 
   testWidgets('is absent entirely when the setting is off', (tester) async {
-    await tester.pumpWidget(
-      await gatedApp(<String, Object>{'unlock_required': false}),
-    );
+    await tester.pumpWidget(await gatedApp(<String, Object>{'unlock_required': false}));
     await tester.pumpAndSettle();
 
     expect(find.text('behind the gate'), findsOneWidget);
@@ -296,10 +265,7 @@ class _BehindTheGateState extends State<_BehindTheGate> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            GestureDetector(
-              onTap: () => setState(() => _taps++),
-              child: const Text('behind the gate'),
-            ),
+            GestureDetector(onTap: () => setState(() => _taps++), child: const Text('behind the gate')),
             if (_taps > 0) Text('tapped $_taps'),
           ],
         ),

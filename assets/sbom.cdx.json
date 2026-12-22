@@ -1,0 +1,94 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "components": [
+    {
+      "type": "file",
+      "name": "Fredoka",
+      "version": "2.001",
+      "licenses": [
+        {
+          "expression": "OFL-1.1"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hafontia/Fredoka-One"
+        }
+      ],
+      "properties": [
+        {
+          "name": "garfin:files",
+          "value": "fonts/Fredoka.ttf fonts/OFL-Fredoka.txt"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Nunito",
+      "version": "3.602",
+      "licenses": [
+        {
+          "expression": "OFL-1.1"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/googlefonts/nunito"
+        }
+      ],
+      "properties": [
+        {
+          "name": "garfin:files",
+          "value": "fonts/Nunito.ttf fonts/Nunito-Italic.ttf fonts/OFL-Nunito.txt"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Roboto Mono",
+      "version": "3.001",
+      "licenses": [
+        {
+          "expression": "OFL-1.1"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/googlefonts/robotomono"
+        }
+      ],
+      "properties": [
+        {
+          "name": "garfin:files",
+          "value": "fonts/RobotoMono.ttf fonts/OFL-RobotoMono.txt"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "Phosphor",
+      "version": "2.1.1",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/phosphor-icons/web"
+        }
+      ],
+      "properties": [
+        {
+          "name": "garfin:files",
+          "value": "fonts/Phosphor.ttf fonts/MIT-Phosphor.txt"
+        }
+      ]
+    }
+  ]
+}

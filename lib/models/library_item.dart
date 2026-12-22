@@ -26,6 +26,7 @@ class LibraryItem {
     this.studios = const [],
     this.childCount,
     this.recursiveItemCount,
+    this.dateCreated,
   });
 
   final String id;
@@ -131,6 +132,16 @@ class LibraryItem {
   /// [childCount].
   final int? recursiveItemCount;
 
+  /// When the item was added to the server, as UTC.
+  ///
+  /// Measured 2026-11-15 on 10.11.11 and 12.1.0: absent from a list row until
+  /// `Fields=DateCreated` is asked for, and it follows the **file's own
+  /// timestamp**, not the scan. The server ignores `minDateCreated` (every
+  /// item came back), so "added in the last 30 days" is a cut made here on a
+  /// list sorted `SortBy=DateCreated` descending, which the server does honour.
+  /// Null means not asked for, or not parseable.
+  final DateTime? dateCreated;
+
   bool get isCollection => type == 'BoxSet';
 
   /// Whether this is a series, which behaves unlike a collection in the one way
@@ -166,8 +177,7 @@ class LibraryItem {
   /// `AssignRepository.labelFor`. The asymmetry is deliberate: matching has a
   /// right answer that the server defines, while choosing which label to add is
   /// a choice, and the first is as good as any.
-  bool hasAnyLabel(Iterable<String> labels) =>
-      labels.any((label) => hasLabel(label));
+  bool hasAnyLabel(Iterable<String> labels) => labels.any((label) => hasLabel(label));
 
   bool hasLabel(String label) {
     final wanted = label.toLowerCase();
@@ -178,22 +188,23 @@ class LibraryItem {
   }
 
   factory LibraryItem.fromJson(Map<String, dynamic> json) => LibraryItem(
-        id: readString(json, 'Id') ?? '',
-        name: readString(json, 'Name') ?? '',
-        type: readString(json, 'Type') ?? '',
-        tags: readStringList(json, 'Tags'),
-        primaryImageTag: _primaryImageTag(json),
-        officialRating: readString(json, 'OfficialRating'),
-        productionYear: readInt(json, 'ProductionYear'),
-        runTimeTicks: readInt(json, 'RunTimeTicks'),
-        productionLocations: readStringList(json, 'ProductionLocations'),
-        communityRating: readDouble(json, 'CommunityRating'),
-        criticRating: readDouble(json, 'CriticRating'),
-        genres: readStringList(json, 'Genres'),
-        studios: _names(json, 'Studios'),
-        childCount: readInt(json, 'ChildCount'),
-        recursiveItemCount: readInt(json, 'RecursiveItemCount'),
-      );
+    id: readString(json, 'Id') ?? '',
+    name: readString(json, 'Name') ?? '',
+    type: readString(json, 'Type') ?? '',
+    tags: readStringList(json, 'Tags'),
+    primaryImageTag: _primaryImageTag(json),
+    officialRating: readString(json, 'OfficialRating'),
+    productionYear: readInt(json, 'ProductionYear'),
+    runTimeTicks: readInt(json, 'RunTimeTicks'),
+    productionLocations: readStringList(json, 'ProductionLocations'),
+    communityRating: readDouble(json, 'CommunityRating'),
+    criticRating: readDouble(json, 'CriticRating'),
+    genres: readStringList(json, 'Genres'),
+    studios: _names(json, 'Studios'),
+    childCount: readInt(json, 'ChildCount'),
+    recursiveItemCount: readInt(json, 'RecursiveItemCount'),
+    dateCreated: DateTime.tryParse(readString(json, 'DateCreated') ?? '')?.toUtc(),
+  );
 
   /// The `Name` of each object in a `[{Name, Id}]` list, skipping any without
   /// one.
@@ -202,8 +213,7 @@ class LibraryItem {
     if (value is! List) return const [];
     return [
       for (final entry in value.whereType<Map<String, dynamic>>())
-        if (readString(entry, 'Name') case final name? when name.isNotEmpty)
-          name,
+        if (readString(entry, 'Name') case final name? when name.isNotEmpty) name,
     ];
   }
 

@@ -55,7 +55,9 @@ class KidsScreen extends ConsumerWidget {
         // large library that is seconds of spinner on the first screen anyone
         // sees. If the roster has landed, the children are drawn now and the
         // numbers fill in underneath them.
-        loading: () => ref.watch(kidsRosterProvider(session)).maybeWhen(
+        loading: () => ref
+            .watch(kidsRosterProvider(session))
+            .maybeWhen(
               data: (roster) => roster.isEmpty
                   ? const Center(child: CircularProgressIndicator())
                   : _FacesWhileCounting(roster: roster),
@@ -78,9 +80,7 @@ class KidsScreen extends ConsumerWidget {
                 ErrorNotice(
                   message: jellyfinErrorText(
                     l10n,
-                    error is JellyfinException
-                        ? error
-                        : const JellyfinException(JellyfinErrorKind.server),
+                    error is JellyfinException ? error : const JellyfinException(JellyfinErrorKind.server),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -131,8 +131,7 @@ class _SessionPoller extends ConsumerStatefulWidget {
   ConsumerState<_SessionPoller> createState() => _SessionPollerState();
 }
 
-class _SessionPollerState extends ConsumerState<_SessionPoller>
-    with WidgetsBindingObserver {
+class _SessionPollerState extends ConsumerState<_SessionPoller> with WidgetsBindingObserver {
   Timer? _timer;
 
   @override
@@ -203,9 +202,7 @@ class _KidsList extends ConsumerWidget {
     // signed in, rather than showing an empty heading — and absent while it
     // loads or if it fails, because a sessions list that cannot be fetched is
     // not news a parent can act on and must not displace the cards.
-    final sessions =
-        ref.watch(childSessionsProvider(session)).asData?.value ??
-        const <ActiveSession>[];
+    final sessions = ref.watch(childSessionsProvider(session)).asData?.value ?? const <ActiveSession>[];
 
     return RefreshIndicator(
       // **Sessions only, deliberately.** Pulling used to re-read the overview
@@ -237,8 +234,7 @@ class _KidsList extends ConsumerWidget {
           if (sessions.isNotEmpty) ...[
             Text(l10n.sessionsHeading, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
-            for (final active in sessions)
-              SessionCard(session: session, active: active),
+            for (final active in sessions) SessionCard(session: session, active: active),
             const SizedBox(height: 20),
           ],
           // Accounts exist but none of them is managed — the ordinary first
@@ -280,7 +276,6 @@ class _KidsList extends ConsumerWidget {
   }
 }
 
-
 /// The children, drawn before their counts have arrived.
 ///
 /// **Not a skeleton and not a spinner**: these are the real names and the real
@@ -312,10 +307,7 @@ class _FacesWhileCounting extends StatelessWidget {
                 children: [
                   UserAvatar(name: face.user.name, avatarUrl: face.avatarUrl),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(face.user.name,
-                        style: theme.textTheme.titleMedium),
-                  ),
+                  Expanded(child: Text(face.user.name, style: theme.textTheme.titleMedium)),
                 ],
               ),
             ),
@@ -324,7 +316,6 @@ class _FacesWhileCounting extends StatelessWidget {
     );
   }
 }
-
 
 /// The landing screen when there is nobody to look after yet.
 ///
@@ -347,8 +338,7 @@ class _NobodyYet extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             l10n.kidsWelcomeNoneBody,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
           Align(

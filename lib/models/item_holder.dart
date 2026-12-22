@@ -13,11 +13,7 @@ import 'library_item.dart';
 /// [avatarUrl] is null for a child with no picture, exactly as on the Kids
 /// screen — `UserAvatar` then shows their initial (#79).
 class ItemHolder {
-  const ItemHolder({
-    required this.userId,
-    required this.name,
-    this.avatarUrl,
-  });
+  const ItemHolder({required this.userId, required this.name, this.avatarUrl});
 
   /// Kept for the widget key and for tests; the row itself renders a picture.
   final String userId;
@@ -59,19 +55,11 @@ class ItemHolder {
 /// measured at up to half a second — every time a write invalidated it.
 /// The age hint (#43) is passed into the tile the same way, for the same
 /// reason.
-List<ItemHolder> holdersOf({
-  required LibraryItem item,
-  required List<KidSummary> children,
-  String? selectedChildId,
-}) {
+List<ItemHolder> holdersOf({required LibraryItem item, required List<KidSummary> children, String? selectedChildId}) {
   final holders = <ItemHolder>[
     for (final child in children)
       if (child.mode == ShortlistMode.allow && item.hasAnyLabel(child.tags))
-        ItemHolder(
-          userId: child.user.id,
-          name: child.user.name,
-          avatarUrl: child.avatarUrl,
-        ),
+        ItemHolder(userId: child.user.id, name: child.user.name, avatarUrl: child.avatarUrl),
   ];
 
   // **The selected child sorts first, and it is not a nicety.** The row draws
@@ -82,9 +70,5 @@ List<ItemHolder> holdersOf({
   if (selectedChildId == null) return holders;
   final index = holders.indexWhere((h) => h.userId == selectedChildId);
   if (index <= 0) return holders;
-  return <ItemHolder>[
-    holders[index],
-    ...holders.sublist(0, index),
-    ...holders.sublist(index + 1),
-  ];
+  return <ItemHolder>[holders[index], ...holders.sublist(0, index), ...holders.sublist(index + 1)];
 }

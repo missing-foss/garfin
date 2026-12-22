@@ -12,6 +12,58 @@ you get.
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-22
+
+### Suggestions for each child
+
+- A child's card on Kids suggests up to five titles from your server that the
+  child can't see yet. Each one says why: the genre of something they watched,
+  new on the server, well rated, part of a set they have started, or within
+  their age.
+- Add opens the usual assign sheet. « Not now » sets a title aside for 3
+  months, 6 months or a year, as you choose in Settings. « Not for » a child
+  means never for that child, and Settings lists those titles with an Undo.
+- Suggest more brings other titles. A poster or a title opens its details.
+- A title a bit above the child's age, or with no age rating, can be suggested
+  too, and its line says so.
+- Settings has the order the kinds of suggestion come in.
+- A child with neither a rating limit nor a birth year gets no suggestions, and
+  the card says what to set.
+
+### Age ratings
+
+- Garfin reads the age behind French, German, British, Swiss and US ratings
+  itself, and asks the server only about a rating it doesn't know. TV-MA reads
+  as 18.
+- Settings, Age ratings: see how each rating in your library reads, and place
+  the ones with no known age, from a list or on a ruler.
+- Each child has a line, « up to » an age, taken from the birth year or set by
+  you. « Tune with posters » sets it by asking about real titles from your
+  library.
+- TP only says that no law restricts a film. A TP title is suggested only when
+  it also has a children's genre or library, until you place TP at an age.
+- « Place this title » on a title's sheet gives an age to that title alone.
+- All of this changes only what Garfin suggests. The server's limits and labels
+  still decide what a child can open.
+
+### Giving and taking back
+
+- Giving a title, or taking it back, works when Jellyfin has made trickplay
+  images for it. Jellyfin refused the change with an error, and the label was
+  not saved.
+
+### Kids
+
+- « What is set in Jellyfin? » on a child's card says that a TV app's own kids
+  mode is a lock, not a filter: turn it on while the app is signed in as the
+  child, and keep only the child's account in that app on the TV, or give the
+  others a PIN.
+
+### Icon
+
+- With themed icons on (Android 13 and later), Garfin's icon shows the fish
+  as line art, eye and fins included, instead of a filled shape.
+
 ## 0.3.1 — 2026-10-28
 
 ### Support

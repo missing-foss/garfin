@@ -227,6 +227,20 @@ reason, and `docs/ENGINEERING.md` records the build order the project followed.
 `docs/ui-mockup.jsx` is a clickable React mockup of the whole app — a visual reference, not source.
 Open `brand/garfin-design-pack.html` in a browser for the full identity system.
 
+## Icon packs
+
+To ask an icon pack for a Garfin icon, give it this line, in the `appfilter.xml`
+format that Arcticons and Lawnicons use:
+
+```xml
+<item component="ComponentInfo{org.missing_foss.garfin/org.missing_foss.garfin.MainActivity}" drawable="garfin"/>
+```
+
+[`docs/icon-pack/arcticons.svg`](docs/icon-pack/arcticons.svg) is the mark as
+line art, drawn to Arcticons' rules: 48 px, 1 px white strokes with round caps
+and joins. It is offered under **CC BY-SA 4.0**, the licence of the brand
+artwork and of Arcticons itself.
+
 ## Support
 
 Garfin is free. If it saves you an evening of tagging and you'd like to support its development, you can on [Ko-fi](https://ko-fi.com/missingfoss). There's also a link under **About** in the app.

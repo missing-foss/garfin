@@ -38,8 +38,7 @@ void main() {
     userName: 'Parent',
   );
 
-  testWidgets('the library starts the collection index without a sheet',
-      (tester) async {
+  testWidgets('the library starts the collection index without a sheet', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
 
@@ -67,9 +66,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(asked, isTrue,
-        reason: 'the grid must warm the index so Apply does not wait on it');
-    expect(never.isCompleted, isFalse,
-        reason: 'and it is a warm-up, so nothing here waits for it to finish');
+    expect(asked, isTrue, reason: 'the grid must warm the index so Apply does not wait on it');
+    expect(never.isCompleted, isFalse, reason: 'and it is a warm-up, so nothing here waits for it to finish');
   });
 }

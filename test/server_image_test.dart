@@ -41,14 +41,14 @@ void main() {
   });
 
   test('withMaxWidth adds to an existing query or starts one', () {
-    expect(withMaxWidth('http://h/Items/a/Images/Primary?tag=t', 360),
-        'http://h/Items/a/Images/Primary?tag=t&maxWidth=360');
-    expect(withMaxWidth('http://h/Items/a/Images/Primary', 360),
-        'http://h/Items/a/Images/Primary?maxWidth=360');
+    expect(
+      withMaxWidth('http://h/Items/a/Images/Primary?tag=t', 360),
+      'http://h/Items/a/Images/Primary?tag=t&maxWidth=360',
+    );
+    expect(withMaxWidth('http://h/Items/a/Images/Primary', 360), 'http://h/Items/a/Images/Primary?maxWidth=360');
   });
 
-  testWidgets('a library tile asks Jellyfin for its own width and decodes at it',
-      (tester) async {
+  testWidgets('a library tile asks Jellyfin for its own width and decodes at it', (tester) async {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -61,13 +61,7 @@ void main() {
             height: 300,
             child: LibraryTile(
               entry: const LibraryEntry(
-                item: LibraryItem(
-                  id: 'a',
-                  name: 'Paddington',
-                  type: 'Movie',
-                  tags: [],
-                  primaryImageTag: 'poster-1',
-                ),
+                item: LibraryItem(id: 'a', name: 'Paddington', type: 'Movie', tags: [], primaryImageTag: 'poster-1'),
                 state: LibraryItemState.unknown,
               ),
               serverUrl: 'http://host:8096',

@@ -45,13 +45,11 @@ void main() {
     await pump(tester);
 
     for (final package in directDependencies) {
-      expect(find.text(package), findsOneWidget,
-          reason: '$package is a dependency and must be listed');
+      expect(find.text(package), findsOneWidget, reason: '$package is a dependency and must be listed');
     }
   });
 
-  testWidgets('a package with a licence opens it; one without does not',
-      (tester) async {
+  testWidgets('a package with a licence opens it; one without does not', (tester) async {
     LicenseRegistry.addLicense(() async* {
       yield const LicenseEntryWithLineBreaks(['dio'], 'THE DIO TERMS');
     });
@@ -68,16 +66,11 @@ void main() {
     // The one without keeps its row — it is still a dependency — but has
     // nothing to open, and says so by not being tappable rather than by
     // opening an empty page.
-    final bare = tester.widget<ListTile>(
-      find.ancestor(
-          of: find.text('logging'), matching: find.byType(ListTile)),
-    );
+    final bare = tester.widget<ListTile>(find.ancestor(of: find.text('logging'), matching: find.byType(ListTile)));
     expect(bare.onTap, isNull);
     // And no chevron: an arrow is a promise of somewhere to go.
     expect(bare.trailing, isNull);
-    final dio = tester.widget<ListTile>(
-      find.ancestor(of: find.text('dio'), matching: find.byType(ListTile)),
-    );
+    final dio = tester.widget<ListTile>(find.ancestor(of: find.text('dio'), matching: find.byType(ListTile)));
     expect(dio.trailing, isA<Icon>());
   });
 }

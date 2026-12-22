@@ -44,27 +44,17 @@ void main() {
   const me = '/Users/Me';
 
   Map<String, dynamic> admin() => <String, dynamic>{
-        'Id': 'admin-1',
-        'Name': 'Alex',
-        'Policy': <String, dynamic>{
-          'IsAdministrator': true,
-          'IsDisabled': false,
-        },
-      };
+    'Id': 'admin-1',
+    'Name': 'Alex',
+    'Policy': <String, dynamic>{'IsAdministrator': true, 'IsDisabled': false},
+  };
 
   late FakeJellyfinServer server;
   late Map<String, String> secure;
 
-  const session = AuthSession(
-    serverUrl: serverUrl,
-    accessToken: 'token-abc',
-    userId: 'admin-1',
-    userName: 'Alex',
-  );
+  const session = AuthSession(serverUrl: serverUrl, accessToken: 'token-abc', userId: 'admin-1', userName: 'Alex');
 
-  Future<ProviderContainer> signedInContainer({
-    List<Override> extra = const [],
-  }) async {
+  Future<ProviderContainer> signedInContainer({List<Override> extra = const []}) async {
     secure = <String, String>{'jellyfin_access_token': 'token-abc'};
     FlutterSecureStorage.setMockInitialValues(secure);
     SharedPreferences.setMockInitialValues(<String, Object>{
@@ -81,11 +71,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
         jellyfinApiFactoryProvider.overrideWith(
-          (ref) => JellyfinApiFactory(
-            identity: identity,
-            adapter: server,
-            signals: ref.watch(sessionSignalsProvider),
-          ),
+          (ref) => JellyfinApiFactory(identity: identity, adapter: server, signals: ref.watch(sessionSignalsProvider)),
         ),
         ...extra,
       ],
@@ -102,31 +88,25 @@ void main() {
   }
 
   /// A client the way every screen builds one: with the session's token.
-  JellyfinApi authenticated(ProviderContainer c) => c
-      .read(jellyfinApiFactoryProvider)
-      .create(baseUrl: serverUrl, readToken: () => 'token-abc');
+  JellyfinApi authenticated(ProviderContainer c) =>
+      c.read(jellyfinApiFactoryProvider).create(baseUrl: serverUrl, readToken: () => 'token-abc');
 
   setUp(() => server = FakeJellyfinServer());
 
-  test('offline at launch: the banner comes down on the first call through',
-      () async {
+  test('offline at launch: the banner comes down on the first call through', () async {
     server.onQuery(me, (_) => true, failWith: DioExceptionType.connectionError);
     final c = await signedInContainer();
-    expect((await launch(c)).offlineReason, isNotNull,
-        reason: 'the launch check could not reach the server');
+    expect((await launch(c)).offlineReason, isNotNull, reason: 'the launch check could not reach the server');
 
-    server.onQuery('/Items', (_) => true,
-        json: <String, dynamic>{'TotalRecordCount': 3});
+    server.onQuery('/Items', (_) => true, json: <String, dynamic>{'TotalRecordCount': 3});
     await authenticated(c).visibleItemCount(userId: 'admin-1');
     await pumpEventQueue();
 
     final state = c.read(authControllerProvider).value! as AuthSignedIn;
-    expect(state.offlineReason, isNull,
-        reason: 'a call got through, so the server is reachable');
+    expect(state.offlineReason, isNull, reason: 'a call got through, so the server is reachable');
   });
 
-  test('a 401 from any authenticated call signs a revoked session out',
-      () async {
+  test('a 401 from any authenticated call signs a revoked session out', () async {
     server.onQuery(me, (_) => true, json: admin());
     final c = await signedInContainer();
     expect((await launch(c)).verified, isTrue);
@@ -135,36 +115,26 @@ void main() {
     server
       ..onQuery(me, (_) => true, status: 401)
       ..onQuery('/Items', (_) => true, status: 401);
-    await expectLater(
-      authenticated(c).visibleItemCount(userId: 'admin-1'),
-      throwsA(isA<JellyfinException>()),
-    );
+    await expectLater(authenticated(c).visibleItemCount(userId: 'admin-1'), throwsA(isA<JellyfinException>()));
     await pumpEventQueue();
 
     final state = c.read(authControllerProvider).value;
     expect(state, isA<AuthSignedOut>());
-    expect((state! as AuthSignedOut).reason?.kind,
-        JellyfinErrorKind.unauthorized);
-    expect(secure, isNot(contains('jellyfin_access_token')),
-        reason: 'the dead token must not stay in storage');
+    expect((state! as AuthSignedOut).reason?.kind, JellyfinErrorKind.unauthorized);
+    expect(secure, isNot(contains('jellyfin_access_token')), reason: 'the dead token must not stay in storage');
   });
 
-  test('the check decides: a 401 it does not confirm keeps the session',
-      () async {
+  test('the check decides: a 401 it does not confirm keeps the session', () async {
     server.onQuery(me, (_) => true, json: admin());
     final c = await signedInContainer();
     await launch(c);
 
     server.onQuery('/Items', (_) => true, status: 401);
-    await expectLater(
-      authenticated(c).visibleItemCount(userId: 'admin-1'),
-      throwsA(isA<JellyfinException>()),
-    );
+    await expectLater(authenticated(c).visibleItemCount(userId: 'admin-1'), throwsA(isA<JellyfinException>()));
     await pumpEventQueue();
 
     expect(server.callsTo(me), 2, reason: 'the launch check, and one for the 401');
-    expect(c.read(authControllerProvider).value, isA<AuthSignedIn>(),
-        reason: 'the server still honours the token');
+    expect(c.read(authControllerProvider).value, isA<AuthSignedIn>(), reason: 'the server still honours the token');
   });
 
   test('a burst of 401s asks for one check', () async {
@@ -174,32 +144,25 @@ void main() {
 
     // A check slow enough that the whole burst arrives while it is in flight.
     server
-      ..onQuery(me, (_) => true,
-          status: 401, delay: const Duration(milliseconds: 50))
+      ..onQuery(me, (_) => true, status: 401, delay: const Duration(milliseconds: 50))
       ..onQuery('/Items', (_) => true, status: 401);
     final api = authenticated(c);
     await Future.wait([
-      for (var i = 0; i < 5; i++)
-        api.visibleItemCount(userId: 'admin-1').then((_) {}, onError: (_) {}),
+      for (var i = 0; i < 5; i++) api.visibleItemCount(userId: 'admin-1').then((_) {}, onError: (_) {}),
     ]);
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
     expect(server.callsTo(me), 2, reason: 'the launch check, and one for five');
   });
 
-  test('a 401 without a token is a wrong password, not a revoked session',
-      () async {
+  test('a 401 without a token is a wrong password, not a revoked session', () async {
     server.onQuery(me, (_) => true, json: admin());
     final c = await signedInContainer();
     await launch(c);
 
     server.onQuery('/Items', (_) => true, status: 401);
-    final anonymous =
-        c.read(jellyfinApiFactoryProvider).create(baseUrl: serverUrl);
-    await expectLater(
-      anonymous.visibleItemCount(userId: 'admin-1'),
-      throwsA(isA<JellyfinException>()),
-    );
+    final anonymous = c.read(jellyfinApiFactoryProvider).create(baseUrl: serverUrl);
+    await expectLater(anonymous.visibleItemCount(userId: 'admin-1'), throwsA(isA<JellyfinException>()));
     await pumpEventQueue();
 
     expect(server.callsTo(me), 1, reason: 'only the launch check');
@@ -209,18 +172,14 @@ void main() {
   /// the test's clock is fake and a request started by the UI needs both.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
       await tester.pump(const Duration(milliseconds: 50));
     }
   }
 
   testWidgets('coming back to the app re-checks the session', (tester) async {
     server.onQuery(me, (_) => true, json: admin());
-    final c = await signedInContainer(
-      extra: [deviceUnlockProvider.overrideWithValue(FakeDeviceUnlock())],
-    );
+    final c = await signedInContainer(extra: [deviceUnlockProvider.overrideWithValue(FakeDeviceUnlock())]);
     await tester.runAsync(() => launch(c));
     final before = server.callsTo(me);
 

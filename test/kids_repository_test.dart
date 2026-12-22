@@ -36,19 +36,18 @@ void main() {
     bool admin = false,
     bool disabled = false,
     String? primaryImageTag,
-  }) =>
-      <String, dynamic>{
-        'Id': id,
-        'Name': name,
-        'PrimaryImageTag': ?primaryImageTag,
-        'Policy': <String, dynamic>{
-          'IsAdministrator': admin,
-          'IsDisabled': disabled,
-          'AllowedTags': allowed,
-          'BlockedTags': blocked,
-          'MaxParentalRating': maxParentalRating,
-        },
-      };
+  }) => <String, dynamic>{
+    'Id': id,
+    'Name': name,
+    'PrimaryImageTag': ?primaryImageTag,
+    'Policy': <String, dynamic>{
+      'IsAdministrator': admin,
+      'IsDisabled': disabled,
+      'AllowedTags': allowed,
+      'BlockedTags': blocked,
+      'MaxParentalRating': maxParentalRating,
+    },
+  };
 
   late FakeJellyfinServer server;
   late KidsRepository repository;
@@ -85,14 +84,10 @@ void main() {
                 <String, dynamic>{'Name': 'TV-PG', 'Value': 10},
               ],
       )
-      ..fallback(
-        json: <String, dynamic>{'TotalRecordCount': 10},
-        delay: countDelay,
-      );
+      ..fallback(json: <String, dynamic>{'TotalRecordCount': 10}, delay: countDelay);
 
     repository = KidsRepository(
-      api: JellyfinApiFactory(identity: identity, adapter: server)
-          .create(baseUrl: serverUrl),
+      api: JellyfinApiFactory(identity: identity, adapter: server).create(baseUrl: serverUrl),
       birthYears: BirthYearStore(prefs),
       serverUrl: serverUrl,
     );
@@ -108,7 +103,11 @@ void main() {
 
   group('the allow/block inversion', () {
     test('AllowedTags means allow mode, and those are the tags', () async {
-      await build(users: [user('k1', 'Emma', allowed: ['kids-emma'])]);
+      await build(
+        users: [
+          user('k1', 'Emma', allowed: ['kids-emma']),
+        ],
+      );
       final overview = await loadAll();
 
       final kid = overview.shortlisted.single;
@@ -117,7 +116,11 @@ void main() {
     });
 
     test('BlockedTags means block mode, and those are the tags', () async {
-      await build(users: [user('k2', 'Sam', blocked: ['horror'])]);
+      await build(
+        users: [
+          user('k2', 'Sam', blocked: ['horror']),
+        ],
+      );
       final overview = await loadAll();
 
       final kid = overview.shortlisted.single;
@@ -130,7 +133,9 @@ void main() {
       // so it can arrive from a library configured elsewhere — and there is no
       // correct verb to pick, because the two are opposites.
       await build(
-        users: [user('k3', 'Alex', allowed: ['ok'], blocked: ['nope'])],
+        users: [
+          user('k3', 'Alex', allowed: ['ok'], blocked: ['nope']),
+        ],
       );
       final overview = await loadAll();
 
@@ -154,10 +159,11 @@ void main() {
   });
 
   group('the rating cap', () {
-    test('resolves through the ladder, tolerating a valueless first entry',
-        () async {
+    test('resolves through the ladder, tolerating a valueless first entry', () async {
       await build(
-        users: [user('k1', 'Emma', allowed: ['t'], maxParentalRating: 10)],
+        users: [
+          user('k1', 'Emma', allowed: ['t'], maxParentalRating: 10),
+        ],
       );
       final overview = await loadAll();
 
@@ -165,19 +171,24 @@ void main() {
     });
 
     test('an uncapped child has no rating name to show', () async {
-      await build(users: [user('k1', 'Emma', allowed: ['t'])]);
+      await build(
+        users: [
+          user('k1', 'Emma', allowed: ['t']),
+        ],
+      );
       final overview = await loadAll();
 
       expect(overview.shortlisted.single.user.policy.maxParentalRating, isNull);
       expect(overview.shortlisted.single.ratingCapName, isNull);
     });
 
-    test('a cap with no rung in the ladder is not rounded to a neighbour',
-        () async {
+    test('a cap with no rung in the ladder is not rounded to a neighbour', () async {
       // The screen shows the raw number instead. Guessing which way to round a
       // safety control is the wrong place to be helpful.
       await build(
-        users: [user('k1', 'Emma', allowed: ['t'], maxParentalRating: 99)],
+        users: [
+          user('k1', 'Emma', allowed: ['t'], maxParentalRating: 99),
+        ],
       );
       final overview = await loadAll();
 
@@ -185,10 +196,11 @@ void main() {
       expect(overview.shortlisted.single.user.policy.maxParentalRating, 99);
     });
 
-    test('a ladder that fails to load does not take the screen down',
-        () async {
+    test('a ladder that fails to load does not take the screen down', () async {
       await build(
-        users: [user('k1', 'Emma', allowed: ['t'], maxParentalRating: 10)],
+        users: [
+          user('k1', 'Emma', allowed: ['t'], maxParentalRating: 10),
+        ],
         ratingsFail: true,
       );
 
@@ -226,7 +238,8 @@ void main() {
       expect(
         server.requests.where((r) => r.path == '/Items'),
         isEmpty,
-        reason: 'no widget reads a total any more, so nothing should pay for '
+        reason:
+            'no widget reads a total any more, so nothing should pay for '
             'one; the per-library counts are asked when a card is opened',
       );
     });
@@ -242,10 +255,7 @@ void main() {
       );
       await loadAll();
 
-      expect(
-        server.requests.where((r) => r.path == '/Localization/ParentalRatings'),
-        hasLength(1),
-      );
+      expect(server.requests.where((r) => r.path == '/Localization/ParentalRatings'), hasLength(1));
     });
   });
 
@@ -260,8 +270,7 @@ void main() {
   // is where that behaviour lives now, because that is where the requests are.
 
   group('when the server is unreachable', () {
-    test('it surfaces from the roster, which is the request that is left',
-        () async {
+    test('it surfaces from the roster, which is the request that is left', () async {
       // **This changed shape, and the change is worth stating.** `load` used to
       // make three requests and the assertion was that a failure reached the
       // screen as itself rather than as a wrapper, with nothing left unobserved.
@@ -273,39 +282,48 @@ void main() {
       // earlier, from `roster`, which is the request that lists the children —
       // and `kidsOverviewProvider` awaits that first, so the screen still shows
       // the error rather than an empty list of children.
-      await build(users: [user('k1', 'Emma', allowed: ['t'])]);
+      await build(
+        users: [
+          user('k1', 'Emma', allowed: ['t']),
+        ],
+      );
       // `onQuery`, not `on`: `build` has already queued a successful `/Users`
       // reply and a queued reply is **sticky**, so queueing a failure behind it
       // changes nothing and the test passes for the wrong reason. Matchers are
       // checked before the positional script.
-      server.onQuery('/Users', (_) => true,
-          failWith: DioExceptionType.connectionError);
+      server.onQuery('/Users', (_) => true, failWith: DioExceptionType.connectionError);
 
       await expectLater(
         repository.roster(),
         throwsA(isA<JellyfinException>()),
-        reason: 'the original error must reach the screen, not a wrapper — the '
+        reason:
+            'the original error must reach the screen, not a wrapper — the '
             'Kids screen maps JellyfinException to a sentence a parent can act '
             'on and everything else to a generic one',
       );
     });
 
-    test('a ladder that will not load does not take the screen down',
-        () async {
+    test('a ladder that will not load does not take the screen down', () async {
       // The other half, and now the only failure `load` can meet. The caps are
       // still enforced by the server whether or not this app can name them.
-      await build(users: [user('k1', 'Emma', allowed: ['t'], maxParentalRating: 10)]);
+      await build(
+        users: [
+          user('k1', 'Emma', allowed: ['t'], maxParentalRating: 10),
+        ],
+      );
       final roster = await repository.roster();
       // Registered after the roster is in hand, and as a matcher for the same
       // reason as above: the ladder already has a good reply queued.
-      server.onQuery('/Localization/ParentalRatings', (_) => true,
-          failWith: DioExceptionType.connectionError);
+      server.onQuery('/Localization/ParentalRatings', (_) => true, failWith: DioExceptionType.connectionError);
 
       final overview = await repository.load(roster);
 
       expect(overview.shortlisted, hasLength(1));
-      expect(overview.shortlisted.single.ratingCapName, isNull,
-          reason: 'unnamed, not absent: the card falls back to the number');
+      expect(
+        overview.shortlisted.single.ratingCapName,
+        isNull,
+        reason: 'unnamed, not absent: the card falls back to the number',
+      );
     });
   });
 
@@ -313,7 +331,11 @@ void main() {
     test('a user with no PrimaryImageTag gets no URL to request', () async {
       // Measured: the key is absent, not null, when there is no avatar. A 404
       // behind every initial would be the cost of asking anyway.
-      await build(users: [user('k1', 'Emma', allowed: ['t'])]);
+      await build(
+        users: [
+          user('k1', 'Emma', allowed: ['t']),
+        ],
+      );
       final overview = await loadAll();
 
       expect(overview.shortlisted.single.avatarUrl, isNull);
@@ -327,10 +349,7 @@ void main() {
       final overview = await loadAll();
 
       expect(overview.shortlisted, isEmpty);
-      expect(
-        overview.withoutShortlist.single.avatarUrl,
-        '$serverUrl/Users/a1/Images/Primary?tag=xyz',
-      );
+      expect(overview.withoutShortlist.single.avatarUrl, '$serverUrl/Users/a1/Images/Primary?tag=xyz');
     });
 
     test('an unmanaged account with no picture gets no URL', () async {
@@ -342,14 +361,13 @@ void main() {
 
     test('the tag rides along, so a changed picture busts the cache', () async {
       await build(
-        users: [user('k1', 'Emma', allowed: ['t'], primaryImageTag: 'abc123')],
+        users: [
+          user('k1', 'Emma', allowed: ['t'], primaryImageTag: 'abc123'),
+        ],
       );
       final overview = await loadAll();
 
-      expect(
-        overview.shortlisted.single.avatarUrl,
-        '$serverUrl/Users/k1/Images/Primary?tag=abc123',
-      );
+      expect(overview.shortlisted.single.avatarUrl, '$serverUrl/Users/k1/Images/Primary?tag=abc123');
     });
   });
 
@@ -371,8 +389,7 @@ void main() {
       expect(ladder.nameFor(10), 'PG');
     });
 
-    test('a shared score resolves to the first name, and that is documented',
-        () {
+    test('a shared score resolves to the first name, and that is documented', () {
       // Measured on the real ladder: six scores carry more than one name, and
       // they are the common ones — 0 is shared four ways, 10 seventeen ways,
       // 17 ten ways. Jellyfin stores only the integer, so which label the

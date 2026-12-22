@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: 2026 missing-foss
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garfin — a TV app's kids lock, one paragraph in the parental controls sheet, mocks</title>
+<style>
+@font-face{font-family:Fredoka;src:url(../../assets/fonts/Fredoka.ttf)}
+@font-face{font-family:Nunito;src:url(../../assets/fonts/Nunito.ttf)}
+/* ColorScheme.fromSeed(seedColor: 0xFF7C5CD6), as in the other mocks here. */
+.light{--primary:#64558F;--on-primary:#FFFFFF;--sc:#E8DEF8;--on-sc:#494458;--tc:#FFD9E3;--on-tc:#633B49;
+  --surface:#FDF7FF;--ink:#1C1B20;--soft:#48454E;--low:#F8F2FA;--cont:#F2ECF4;--high:#ECE6EE;--highest:#E6E1E9;
+  --outline:#79757F;--ov:#CAC4CF;--shadow:rgba(0,0,0,.18);--scrim:rgba(0,0,0,.32)}
+.dark{--primary:#CEBDFE;--on-primary:#35275D;--sc:#494458;--on-sc:#E8DEF8;--tc:#633B49;--on-tc:#FFD9E3;
+  --surface:#141318;--ink:#E6E1E9;--soft:#CAC4CF;--low:#1C1B20;--cont:#211F24;--high:#2B292F;--highest:#36343A;
+  --outline:#938F99;--ov:#48454E;--shadow:rgba(0,0,0,.5);--scrim:rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Nunito,sans-serif;background:#888;color:var(--ink)}
+.phone{position:relative;width:360px;height:760px;overflow:hidden;background:var(--surface);color:var(--ink);display:flex;flex-direction:column}
+.status{height:24px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:12px;color:var(--soft)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;padding:0 16px;font-size:22px;font-family:Fredoka;font-weight:600}
+.body{flex:1;overflow:hidden;padding:0 16px}
+.card{background:var(--low);border-radius:12px;box-shadow:0 1px 2px var(--shadow);padding:16px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px}
+.av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:Fredoka;font-weight:600;background:#B5651D}
+.small{font-size:12px;line-height:16px;color:var(--soft)}
+.nav{height:80px;flex:none;background:var(--cont)}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:7}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--low);border-radius:28px 28px 0 0;z-index:8;padding:0 24px 24px}
+.handle{width:32px;height:4px;border-radius:2px;background:var(--soft);opacity:.4;margin:22px auto 16px}
+.sheet h2{font-family:Nunito;font-weight:600;font-size:16px;line-height:24px;margin-bottom:12px}
+.sheet p{font-size:14px;line-height:20px;margin-bottom:8px}
+.sheet p.foot{font-size:12px;line-height:16px;color:var(--soft);margin-bottom:0}
+.sheet p.new{background:color-mix(in srgb,var(--primary) 10%,transparent);margin:0 -12px 8px;padding:8px 12px;border-radius:12px}
+.newtag{display:inline-block;font-family:Fredoka;font-weight:600;font-size:10px;letter-spacing:.5px;color:var(--on-tc);background:var(--tc);border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:1px}
+/* index view */
+.ix{padding:24px;background:#eee;color:#222}
+.ix h1{font-family:Fredoka;margin-bottom:6px}
+.ix p.lead{max-width:900px;margin-bottom:18px}
+.ix .grp{display:flex;flex-wrap:wrap;gap:24px}
+.ix figure{width:360px}
+.ix figcaption{font-size:13px;margin-top:6px;line-height:1.35}
+.ix .phone{box-shadow:0 2px 10px rgba(0,0,0,.25);border-radius:16px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// The four paragraphs are the strings on main today; only the marked one is new.
+const T = {
+  en: {
+    tab: 'Kids', age: 'Age 7', title: n => `Parental controls for ${n}`,
+    mode: n => `Garfin adds and removes titles from ${n}'s list. The list itself — and whether it is a shortlist or a blocklist — is set in Jellyfin.`,
+    policy: n => `The rating limit and the hours are ${n}'s Jellyfin settings. Garfin reads them and never writes them.`,
+    where: n => `To change them, open Jellyfin and go to Dashboard → Users → ${n} → Parental Control.`,
+    appsA: n => `All of this follows ${n} into every app signed in as ${n}, on the TV as on a phone. A TV app's own kids mode is a lock, not a filter: turn it on while the app is signed in as ${n}, never as you. On a TV, keep only ${n}'s account in the app, or give the others a PIN.`,
+    appsB: n => `All of this follows ${n} into every app signed in as ${n}. In Moonfin, Kids Mode is a lock, not a filter: turn it on while Moonfin is signed in as ${n}, never as you, and leave its own rating blocks empty.`,
+    year: 'The age above is not one of them. Jellyfin stores no birth year, so Garfin keeps the one you enter on this phone, and it only shapes the hints on the Library screen.',
+    isNew: 'NEW',
+  },
+  fr: {
+    tab: 'Enfants', age: '7 ans', title: n => `Contrôle parental pour ${n}`,
+    mode: n => `Garfin ajoute et retire des titres de la liste attribuée à ${n}. La liste elle-même — et le fait qu'elle soit une liste de sélection ou d'exclusion — est définie dans Jellyfin.`,
+    policy: n => `La limite d'âge et les horaires sont des réglages Jellyfin propres à ${n}. Garfin les lit et ne les modifie jamais.`,
+    where: n => `Pour les modifier, ouvrez Jellyfin et allez dans Tableau de bord → Utilisateurs → ${n} → Contrôle parental.`,
+    appsA: n => `Tout ceci suit ${n} dans chaque application connectée à son compte, sur la télé comme sur un téléphone. Le mode enfant d'une application TV est un verrou, pas un filtre : activez-le quand l'application est connectée avec le compte attribué à ${n}, jamais avec le vôtre. Sur une télé, ne laissez dans l'application que le compte attribué à ${n}, ou mettez un code PIN sur les autres comptes.`,
+    year: "L'âge ci-dessus n'en fait pas partie. Jellyfin ne stocke pas d'année de naissance : Garfin garde sur ce téléphone celle que vous saisissez, et elle ne sert qu'aux indications de l'écran Bibliothèque.",
+    isNew: 'NOUVEAU',
+  },
+};
+const NAME = 'Nina';
+
+function phone(lang, theme, variant) {
+  const t = T[lang];
+  const apps = variant === 'B' ? t.appsB(NAME) : t.appsA(NAME);
+  return `<div class="phone ${theme}">
+    <div class="status"><span>9:41</span><span>▾ ▮</span></div>
+    <div class="appbar">${t.tab}</div>
+    <div class="body">
+      <div class="card"><div class="row"><div class="av">N</div><div><div>${NAME}</div><div class="small">${t.age}</div></div></div></div>
+    </div>
+    <div class="nav"></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <h2>${t.title(NAME)}</h2>
+      <p>${t.mode(NAME)}</p>
+      <p>${t.policy(NAME)}</p>
+      <p>${t.where(NAME)}</p>
+      <p class="new"><span class="newtag">${t.isNew}</span>${apps}</p>
+      <p class="foot">${t.year}</p>
+    </div>
+  </div>`;
+}
+
+const SCREENS = {
+  A: ['en', 'light', 'A', 'A, EN light — recommended: no app named, the paragraph stays true whichever TV app the household uses.'],
+  AF: ['fr', 'dark', 'A', 'A, FR dark.'],
+  B: ['en', 'light', 'B', 'B, EN light — names Moonfin and asks for its rating blocks to stay empty. Not recommended: one client named in the app, and wrong the day that client changes.'],
+};
+
+const q = new URLSearchParams(location.search);
+const one = q.get('screen');
+const root = document.getElementById('root');
+if (one && SCREENS[one]) {
+  const [l, th, v] = SCREENS[one];
+  root.innerHTML = phone(l, th, v);
+} else {
+  root.innerHTML = `<div class="ix"><h1>A TV app's kids lock, in the parental controls sheet</h1>
+    <p class="lead">One new paragraph in the sheet behind « What is set in Jellyfin? » on a child's card. The rest of the sheet is unchanged.</p>
+    <div class="grp">${Object.keys(SCREENS).map(k => {
+      const [l, th, v, cap] = SCREENS[k];
+      return `<figure>${phone(l, th, v)}<figcaption>${cap}</figcaption></figure>`;
+    }).join('')}</div></div>`;
+}
+</script>
+</body>
+</html>

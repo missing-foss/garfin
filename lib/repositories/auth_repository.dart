@@ -10,6 +10,7 @@ import '../models/authentication_result.dart';
 import '../models/jellyfin_user.dart';
 import '../models/server_version.dart';
 import 'birth_year_store.dart';
+import 'suggestion_choices_store.dart';
 import 'jellyfin_api.dart';
 import 'jellyfin_exception.dart';
 import 'quick_connect_session.dart';
@@ -38,6 +39,7 @@ class AuthRepository {
     required this._tokenStore,
     required this._settings,
     required this._birthYears,
+    required this._suggestionChoices,
   });
 
   final JellyfinApiFactory _apiFactory;
@@ -51,6 +53,10 @@ class AuthRepository {
   /// Birth years the parent typed. Account-scoped, so sign-out forgets them.
   final BirthYearStore _birthYears;
 
+  /// Titles set aside from a child's suggestions. Keyed by user and item ids,
+  /// which are per server, so sign-out forgets them like the birth years.
+  final SuggestionChoicesStore _suggestionChoices;
+
   /// The last address the user signed in against, if any.
   String? get rememberedServerUrl => _settings.serverUrl;
 
@@ -59,13 +65,11 @@ class AuthRepository {
   /// Doubles as the reachability probe for a freshly typed address: it is the
   /// cheapest anonymous endpoint Garfin already needs, so checking the URL
   /// costs no extra request.
-  Future<bool> quickConnectEnabled(String serverUrl) =>
-      _anonymous(serverUrl).quickConnectEnabled();
+  Future<bool> quickConnectEnabled(String serverUrl) => _anonymous(serverUrl).quickConnectEnabled();
 
   /// A fresh pairing against [serverUrl]. The caller owns it and must
   /// [QuickConnectSession.dispose] it.
-  QuickConnectSession beginQuickConnect(String serverUrl) =>
-      QuickConnectSession(api: _anonymous(serverUrl));
+  QuickConnectSession beginQuickConnect(String serverUrl) => QuickConnectSession(api: _anonymous(serverUrl));
 
   /// The password fallback.
   Future<AuthSession> signInWithPassword({
@@ -73,10 +77,7 @@ class AuthRepository {
     required String username,
     required String password,
   }) async {
-    final result = await _anonymous(serverUrl).authenticateByName(
-      username: username,
-      password: password,
-    );
+    final result = await _anonymous(serverUrl).authenticateByName(username: username, password: password);
     return completeSignIn(serverUrl: serverUrl, result: result);
   }
 
@@ -86,10 +87,7 @@ class AuthRepository {
   /// The order is the point. Nothing is persisted until
   /// `Policy.IsAdministrator` has been read and found true, so a refused
   /// sign-in leaves no token on the device to be picked up by the next launch.
-  Future<AuthSession> completeSignIn({
-    required String serverUrl,
-    required AuthenticationResult result,
-  }) async {
+  Future<AuthSession> completeSignIn({required String serverUrl, required AuthenticationResult result}) async {
     if (result.accessToken.isEmpty) {
       throw const JellyfinException(
         JellyfinErrorKind.server,
@@ -99,10 +97,7 @@ class AuthRepository {
 
     if (!result.user.policy.isAdministrator) {
       log.info('refusing sign-in: account is not an administrator');
-      throw JellyfinException(
-        JellyfinErrorKind.notAdministrator,
-        detail: result.user.name,
-      );
+      throw JellyfinException(JellyfinErrorKind.notAdministrator, detail: result.user.name);
     }
 
     // **The token last.** It is what `restore` takes as "signed in", so it is
@@ -146,12 +141,7 @@ class AuthRepository {
     final userId = _settings.userId;
     if (userId == null) return null;
 
-    return AuthSession(
-      serverUrl: serverUrl,
-      accessToken: token,
-      userId: userId,
-      userName: _settings.userName ?? '',
-    );
+    return AuthSession(serverUrl: serverUrl, accessToken: token, userId: userId, userName: _settings.userName ?? '');
   }
 
   /// Re-reads the signed-in account from the server.
@@ -162,16 +152,10 @@ class AuthRepository {
   /// a network error if the server cannot be reached — the caller decides which
   /// of those is worth signing out over.
   Future<JellyfinUser> verify(AuthSession session) async {
-    final api = _apiFactory.create(
-      baseUrl: session.serverUrl,
-      readToken: () => session.accessToken,
-    );
+    final api = _apiFactory.create(baseUrl: session.serverUrl, readToken: () => session.accessToken);
     final user = await api.currentUser();
     if (!user.policy.isAdministrator) {
-      throw JellyfinException(
-        JellyfinErrorKind.notAdministrator,
-        detail: user.name,
-      );
+      throw JellyfinException(JellyfinErrorKind.notAdministrator, detail: user.name);
     }
     return user;
   }
@@ -199,6 +183,8 @@ class AuthRepository {
     // Leaving them would at best be dead keys and at worst attach one
     // household's ages to another's accounts after a server change.
     await _birthYears.clearAll();
+    // Same reason: user and item ids are per server.
+    await _suggestionChoices.clearAll();
   }
 
   Future<void> _revoke() async {
@@ -206,15 +192,14 @@ class AuthRepository {
     if (session == null) return;
     try {
       await _apiFactory
-          .create(
-            baseUrl: session.serverUrl,
-            readToken: () => session.accessToken,
-          )
+          .create(baseUrl: session.serverUrl, readToken: () => session.accessToken)
           .logout()
           .timeout(revokeTimeout);
     } on Object catch (error) {
-      log.info('sign-out could not revoke the token: '
-          '${error is JellyfinException ? error.kind.name : error.runtimeType}');
+      log.info(
+        'sign-out could not revoke the token: '
+        '${error is JellyfinException ? error.kind.name : error.runtimeType}',
+      );
     }
   }
 
@@ -229,18 +214,17 @@ class AuthRepository {
   /// interrupt anything, and is not logged as untested.
   Future<void> _noteServerVersion(String serverUrl) async {
     try {
-      final version = await _anonymous(serverUrl)
-          .serverVersion()
-          .timeout(const Duration(seconds: 5));
+      final version = await _anonymous(serverUrl).serverVersion().timeout(const Duration(seconds: 5));
       if (isTestedServerVersion(version) == false) {
-        log.warning('server version $version is outside the tested '
-            '10.11.x / 12.x; reports from it should say so');
+        log.warning(
+          'server version $version is outside the tested '
+          '10.11.x / 12.x; reports from it should say so',
+        );
       }
     } on Object {
       // Unknown, not untested.
     }
   }
 
-  JellyfinApi _anonymous(String serverUrl) =>
-      _apiFactory.create(baseUrl: serverUrl);
+  JellyfinApi _anonymous(String serverUrl) => _apiFactory.create(baseUrl: serverUrl);
 }

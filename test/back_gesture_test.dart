@@ -37,29 +37,22 @@ void main() {
 
   /// [locked] puts the gate up, which is a state the gesture must pass through
   /// rather than be caught by.
-  Future<ProviderContainer> pump(
-    WidgetTester tester, {
-    bool locked = false,
-  }) async {
+  Future<ProviderContainer> pump(WidgetTester tester, {bool locked = false}) async {
     await tester.binding.setSurfaceSize(const Size(412, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     // The store's own key, so this exercises the real lock controller rather
     // than a stubbed one — an empty preferences map leaves the gate UP.
-    SharedPreferences.setMockInitialValues(<String, Object>{
-      'unlock_required': locked,
-    });
+    SharedPreferences.setMockInitialValues(<String, Object>{'unlock_required': locked});
     final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      kidsOverviewProvider(session).overrideWith(
-        (ref) async => const KidsOverview(
-          shortlisted: <KidSummary>[],
-          withoutShortlist: <UnshortlistedUser>[],
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        kidsOverviewProvider(session).overrideWith(
+          (ref) async => const KidsOverview(shortlisted: <KidSummary>[], withoutShortlist: <UnshortlistedUser>[]),
         ),
-      ),
-      childSessionsProvider(session)
-          .overrideWith((ref) async => <ActiveSession>[]),
-    ]);
+        childSessionsProvider(session).overrideWith((ref) async => <ActiveSession>[]),
+      ],
+    );
     addTearDown(container.dispose);
 
     await tester.pumpWidget(
@@ -68,13 +61,7 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const HomeScreen(
-            state: AuthSignedIn(
-              session: session,
-              verified: true,
-              justSignedIn: false,
-            ),
-          ),
+          home: const HomeScreen(state: AuthSignedIn(session: session, verified: true, justSignedIn: false)),
         ),
       ),
     );
@@ -93,16 +80,18 @@ void main() {
     container.read(homeTabProvider.notifier).go(HomeTab.settings);
     await tester.pumpAndSettle();
 
-    expect(container.read(lockControllerProvider).isOpen, isTrue,
-        reason: 'control: the gate is down, so the gesture reaches the tabs');
+    expect(
+      container.read(lockControllerProvider).isOpen,
+      isTrue,
+      reason: 'control: the gate is down, so the gesture reaches the tabs',
+    );
 
     await back(tester);
 
     expect(container.read(homeTabProvider), HomeTab.kids);
   });
 
-  testWidgets('and from Kids it does not swallow the gesture',
-      (tester) async {
+  testWidgets('and from Kids it does not swallow the gesture', (tester) async {
     // The case the report was about: a `PopScope` that always intercepts
     // leaves a parent unable to leave the app from the screen it opens on.
     //
@@ -122,7 +111,8 @@ void main() {
     expect(
       tester.widget<PopScope<Object>>(find.byType(PopScope<Object>)).canPop,
       isTrue,
-      reason: 'from Kids the route must pop, which at the root means the '
+      reason:
+          'from Kids the route must pop, which at the root means the '
           'system takes the gesture and the app closes',
     );
 
@@ -143,7 +133,10 @@ void main() {
 
     await back(tester);
 
-    expect(container.read(homeTabProvider), HomeTab.settings,
-        reason: 'the gesture went to the system, not to the tab switch');
+    expect(
+      container.read(homeTabProvider),
+      HomeTab.settings,
+      reason: 'the gesture went to the system, not to the tab switch',
+    );
   });
 }

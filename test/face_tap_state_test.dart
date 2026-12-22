@@ -47,48 +47,34 @@ void main() {
   const identity = DeviceIdentity(deviceId: 'd', deviceName: 't');
 
   KidSummary kid(String id, String name, {int? cap}) => KidSummary(
-        user: JellyfinUser(
-          id: id,
-          name: name,
-          policy: UserPolicy(
-            isAdministrator: false,
-            isDisabled: false,
-            allowedTags: ['kids-$id'],
-            maxParentalRating: cap,
-          ),
-        ),
-      );
+    user: JellyfinUser(
+      id: id,
+      name: name,
+      policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-$id'], maxParentalRating: cap),
+    ),
+  );
   final capped = kid('emma', 'Emma', cap: 10);
   final uncapped = kid('leo', 'Léo');
 
   Future<ProviderContainer> container() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
-    final server = FakeJellyfinServer()
-      ..fallback(json: <String, dynamic>{'Items': <Object>[], 'TotalRecordCount': 0});
+    final server = FakeJellyfinServer()..fallback(json: <String, dynamic>{'Items': <Object>[], 'TotalRecordCount': 0});
     final c = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         deviceIdentityProvider.overrideWithValue(identity),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: identity, adapter: server),
-        ),
+        jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
         rosterFromOverview(session),
-        kidsOverviewProvider(session).overrideWith(
-          (ref) async {
-            ref.keepAlive(); // as the real body does
-            return KidsOverview(
-              shortlisted: [capped, uncapped],
-              withoutShortlist: const <UnshortlistedUser>[],
-            );
-          },
-        ),
-        collectionIndexProvider(session)
-            .overrideWith((ref) async {
-              ref.keepAlive(); // as the real body does
-              return const CollectionIndex.empty();
-            }),
+        kidsOverviewProvider(session).overrideWith((ref) async {
+          ref.keepAlive(); // as the real body does
+          return KidsOverview(shortlisted: [capped, uncapped], withoutShortlist: const <UnshortlistedUser>[]);
+        }),
+        collectionIndexProvider(session).overrideWith((ref) async {
+          ref.keepAlive(); // as the real body does
+          return const CollectionIndex.empty();
+        }),
       ],
     );
     addTearDown(c.dispose);
@@ -101,13 +87,10 @@ void main() {
   void faceTap(ProviderContainer c, KidSummary child) {
     c.read(pickingForProvider.notifier).select(child.user.id);
     c.read(libraryViewProvider.notifier).set(LibraryView.given);
-    c.read(libraryFiltersProvider.notifier).set(
-          c.read(libraryFiltersProvider).copyWith(withinCap: true),
-        );
+    c.read(libraryFiltersProvider.notifier).set(c.read(libraryFiltersProvider).copyWith(withinCap: true));
   }
 
-  testWidgets('the Library tab takes the face tap\'s view and filter with it',
-      (tester) async {
+  testWidgets('the Library tab takes the face tap\'s view and filter with it', (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final c = await container();
@@ -117,9 +100,7 @@ void main() {
         child: const MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: HomeScreen(
-            state: AuthSignedIn(session: session, verified: true),
-          ),
+          home: HomeScreen(state: AuthSignedIn(session: session, verified: true)),
         ),
       ),
     );
@@ -127,17 +108,16 @@ void main() {
     faceTap(c, capped);
     await tester.pump();
 
-    await tester.tap(find.descendant(
-      of: find.byType(NavigationBar),
-      matching: find.text('Library'),
-    ));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));
     await tester.pump();
 
     expect(c.read(pickingForProvider), isNull, reason: 'Everyone, as before');
-    expect(c.read(libraryViewProvider), LibraryView.toGive,
-        reason: 'the giving grid, which is the Settings default');
-    expect(c.read(libraryFiltersProvider).withinCap, isFalse,
-        reason: 'the rating filter went with the child it was for');
+    expect(c.read(libraryViewProvider), LibraryView.toGive, reason: 'the giving grid, which is the Settings default');
+    expect(
+      c.read(libraryFiltersProvider).withinCap,
+      isFalse,
+      reason: 'the rating filter went with the child it was for',
+    );
 
     // The shell's screens start real work on the fake clock — the sessions
     // poll, the grid's requests. Unmount and let it run out.
@@ -163,8 +143,7 @@ void main() {
       return tester.widget<Badge>(find.byType(Badge));
     }
 
-    testWidgets('a child with no cap: the rating filter is not counted',
-        (tester) async {
+    testWidgets('a child with no cap: the rating filter is not counted', (tester) async {
       expect((await badgeFor(tester, uncapped)).isLabelVisible, isFalse);
     });
 

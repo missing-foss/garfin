@@ -66,9 +66,7 @@ void main() {
     // Bounds can change. A number that arrived earlier is not more trustworthy
     // for having done so, and an age of several hundred years has no sensible
     // layout on the card.
-    SharedPreferences.setMockInitialValues(<String, Object>{
-      'birth_year_user-1': 3,
-    });
+    SharedPreferences.setMockInitialValues(<String, Object>{'birth_year_user-1': 3});
     prefs = await SharedPreferences.getInstance();
     store = BirthYearStore(prefs);
 

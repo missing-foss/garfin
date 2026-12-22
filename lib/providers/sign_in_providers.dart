@@ -53,20 +53,17 @@ class SignInState {
     bool? credentialsDropped,
     bool clearError = false,
     bool clearServerUrl = false,
-  }) =>
-      SignInState(
-        serverUrl: clearServerUrl ? null : (serverUrl ?? this.serverUrl),
-        quickConnectAvailable:
-            quickConnectAvailable ?? this.quickConnectAvailable,
-        busy: busy ?? this.busy,
-        error: clearError ? null : (error ?? this.error),
-        malformedUrl: malformedUrl ?? this.malformedUrl,
-        credentialsDropped: credentialsDropped ?? this.credentialsDropped,
-      );
+  }) => SignInState(
+    serverUrl: clearServerUrl ? null : (serverUrl ?? this.serverUrl),
+    quickConnectAvailable: quickConnectAvailable ?? this.quickConnectAvailable,
+    busy: busy ?? this.busy,
+    error: clearError ? null : (error ?? this.error),
+    malformedUrl: malformedUrl ?? this.malformedUrl,
+    credentialsDropped: credentialsDropped ?? this.credentialsDropped,
+  );
 }
 
-final signInControllerProvider =
-    NotifierProvider<SignInController, SignInState>(SignInController.new);
+final signInControllerProvider = NotifierProvider<SignInController, SignInState>(SignInController.new);
 
 /// Drives the address step and the password fallback.
 ///
@@ -78,8 +75,7 @@ class SignInController extends Notifier<SignInState> {
 
   /// The address to prefill. Remembered across sign-outs; it identifies the
   /// household's server, not the session.
-  String? get rememberedServerUrl =>
-      ref.read(authRepositoryProvider).rememberedServerUrl;
+  String? get rememberedServerUrl => ref.read(authRepositoryProvider).rememberedServerUrl;
 
   /// Accepts an address and asks the server whether Quick Connect is on.
   ///
@@ -91,49 +87,27 @@ class SignInController extends Notifier<SignInState> {
     final droppedCredentials = addressCarriesCredentials(input);
     final normalized = normalizeServerUrl(input);
     if (normalized == null) {
-      state = state.copyWith(
-        malformedUrl: true,
-        credentialsDropped: droppedCredentials,
-        clearError: true,
-      );
+      state = state.copyWith(malformedUrl: true, credentialsDropped: droppedCredentials, clearError: true);
       return;
     }
 
-    state = state.copyWith(
-      busy: true,
-      malformedUrl: false,
-      credentialsDropped: droppedCredentials,
-      clearError: true,
-    );
+    state = state.copyWith(busy: true, malformedUrl: false, credentialsDropped: droppedCredentials, clearError: true);
     try {
-      final enabled =
-          await ref.read(authRepositoryProvider).quickConnectEnabled(normalized);
+      final enabled = await ref.read(authRepositoryProvider).quickConnectEnabled(normalized);
       if (!ref.mounted) return;
-      state = state.copyWith(
-        serverUrl: normalized,
-        quickConnectAvailable: enabled,
-        busy: false,
-      );
+      state = state.copyWith(serverUrl: normalized, quickConnectAvailable: enabled, busy: false);
     } on JellyfinException catch (error) {
       if (!ref.mounted) return;
       if (error.kind == JellyfinErrorKind.notFound) {
         // Reached a Jellyfin that predates the Quick Connect endpoints. That is
         // a server without Quick Connect, not an unreachable one — go on to the
         // password tab rather than refusing an address that works.
-        state = state.copyWith(
-          serverUrl: normalized,
-          quickConnectAvailable: false,
-          busy: false,
-        );
+        state = state.copyWith(serverUrl: normalized, quickConnectAvailable: false, busy: false);
         return;
       }
       state = state.copyWith(
         busy: false,
-        error: JellyfinException(
-          error.kind,
-          message: error.message,
-          detail: normalized,
-        ),
+        error: JellyfinException(error.kind, message: error.message, detail: normalized),
       );
     }
   }
@@ -143,21 +117,15 @@ class SignInController extends Notifier<SignInState> {
     state = const SignInState();
   }
 
-  Future<void> signInWithPassword({
-    required String username,
-    required String password,
-  }) async {
+  Future<void> signInWithPassword({required String username, required String password}) async {
     final serverUrl = state.serverUrl;
     if (serverUrl == null) return;
 
     state = state.copyWith(busy: true, clearError: true);
     try {
-      final session =
-          await ref.read(authRepositoryProvider).signInWithPassword(
-                serverUrl: serverUrl,
-                username: username,
-                password: password,
-              );
+      final session = await ref
+          .read(authRepositoryProvider)
+          .signInWithPassword(serverUrl: serverUrl, username: username, password: password);
       if (!ref.mounted) return;
       state = state.copyWith(busy: false);
       ref.read(authControllerProvider.notifier).adopt(session);
@@ -199,8 +167,7 @@ class QuickConnectSucceeded extends QuickConnectState {
   const QuickConnectSucceeded();
 }
 
-final quickConnectControllerProvider =
-    NotifierProvider.autoDispose<QuickConnectController, QuickConnectState>(
+final quickConnectControllerProvider = NotifierProvider.autoDispose<QuickConnectController, QuickConnectState>(
   QuickConnectController.new,
 );
 
@@ -234,10 +201,7 @@ class QuickConnectController extends Notifier<QuickConnectState> {
           }
         },
       );
-      final authSession = await repository.completeSignIn(
-        serverUrl: serverUrl,
-        result: result,
-      );
+      final authSession = await repository.completeSignIn(serverUrl: serverUrl, result: result);
       if (!ref.mounted || !identical(_session, session)) return;
       state = const QuickConnectSucceeded();
       ref.read(authControllerProvider.notifier).adopt(authSession);

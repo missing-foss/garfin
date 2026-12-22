@@ -37,12 +37,10 @@ class AppRoot extends ConsumerWidget {
 
     return switch (auth) {
       AsyncData(:final value) => switch (value) {
-          AuthSignedOut(:final reason) => SignInScreen(reason: reason),
-          AuthSignedIn(justSignedIn: true)
-              when !ref.watch(unlockChoiceProvider) =>
-            const UnlockChoiceScreen(),
-          AuthSignedIn() => UnlockGate(child: HomeScreen(state: value)),
-        },
+        AuthSignedOut(:final reason) => SignInScreen(reason: reason),
+        AuthSignedIn(justSignedIn: true) when !ref.watch(unlockChoiceProvider) => const UnlockChoiceScreen(),
+        AuthSignedIn() => UnlockGate(child: HomeScreen(state: value)),
+      },
       // Reading the token store is local work that does not fail in practice,
       // but if it ever does the honest place to land is the sign-in screen —
       // not a dead end, and not a session Garfin cannot prove it has.

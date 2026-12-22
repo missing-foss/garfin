@@ -91,9 +91,7 @@ class SessionVerifier {
       final sessions = await _api.sessions();
       for (final session in sessions) {
         if (session.id == sessionId) {
-          return session.isPlaying
-              ? StopOutcome.stillPlaying
-              : StopOutcome.stopped;
+          return session.isPlaying ? StopOutcome.stillPlaying : StopOutcome.stopped;
         }
       }
       return StopOutcome.stopped;

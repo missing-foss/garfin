@@ -33,15 +33,10 @@ void main() {
 
   // A new object every time, as a re-fetched account is.
   JellyfinUser emma() => JellyfinUser(
-        id: 'kid-1',
-        name: 'Emma',
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: ['kids-emma'],
-          blockedTags: [],
-        ),
-      );
+    id: 'kid-1',
+    name: 'Emma',
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
+  );
 
   late FakeJellyfinServer server;
 
@@ -50,14 +45,16 @@ void main() {
 
   Future<ProviderContainer> build() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    server = FakeJellyfinServer()
-      ..fallback(json: <String, dynamic>{'TotalRecordCount': 0, 'Items': <Object>[]});
+    server = FakeJellyfinServer()..fallback(json: <String, dynamic>{'TotalRecordCount': 0, 'Items': <Object>[]});
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
         deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
         jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'), adapter: server),
+          JellyfinApiFactory(
+            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+            adapter: server,
+          ),
         ),
         kidsRosterProvider(session).overrideWith(
           (ref) async => KidsRoster(
@@ -68,10 +65,12 @@ void main() {
         kidsOverviewProvider(session).overrideWith((ref) {
           final reload = pendingReload;
           if (reload != null) return reload.future; // still loading
-          return Future.value(KidsOverview(
-            shortlisted: [KidSummary(user: emma(), birthYear: 2016)],
-            withoutShortlist: const <UnshortlistedUser>[],
-          ));
+          return Future.value(
+            KidsOverview(
+              shortlisted: [KidSummary(user: emma(), birthYear: 2016)],
+              withoutShortlist: const <UnshortlistedUser>[],
+            ),
+          );
         }),
       ],
     );
@@ -120,8 +119,11 @@ void main() {
     expect(container.read(kidsOverviewProvider(session)).isLoading, isTrue);
     await Future<void>.delayed(Duration.zero);
 
-    expect(container.read(pickedChildProvider(session))?.id, 'kid-1',
-        reason: 'not "Everyone" for as long as the overview is loading');
+    expect(
+      container.read(pickedChildProvider(session))?.id,
+      'kid-1',
+      reason: 'not "Everyone" for as long as the overview is loading',
+    );
     await container.read(libraryControllerProvider(session).future);
     expect(server.callsTo('/Items'), before);
   });
@@ -149,8 +151,11 @@ void main() {
     }
     expect(container.read(kidsOverviewProvider(session)).hasError, isTrue);
 
-    expect(container.read(pickedChildProvider(session))?.id, 'kid-1',
-        reason: 'a failed overview is not a reason to show Everyone');
+    expect(
+      container.read(pickedChildProvider(session))?.id,
+      'kid-1',
+      reason: 'a failed overview is not a reason to show Everyone',
+    );
     await container.read(libraryControllerProvider(session).future);
     expect(server.callsTo('/Items'), before);
   });
@@ -169,18 +174,17 @@ void main() {
       List<AccessSchedule> accessSchedules = const [],
       bool enableAllFolders = true,
       List<String> enabledFolders = const [],
-    }) =>
-        UserPolicy(
-          isAdministrator: isAdministrator,
-          isDisabled: isDisabled,
-          allowedTags: allowedTags,
-          blockedTags: blockedTags,
-          maxParentalRating: maxParentalRating,
-          maxParentalSubRating: maxParentalSubRating,
-          accessSchedules: accessSchedules,
-          enableAllFolders: enableAllFolders,
-          enabledFolders: enabledFolders,
-        );
+    }) => UserPolicy(
+      isAdministrator: isAdministrator,
+      isDisabled: isDisabled,
+      allowedTags: allowedTags,
+      blockedTags: blockedTags,
+      maxParentalRating: maxParentalRating,
+      maxParentalSubRating: maxParentalSubRating,
+      accessSchedules: accessSchedules,
+      enableAllFolders: enableAllFolders,
+      enabledFolders: enabledFolders,
+    );
     JellyfinUser user({String name = 'Emma', UserPolicy? withPolicy, String? primaryImageTag}) =>
         JellyfinUser(id: 'kid-1', name: name, policy: withPolicy ?? policy(), primaryImageTag: primaryImageTag);
 
@@ -197,9 +201,9 @@ void main() {
       'blockedTags': user(withPolicy: policy(blockedTags: ['horror'])),
       'maxParentalRating': user(withPolicy: policy(maxParentalRating: 13)),
       'maxParentalSubRating': user(withPolicy: policy(maxParentalSubRating: 1)),
-      'accessSchedules': user(withPolicy: policy(accessSchedules: const [
-        AccessSchedule(dayOfWeek: 'Everyday', startHour: 8, endHour: 20),
-      ])),
+      'accessSchedules': user(
+        withPolicy: policy(accessSchedules: const [AccessSchedule(dayOfWeek: 'Everyday', startHour: 8, endHour: 20)]),
+      ),
       'enableAllFolders': user(withPolicy: policy(enableAllFolders: false)),
       'enabledFolders': user(withPolicy: policy(enabledFolders: ['films'])),
       'name': user(name: 'Emma B'),

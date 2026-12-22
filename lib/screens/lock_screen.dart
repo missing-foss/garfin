@@ -38,9 +38,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   void _prompt() {
     if (!mounted) return;
-    unawaited(ref
-        .read(lockControllerProvider.notifier)
-        .unlock(reason: AppLocalizations.of(context).unlockPromptReason));
+    unawaited(
+      ref.read(lockControllerProvider.notifier).unlock(reason: AppLocalizations.of(context).unlockPromptReason),
+    );
   }
 
   @override
@@ -58,11 +58,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  l10n.appTitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.displaySmall,
-                ),
+                Text(l10n.appTitle, textAlign: TextAlign.center, style: theme.textTheme.displaySmall),
                 const SizedBox(height: 24),
                 if (state.phase == LockPhase.cannotEnforce)
                   const _CannotEnforce()
@@ -94,16 +90,9 @@ class _Prompt extends StatelessWidget {
         Text(l10n.unlockTitle, textAlign: TextAlign.center),
         const SizedBox(height: 8),
         Text(l10n.unlockBody, textAlign: TextAlign.center),
-        if (failure != null) ...[
-          const SizedBox(height: 24),
-          ErrorNotice(message: unlockFailureText(l10n, failure)),
-        ],
+        if (failure != null) ...[const SizedBox(height: 24), ErrorNotice(message: unlockFailureText(l10n, failure))],
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed:
-              state.phase == LockPhase.unlocking ? null : onUnlock,
-          child: Text(l10n.unlockAction),
-        ),
+        FilledButton(onPressed: state.phase == LockPhase.unlocking ? null : onUnlock, child: Text(l10n.unlockAction)),
       ],
     );
   }
@@ -126,9 +115,7 @@ class _CannotEnforce extends ConsumerWidget {
         InfoNotice(message: l10n.unlockCannotEnforce),
         const SizedBox(height: 24),
         FilledButton(
-          onPressed: () => ref
-              .read(lockControllerProvider.notifier)
-              .acknowledgeCannotEnforce(),
+          onPressed: () => ref.read(lockControllerProvider.notifier).acknowledgeCannotEnforce(),
           child: Text(l10n.unlockContinue),
         ),
       ],
@@ -140,14 +127,13 @@ class _CannotEnforce extends ConsumerWidget {
 ///
 /// Exhaustive, so a new [UnlockOutcome] without a sentence fails the analyzer
 /// rather than reaching a user as silence.
-String unlockFailureText(AppLocalizations l10n, UnlockOutcome outcome) =>
-    switch (outcome) {
-      UnlockOutcome.failed => l10n.unlockFailed,
-      UnlockOutcome.cancelled => l10n.unlockCancelled,
-      UnlockOutcome.temporarilyLockedOut => l10n.unlockTooManyTries,
-      UnlockOutcome.biometricLockedOut => l10n.unlockUsePinInstead,
-      UnlockOutcome.error => l10n.unlockError,
-      // Neither is a failure: both leave the gate, so the lock screen never
-      // renders them.
-      UnlockOutcome.unlocked || UnlockOutcome.cannotEnforce => '',
-    };
+String unlockFailureText(AppLocalizations l10n, UnlockOutcome outcome) => switch (outcome) {
+  UnlockOutcome.failed => l10n.unlockFailed,
+  UnlockOutcome.cancelled => l10n.unlockCancelled,
+  UnlockOutcome.temporarilyLockedOut => l10n.unlockTooManyTries,
+  UnlockOutcome.biometricLockedOut => l10n.unlockUsePinInstead,
+  UnlockOutcome.error => l10n.unlockError,
+  // Neither is a failure: both leave the gate, so the lock screen never
+  // renders them.
+  UnlockOutcome.unlocked || UnlockOutcome.cannotEnforce => '',
+};

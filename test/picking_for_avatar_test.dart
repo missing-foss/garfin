@@ -30,37 +30,28 @@ void main() {
   );
 
   KidSummary kid(String id, String name) => KidSummary(
-        user: JellyfinUser(
-          id: id,
-          name: name,
-          policy: const UserPolicy(
-            isAdministrator: false,
-            isDisabled: false,
-            allowedTags: ['t'],
-            blockedTags: [],
-          ),
-        ),
-      );
+    user: JellyfinUser(
+      id: id,
+      name: name,
+      policy: const UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['t'], blockedTags: []),
+    ),
+  );
 
   final emma = kid('kid-1', 'Emma');
   final leo = kid('kid-2', 'Leo');
 
-  Future<ProviderContainer> pump(
-    WidgetTester tester, {
-    required List<KidSummary> kids,
-  }) async {
+  Future<ProviderContainer> pump(WidgetTester tester, {required List<KidSummary> kids}) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      rosterFromOverview(session),
-      kidsOverviewProvider(session).overrideWith(
-        (ref) async => KidsOverview(
-          shortlisted: kids,
-          withoutShortlist: const <UnshortlistedUser>[],
-        ),
-      ),
-    ]);
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        rosterFromOverview(session),
+        kidsOverviewProvider(
+          session,
+        ).overrideWith((ref) async => KidsOverview(shortlisted: kids, withoutShortlist: const <UnshortlistedUser>[])),
+      ],
+    );
     addTearDown(container.dispose);
     await container.read(kidsOverviewProvider(session).future);
 
@@ -112,11 +103,9 @@ void main() {
     });
   });
 
-  testWidgets('tapping it moves to the next child, then to Everyone',
-      (tester) async {
+  testWidgets('tapping it moves to the next child, then to Everyone', (tester) async {
     final container = await pump(tester, kids: [emma, leo]);
-    expect(container.read(pickingForProvider), isNull,
-        reason: 'the Library opens on Everyone');
+    expect(container.read(pickingForProvider), isNull, reason: 'the Library opens on Everyone');
 
     await tester.tap(find.byType(PickingForAvatar));
     await tester.pumpAndSettle();

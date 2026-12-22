@@ -23,11 +23,7 @@ const int batchConcurrency = 4;
 /// succeeded, so the write path hands in a task that catches and reports its
 /// own outcome. Ground rule 5: fix forward, and to fix forward you first have
 /// to know what happened.
-Future<List<R>> mapBounded<T, R>(
-  List<T> items,
-  Future<R> Function(T item) task, {
-  int limit = batchConcurrency,
-}) async {
+Future<List<R>> mapBounded<T, R>(List<T> items, Future<R> Function(T item) task, {int limit = batchConcurrency}) async {
   if (items.isEmpty) return const [];
 
   final results = List<R?>.filled(items.length, null);
@@ -41,9 +37,7 @@ Future<List<R>> mapBounded<T, R>(
     }
   }
 
-  final workers = <Future<void>>[
-    for (var i = 0; i < limit && i < items.length; i++) worker(),
-  ];
+  final workers = <Future<void>>[for (var i = 0; i < limit && i < items.length; i++) worker()];
   await Future.wait(workers);
 
   return results.cast<R>().toList(growable: false);

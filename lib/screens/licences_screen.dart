@@ -61,9 +61,7 @@ class LicencesScreen extends StatelessWidget {
     // registers by hand.
     const all = [...directDependencies, ...platformDependencies];
     final wanted = all.toSet();
-    final found = <String, List<LicenseEntry>>{
-      for (final package in all) package: <LicenseEntry>[],
-    };
+    final found = <String, List<LicenseEntry>>{for (final package in all) package: <LicenseEntry>[]};
     await for (final entry in LicenseRegistry.licenses) {
       for (final package in entry.packages) {
         if (wanted.contains(package)) found[package]!.add(entry);
@@ -98,13 +96,10 @@ class LicencesScreen extends StatelessWidget {
                 onTap: entries.isEmpty
                     ? null
                     : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => _PackageLicence(
-                              package: package,
-                              entries: entries,
-                            ),
-                          ),
+                        MaterialPageRoute<void>(
+                          builder: (_) => _PackageLicence(package: package, entries: entries),
                         ),
+                      ),
               );
             },
           );
@@ -128,9 +123,7 @@ class _PackageLicence extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final paragraphs = [
-      for (final entry in entries) ...entry.paragraphs,
-    ];
+    final paragraphs = [for (final entry in entries) ...entry.paragraphs];
     return Scaffold(
       appBar: AppBar(title: Text(package)),
       body: ListView.builder(
@@ -138,13 +131,9 @@ class _PackageLicence extends StatelessWidget {
         itemCount: paragraphs.length,
         itemBuilder: (context, i) {
           final paragraph = paragraphs[i];
-          final centered =
-              paragraph.indent == LicenseParagraph.centeredIndent;
+          final centered = paragraph.indent == LicenseParagraph.centeredIndent;
           return Padding(
-            padding: EdgeInsets.only(
-              left: centered ? 0 : paragraph.indent * 12.0,
-              bottom: 12,
-            ),
+            padding: EdgeInsets.only(left: centered ? 0 : paragraph.indent * 12.0, bottom: 12),
             child: Text(
               paragraph.text,
               textAlign: centered ? TextAlign.center : TextAlign.start,

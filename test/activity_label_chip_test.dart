@@ -26,9 +26,7 @@ void main() {
   Future<void> pumpWith(WidgetTester tester, List<ActivityEntry> entries) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-    );
+    final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
     addTearDown(container.dispose);
     for (final entry in entries) {
       await container.read(activityStoreProvider).add(entry);
@@ -47,16 +45,15 @@ void main() {
     await tester.pump();
   }
 
-  ActivityEntry entry({required String label, required bool gaveAccess}) =>
-      ActivityEntry(
-        itemId: 'item-1',
-        itemName: 'Paddington',
-        childId: 'kid-2',
-        childName: 'Sam',
-        label: label,
-        gaveAccess: gaveAccess,
-        at: DateTime.now(),
-      );
+  ActivityEntry entry({required String label, required bool gaveAccess}) => ActivityEntry(
+    itemId: 'item-1',
+    itemName: 'Paddington',
+    childId: 'kid-2',
+    childName: 'Sam',
+    label: label,
+    gaveAccess: gaveAccess,
+    at: DateTime.now(),
+  );
 
   testWidgets('an entry shows the label that was written', (tester) async {
     // A block-list child: the label was added, and Sam was **taken** from.
@@ -67,8 +64,7 @@ void main() {
     expect(find.widgetWithText(Chip, 'block-sam'), findsOneWidget);
   });
 
-  testWidgets('an entry whose label could not be read shows no chip',
-      (tester) async {
+  testWidgets('an entry whose label could not be read shows no chip', (tester) async {
     await pumpWith(tester, [entry(label: '', gaveAccess: true)]);
 
     expect(find.text('Paddington'), findsOneWidget);

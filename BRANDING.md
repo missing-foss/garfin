@@ -23,7 +23,8 @@ Jellyfin is a trademark of Jellyfin, Inc.
 | File | Use |
 |---|---|
 | `brand/svg/garfin-mark.svg` | The mark, full colour |
-| `brand/svg/garfin-mark-mono.svg` | Single colour, `currentColor` — themed icons, notifications, print |
+| `brand/svg/garfin-mark-mono.svg` | Single colour, `currentColor` — notifications, print |
+| `brand/svg/garfin-mark-line.svg` | Line art, `currentColor` — themed icons, icon packs |
 | `brand/svg/garfin-wordmark.svg` | Wordmark, eye-dot construction |
 | `brand/svg/garfin-wordmark-mono.svg` | Wordmark, one colour |
 | `brand/svg/garfin-lockup-h.svg` | Mark + word, horizontal — app bar, README, docs |
@@ -43,6 +44,14 @@ change to those two files rather than editing the PNGs, which are output.
 It needs only `rsvg-convert`, and deliberately **not** `outline.sh`: the icon
 carries the mark alone, with no live text, so it does not depend on Fredoka
 being installed. Anything that rasterises the wordmark still does.
+
+**The themed icon is line art, also generated.** `brand/make-line-icon.py`
+draws the mark's outline from `garfin-mark.svg`'s own shapes and writes
+`brand/svg/garfin-mark-line.svg`, the adaptive icon's monochrome layer
+(`android/app/src/main/res/drawable/ic_launcher_monochrome.xml`) and
+`docs/icon-pack/arcticons.svg`. Android builds a themed icon from the alpha of
+that layer alone, so the filled mark would show as a solid silhouette. It
+needs only Python.
 
 ## Rules
 

@@ -55,18 +55,12 @@ void main() {
   );
 
   JellyfinUser kid(String name, String tag) => JellyfinUser(
-        id: 'id-$name',
-        name: name,
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: [tag],
-          blockedTags: const [],
-        ),
-      );
+    id: 'id-$name',
+    name: name,
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: [tag], blockedTags: const []),
+  );
 
-  testWidgets('a tile says nothing about a child it was not computed for',
-      (tester) async {
+  testWidgets('a tile says nothing about a child it was not computed for', (tester) async {
     tester.view.physicalSize = const Size(1080, 2160);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -78,61 +72,62 @@ void main() {
     // who is selected *after* the switch. Without it every hint is "not
     // known", which this screen no longer draws at all — and the distinction
     // this test exists for would have nothing to stand on.
-    SharedPreferences.setMockInitialValues(<String, Object>{
-      'birth_year_id-Leo': DateTime.now().year - 9,
-    });
+    SharedPreferences.setMockInitialValues(<String, Object>{'birth_year_id-Leo': DateTime.now().year - 9});
     final prefs = await SharedPreferences.getInstance();
     final server = FakeJellyfinServer()
       // One film, tagged for Emma. The visibility lookup says the server does
       // NOT show it to her, so it classifies as given-but-hidden for Emma.
-      ..onQuery('/Items', (q) => q.containsKey('StartIndex') && q['StartIndex'] == 0,
-          json: {
-            'TotalRecordCount': 1,
-            'Items': [
-              <String, dynamic>{
-                'Id': 'item-1',
-                'Name': 'Paddington',
-                'Type': 'Movie',
-                'Tags': ['kids-emma'],
-                'OfficialRating': '15',
-              },
-            ],
-          })
-      ..onQuery('/Items', (q) => q.containsKey('StartIndex') && q['StartIndex'] != 0,
-          json: {'TotalRecordCount': 1, 'Items': <Object>[]})
-      ..onQuery('/Items', (q) => q.containsKey('ids'),
-          json: {'TotalRecordCount': 0, 'Items': <Object>[]})
+      ..onQuery(
+        '/Items',
+        (q) => q.containsKey('StartIndex') && q['StartIndex'] == 0,
+        json: {
+          'TotalRecordCount': 1,
+          'Items': [
+            <String, dynamic>{
+              'Id': 'item-1',
+              'Name': 'Paddington',
+              'Type': 'Movie',
+              'Tags': ['kids-emma'],
+              'OfficialRating': '15',
+            },
+          ],
+        },
+      )
+      ..onQuery(
+        '/Items',
+        (q) => q.containsKey('StartIndex') && q['StartIndex'] != 0,
+        json: {'TotalRecordCount': 1, 'Items': <Object>[]},
+      )
+      ..onQuery('/Items', (q) => q.containsKey('ids'), json: {'TotalRecordCount': 0, 'Items': <Object>[]})
       ..fallback(json: {'Items': <Object>[], 'TotalRecordCount': 0});
 
-    final container = ProviderContainer(overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      deviceIdentityProvider.overrideWithValue(
-        const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-      ),
-      jellyfinApiFactoryProvider.overrideWithValue(
-        JellyfinApiFactory(
-          identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-          adapter: server,
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+        jellyfinApiFactoryProvider.overrideWithValue(
+          JellyfinApiFactory(
+            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+            adapter: server,
+          ),
         ),
-      ),
-      rosterFromOverview(session),
-      kidsOverviewProvider(session).overrideWith(
-        (ref) async => KidsOverview(
-          shortlisted: [
-            KidSummary(user: emma),
-            KidSummary(user: leo),
-          ],
-          withoutShortlist: const [],
+        rosterFromOverview(session),
+        kidsOverviewProvider(session).overrideWith(
+          (ref) async => KidsOverview(
+            shortlisted: [
+              KidSummary(user: emma),
+              KidSummary(user: leo),
+            ],
+            withoutShortlist: const [],
+          ),
         ),
-      ),
-      // A ladder with a rung the film's rating lands on, so the hint is a real
-      // comparison rather than "not known".
-      parentalRatingLadderProvider(session).overrideWith(
-        (ref) async => const ParentalRatingLadder(
-          [ParentalRating(name: '15', value: 15)],
-        ),
-      ),
-    ]);
+        // A ladder with a rung the film's rating lands on, so the hint is a real
+        // comparison rather than "not known".
+        parentalRatingLadderProvider(
+          session,
+        ).overrideWith((ref) async => const ParentalRatingLadder([ParentalRating(name: '15', value: 15)])),
+      ],
+    );
     addTearDown(container.dispose);
     await container.read(kidsOverviewProvider(session).future);
     container.read(pickingForProvider.notifier).select(emma.id);
@@ -156,8 +151,10 @@ void main() {
     // The control: with Emma selected, the tile does say Emma's sentence.
     // Without this the test would pass over a grid that never classified
     // anything at all.
-    expect(tester.getSemantics(find.byType(LibraryTile)).label,
-        contains("Emma has this, but the server isn't showing it to them"));
+    expect(
+      tester.getSemantics(find.byType(LibraryTile)).label,
+      contains("Emma has this, but the server isn't showing it to them"),
+    );
     expect(find.text('Held back'), findsOneWidget);
 
     // Switch to Léo and look at the very next frame.
@@ -170,11 +167,9 @@ void main() {
     expect(find.text('Paddington'), findsOneWidget);
 
     final mid = tester.getSemantics(find.byType(LibraryTile)).label;
-    expect(mid, isNot(contains('Leo has this')),
-        reason: 'the tile made a claim about a child it was not computed for');
+    expect(mid, isNot(contains('Leo has this')), reason: 'the tile made a claim about a child it was not computed for');
     expect(mid, isNot(contains("isn't showing it to them")));
-    expect(find.text('Held back'), findsNothing,
-        reason: 'the badge is a per-child claim too');
+    expect(find.text('Held back'), findsNothing, reason: 'the badge is a per-child claim too');
 
     // The avatar row is untouched, because it is not relative to the
     // selection: it says who *has* the title, which is as true mid-flight as
@@ -192,8 +187,11 @@ void main() {
     // unrated one, so the distinction is pinned with the hint that does still
     // speak — and it names Léo, one frame after the switch, while every stale
     // claim about him is withheld.
-    expect(find.text("Above Leo's age"), findsOneWidget,
-        reason: 'the fresh age hint was suppressed along with the stale ones');
+    expect(
+      find.text("Above Leo's age"),
+      findsOneWidget,
+      reason: 'the fresh age hint was suppressed along with the stale ones',
+    );
 
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 20));
@@ -206,8 +204,7 @@ void main() {
     expect(after, contains('Given to Emma'));
   });
 
-  testWidgets('a narrowed grid shows nothing rather than the wrong rows',
-      (tester) async {
+  testWidgets('a narrowed grid shows nothing rather than the wrong rows', (tester) async {
     // The half `classifiedFor` could not reach. Substituting `unknown` fixes a
     // stale *label*; in a view that narrows by child the stale feed contains
     // the wrong **items**, and there is no substitution for a row that should
@@ -224,46 +221,51 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final server = FakeJellyfinServer()
       ..onQuery(
-          '/Items', (q) => q.containsKey('StartIndex') && q['StartIndex'] == 0,
-          json: {
-            'TotalRecordCount': 1,
-            'Items': [
-              <String, dynamic>{
-                'Id': 'item-1',
-                'Name': 'Paddington',
-                'Type': 'Movie',
-                'Tags': ['kids-emma'],
-              },
-            ],
-          })
+        '/Items',
+        (q) => q.containsKey('StartIndex') && q['StartIndex'] == 0,
+        json: {
+          'TotalRecordCount': 1,
+          'Items': [
+            <String, dynamic>{
+              'Id': 'item-1',
+              'Name': 'Paddington',
+              'Type': 'Movie',
+              'Tags': ['kids-emma'],
+            },
+          ],
+        },
+      )
       ..onQuery(
-          '/Items', (q) => q.containsKey('StartIndex') && q['StartIndex'] != 0,
-          json: {'TotalRecordCount': 1, 'Items': <Object>[]})
-      ..onQuery('/Items', (q) => q.containsKey('ids'),
-          json: {'TotalRecordCount': 0, 'Items': <Object>[]})
+        '/Items',
+        (q) => q.containsKey('StartIndex') && q['StartIndex'] != 0,
+        json: {'TotalRecordCount': 1, 'Items': <Object>[]},
+      )
+      ..onQuery('/Items', (q) => q.containsKey('ids'), json: {'TotalRecordCount': 0, 'Items': <Object>[]})
       ..fallback(json: {'Items': <Object>[], 'TotalRecordCount': 0});
 
-    final container = ProviderContainer(overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      deviceIdentityProvider.overrideWithValue(
-        const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-      ),
-      jellyfinApiFactoryProvider.overrideWithValue(
-        JellyfinApiFactory(
-          identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-          adapter: server,
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+        jellyfinApiFactoryProvider.overrideWithValue(
+          JellyfinApiFactory(
+            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+            adapter: server,
+          ),
         ),
-      ),
-      rosterFromOverview(session),
-      kidsOverviewProvider(session).overrideWith(
-        (ref) async => KidsOverview(
-          shortlisted: [KidSummary(user: emma), KidSummary(user: leo)],
-          withoutShortlist: const [],
+        rosterFromOverview(session),
+        kidsOverviewProvider(session).overrideWith(
+          (ref) async => KidsOverview(
+            shortlisted: [
+              KidSummary(user: emma),
+              KidSummary(user: leo),
+            ],
+            withoutShortlist: const [],
+          ),
         ),
-      ),
-      parentalRatingLadderProvider(session)
-          .overrideWith((ref) async => const ParentalRatingLadder.empty()),
-    ]);
+        parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
+      ],
+    );
     addTearDown(container.dispose);
     await container.read(kidsOverviewProvider(session).future);
     container.read(pickingForProvider.notifier).select(emma.id);
@@ -291,11 +293,18 @@ void main() {
     container.read(pickingForProvider.notifier).select(leo.id);
     await tester.pump();
 
-    expect(find.text('Paddington'), findsNothing,
-        reason: 'that row is in the grid because of Emma\'s labels, and Léo '
-            'is selected');
-    expect(find.byType(CircularProgressIndicator), findsOneWidget,
-        reason: 'the honest state while the right rows are on their way');
+    expect(
+      find.text('Paddington'),
+      findsNothing,
+      reason:
+          'that row is in the grid because of Emma\'s labels, and Léo '
+          'is selected',
+    );
+    expect(
+      find.byType(CircularProgressIndicator),
+      findsOneWidget,
+      reason: 'the honest state while the right rows are on their way',
+    );
 
     // Let the new query finish: dio arms a receiveTimeout timer per response
     // and cancels it when the body is drained, so a test that ends mid-request
@@ -307,8 +316,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('and a refresh of the same child still keeps its tiles',
-      (tester) async {
+  testWidgets('and a refresh of the same child still keeps its tiles', (tester) async {
     // The guard #94 put there, which this must narrow rather than undo: a
     // write, a pull-to-refresh and an Undo all reload the same child, and
     // throwing the tiles away on each was the bug #94 fixed. Only a change of
@@ -323,46 +331,48 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final server = FakeJellyfinServer()
       ..onQuery(
-          '/Items', (q) => q.containsKey('StartIndex') && q['StartIndex'] == 0,
-          json: {
-            'TotalRecordCount': 1,
-            'Items': [
-              <String, dynamic>{
-                'Id': 'item-1',
-                'Name': 'Paddington',
-                'Type': 'Movie',
-                'Tags': ['kids-emma'],
-              },
-            ],
-          })
+        '/Items',
+        (q) => q.containsKey('StartIndex') && q['StartIndex'] == 0,
+        json: {
+          'TotalRecordCount': 1,
+          'Items': [
+            <String, dynamic>{
+              'Id': 'item-1',
+              'Name': 'Paddington',
+              'Type': 'Movie',
+              'Tags': ['kids-emma'],
+            },
+          ],
+        },
+      )
       ..onQuery(
-          '/Items', (q) => q.containsKey('StartIndex') && q['StartIndex'] != 0,
-          json: {'TotalRecordCount': 1, 'Items': <Object>[]})
-      ..onQuery('/Items', (q) => q.containsKey('ids'),
-          json: {'TotalRecordCount': 0, 'Items': <Object>[]})
+        '/Items',
+        (q) => q.containsKey('StartIndex') && q['StartIndex'] != 0,
+        json: {'TotalRecordCount': 1, 'Items': <Object>[]},
+      )
+      ..onQuery('/Items', (q) => q.containsKey('ids'), json: {'TotalRecordCount': 0, 'Items': <Object>[]})
       ..fallback(json: {'Items': <Object>[], 'TotalRecordCount': 0});
 
-    final container = ProviderContainer(overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      deviceIdentityProvider.overrideWithValue(
-        const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-      ),
-      jellyfinApiFactoryProvider.overrideWithValue(
-        JellyfinApiFactory(
-          identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-          adapter: server,
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+        jellyfinApiFactoryProvider.overrideWithValue(
+          JellyfinApiFactory(
+            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+            adapter: server,
+          ),
         ),
-      ),
-      rosterFromOverview(session),
-      kidsOverviewProvider(session).overrideWith(
-        (ref) async => KidsOverview(
-          shortlisted: [KidSummary(user: emma)],
-          withoutShortlist: const [],
+        rosterFromOverview(session),
+        kidsOverviewProvider(session).overrideWith(
+          (ref) async => KidsOverview(
+            shortlisted: [KidSummary(user: emma)],
+            withoutShortlist: const [],
+          ),
         ),
-      ),
-      parentalRatingLadderProvider(session)
-          .overrideWith((ref) async => const ParentalRatingLadder.empty()),
-    ]);
+        parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
+      ],
+    );
     addTearDown(container.dispose);
     await container.read(kidsOverviewProvider(session).future);
     container.read(pickingForProvider.notifier).select(emma.id);
@@ -387,8 +397,7 @@ void main() {
     container.read(libraryRevisionProvider.notifier).bump();
     await tester.pump();
 
-    expect(find.text('Paddington'), findsOneWidget,
-        reason: 'same child, same rows — the tiles must survive a refresh');
+    expect(find.text('Paddington'), findsOneWidget, reason: 'same child, same rows — the tiles must survive a refresh');
 
     // Tear the tree down before the test ends: something on the error branch
     // arms a timer, and pumping only lets it re-arm. Disposing the widget
@@ -397,8 +406,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('a failed load says so rather than spinning forever',
-      (tester) async {
+  testWidgets('a failed load says so rather than spinning forever', (tester) async {
     // The case the suite had no example of: the library load *fails* while a
     // child is selected. Withholding a stale success is right; withholding a
     // failure leaves an indeterminate spinner and no sentence, and no control
@@ -424,27 +432,26 @@ void main() {
       ..onQuery('/Items', (q) => q.containsKey('StartIndex'), status: 500)
       ..fallback(json: {'Items': <Object>[], 'TotalRecordCount': 0});
 
-    final container = ProviderContainer(overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      deviceIdentityProvider.overrideWithValue(
-        const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-      ),
-      jellyfinApiFactoryProvider.overrideWithValue(
-        JellyfinApiFactory(
-          identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-          adapter: server,
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+        jellyfinApiFactoryProvider.overrideWithValue(
+          JellyfinApiFactory(
+            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+            adapter: server,
+          ),
         ),
-      ),
-      rosterFromOverview(session),
-      kidsOverviewProvider(session).overrideWith(
-        (ref) async => KidsOverview(
-          shortlisted: [KidSummary(user: emma)],
-          withoutShortlist: const [],
+        rosterFromOverview(session),
+        kidsOverviewProvider(session).overrideWith(
+          (ref) async => KidsOverview(
+            shortlisted: [KidSummary(user: emma)],
+            withoutShortlist: const [],
+          ),
         ),
-      ),
-      parentalRatingLadderProvider(session)
-          .overrideWith((ref) async => const ParentalRatingLadder.empty()),
-    ]);
+        parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
+      ],
+    );
     addTearDown(container.dispose);
     await container.read(kidsOverviewProvider(session).future);
     container.read(pickingForProvider.notifier).select(emma.id);
@@ -464,8 +471,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
     }
 
-    expect(find.text('Try again'), findsOneWidget,
-        reason: 'a spinner is an honest answer to loading, not to failed');
+    expect(find.text('Try again'), findsOneWidget, reason: 'a spinner is an honest answer to loading, not to failed');
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
     // Drain the failed requests' timers: dio arms one per response and cancels

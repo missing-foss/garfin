@@ -51,11 +51,13 @@ void main() {
       identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
       adapter: server,
     );
-    final container = ProviderContainer(overrides: [
-      sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
-      deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
-      jellyfinApiFactoryProvider.overrideWithValue(factory),
-    ]);
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
+        deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+        jellyfinApiFactoryProvider.overrideWithValue(factory),
+      ],
+    );
     addTearDown(container.dispose);
 
     container.read(libraryApiProvider(session));
@@ -71,7 +73,10 @@ void main() {
       for (final child in ['kid-1', 'kid-2']) ...[
         container.listen(childLibrariesProvider(ChildLibrariesRequest(session: session, childId: child)), (_, _) {}),
         // The counts too: the other per-child provider, which also made one each.
-        container.listen(childLibraryCountsProvider(ChildLibrariesRequest(session: session, childId: child)), (_, _) {}),
+        container.listen(
+          childLibraryCountsProvider(ChildLibrariesRequest(session: session, childId: child)),
+          (_, _) {},
+        ),
       ],
     ];
     addTearDown(() {

@@ -16,6 +16,7 @@ import '../models/parental_rating.dart';
 import '../providers/app_providers.dart';
 import '../providers/kids_providers.dart';
 import '../providers/library_providers.dart';
+import '../providers/rating_providers.dart';
 import '../providers/settings_providers.dart';
 import '../repositories/app_settings_store.dart';
 import '../repositories/library_repository.dart';
@@ -80,16 +81,14 @@ class LibraryGrid extends ConsumerWidget {
 
     // The hint's two inputs (#43). Either being unavailable answers "not
     // known" for every tile, which is the honest degradation — never a pass.
-    final ladder =
-        ref.watch(parentalRatingLadderProvider(session)).asData?.value ??
-            const ParentalRatingLadder.empty();
+    final ladder = ref.watch(parentalRatingLadderProvider(session)).asData?.value ?? const ParentalRatingLadder.empty();
+    final placed = ref.watch(placedRatingsProvider);
+    final titles = ref.watch(placedTitlesProvider);
     final childAge = _ageOf(ref, child);
 
     // Who already has what (#84), joined here rather than fetched. An overview
     // that has not arrived — or failed — costs the avatars and nothing else.
-    final kids =
-        ref.watch(kidsOverviewProvider(session)).asData?.value.shortlisted ??
-            const <KidSummary>[];
+    final kids = ref.watch(kidsOverviewProvider(session)).asData?.value.shortlisted ?? const <KidSummary>[];
 
     return GridView.builder(
       padding: padding,
@@ -119,11 +118,7 @@ class LibraryGrid extends ConsumerWidget {
               serverUrl: session.serverUrl,
               childName: child?.name,
               childId: child?.id,
-              holders: holdersOf(
-                item: entry.item,
-                children: kids,
-                selectedChildId: child?.id,
-              ),
+              holders: holdersOf(item: entry.item, children: kids, selectedChildId: child?.id),
               // Only a collection has members to count, and only with a child
               // picked is there a verb to say it with.
               //
@@ -136,14 +131,15 @@ class LibraryGrid extends ConsumerWidget {
                       session: session,
                       collection: entry.item,
                       child: child,
-                      whenSilent:
-                          LibraryTile.collectionCountBadge(context, entry.item),
+                      whenSilent: LibraryTile.collectionCountBadge(context, entry.item),
                     )
                   : null,
               suitability: suitabilityFor(
                 item: entry.item,
                 ladder: ladder,
                 childAge: childAge,
+                placed: placed,
+                titles: titles,
               ),
             ),
           ),

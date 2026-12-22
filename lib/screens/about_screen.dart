@@ -92,18 +92,14 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
               // The product name, not a translatable string — and a constant
               // rather than a literal, which `dev/verify.sh` requires.
               appClientName,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontFamily: 'Fredoka',
-                fontWeight: FontWeight.w600,
-              ),
+              style: theme.textTheme.headlineSmall?.copyWith(fontFamily: 'Fredoka', fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(height: 4),
           Center(
             child: Text(
               l10n.settingsVersion(appVersion),
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.outline),
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline),
             ),
           ),
           const SizedBox(height: 20),
@@ -111,11 +107,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
             child: FilledButton.tonalIcon(
               onPressed: _checking ? null : _checkForUpdates,
               icon: _checking
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
+                  ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.update),
               label: Text(l10n.aboutCheckUpdates),
             ),
@@ -124,42 +116,20 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
           const SizedBox(height: 8),
           const Divider(),
           _SectionHeading(l10n.aboutSectionLinks),
-          _LinkTile(
-            icon: Icons.menu_book_outlined,
-            label: l10n.aboutDocs,
-            url: '$sourceUrl/tree/main/docs',
-          ),
-          _LinkTile(
-            icon: Icons.code,
-            label: l10n.settingsSource,
-            url: sourceUrl,
-          ),
-          _LinkTile(
-            icon: Icons.bug_report_outlined,
-            label: l10n.aboutIssues,
-            url: '$sourceUrl/issues',
-          ),
-          _LinkTile(
-            icon: Icons.download_outlined,
-            label: l10n.aboutReleases,
-            url: '$sourceUrl/releases',
-          ),
-          _LinkTile(
-            icon: Icons.coffee_outlined,
-            label: l10n.aboutSupport,
-            url: supportUrl,
-          ),
+          _LinkTile(icon: Icons.menu_book_outlined, label: l10n.aboutDocs, url: '$sourceUrl/tree/main/docs'),
+          _LinkTile(icon: Icons.code, label: l10n.settingsSource, url: sourceUrl),
+          _LinkTile(icon: Icons.bug_report_outlined, label: l10n.aboutIssues, url: '$sourceUrl/issues'),
+          _LinkTile(icon: Icons.download_outlined, label: l10n.aboutReleases, url: '$sourceUrl/releases'),
+          _LinkTile(icon: Icons.coffee_outlined, label: l10n.aboutSupport, url: supportUrl),
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
-            child: Text(l10n.aboutSupportPays,
-                style: theme.textTheme.bodySmall),
+            child: Text(l10n.aboutSupportPays, style: theme.textTheme.bodySmall),
           ),
           const Divider(),
           _SectionHeading(l10n.aboutSectionLicences),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(l10n.settingsLicence,
-                style: theme.textTheme.bodyMedium),
+            child: Text(l10n.settingsLicence, style: theme.textTheme.bodyMedium),
           ),
           // The short list first, because it is the one anyone is looking for.
           // The full page below it is unchanged and still authoritative — this
@@ -167,14 +137,9 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
           ListTile(
             leading: const Icon(Icons.inventory_2_outlined),
             title: Text(l10n.aboutOurPackages),
-            subtitle:
-                Text(l10n.aboutOurPackagesCount(directDependencies.length)),
+            subtitle: Text(l10n.aboutOurPackagesCount(directDependencies.length)),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const LicencesScreen(),
-              ),
-            ),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LicencesScreen())),
           ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
@@ -195,8 +160,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Text(
               l10n.settingsNotAffiliated,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
         ],
@@ -213,9 +177,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
     _marktaps++;
     if (_marktaps < 5) return;
     _marktaps = 0;
-    unawaited(Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const GarfinTank()),
-    ));
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GarfinTank())));
   }
 
   /// One call, on a press, and never anywhere else.
@@ -243,11 +205,7 @@ class _SectionHeading extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Text(
-        title,
-        style: theme.textTheme.titleSmall
-            ?.copyWith(color: theme.colorScheme.primary),
-      ),
+      child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
     );
   }
 }
@@ -280,15 +238,10 @@ class _UpdateResult extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
       child: Column(
         children: [
-          Text(text,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium),
+          Text(text, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
           if (result.outcome == UpdateOutcome.available)
             if (result.url case final url?)
-              TextButton(
-                onPressed: () => openExternal(context, url),
-                child: Text(l10n.aboutOpenRelease),
-              ),
+              TextButton(onPressed: () => openExternal(context, url), child: Text(l10n.aboutOpenRelease)),
         ],
       ),
     );
@@ -296,11 +249,7 @@ class _UpdateResult extends StatelessWidget {
 }
 
 class _LinkTile extends StatelessWidget {
-  const _LinkTile({
-    required this.icon,
-    required this.label,
-    required this.url,
-  });
+  const _LinkTile({required this.icon, required this.label, required this.url});
 
   final IconData icon;
   final String label;

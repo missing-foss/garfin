@@ -52,12 +52,7 @@ void main() {
   final emma = JellyfinUser(
     id: 'id-Emma',
     name: 'Emma',
-    policy: const UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-emma'],
-      blockedTags: [],
-    ),
+    policy: const UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
   );
 
   group('a write moves the number, not just the grid', () {
@@ -68,11 +63,7 @@ void main() {
     /// The library page, then the tagged count. A later `fallback` stands in
     /// for the server having gained a tag, so the second refresh sees a
     /// different world rather than a scripted one.
-    Future<ProviderContainer> pumpScreen(
-      WidgetTester tester, {
-      required int total,
-      required int tagged,
-    }) async {
+    Future<ProviderContainer> pumpScreen(WidgetTester tester, {required int total, required int tagged}) async {
       // A phone-shaped surface. The default 800x600 puts a poster tile's
       // title at y=617 — off the bottom of the render tree — so tapping a tile
       // silently misses and the sheet never opens.
@@ -94,12 +85,7 @@ void main() {
           json: {
             'TotalRecordCount': total,
             'Items': [
-              <String, dynamic>{
-                'Id': 'item-1',
-                'Name': 'Paddington',
-                'Type': 'Movie',
-                'Tags': <String>[],
-              },
+              <String, dynamic>{'Id': 'item-1', 'Name': 'Paddington', 'Type': 'Movie', 'Tags': <String>[]},
             ],
           },
         )
@@ -114,39 +100,34 @@ void main() {
           (q) => q.containsKey('StartIndex') && q['StartIndex'] != 0,
           json: {'TotalRecordCount': total, 'Items': <Object>[]},
         )
-        ..onQuery('/Items', (q) => q.containsKey('tags'),
-            json: {'Items': <Object>[], 'TotalRecordCount': tagged})
+        ..onQuery('/Items', (q) => q.containsKey('tags'), json: {'Items': <Object>[], 'TotalRecordCount': tagged})
         ..fallback(json: {'Items': <Object>[], 'TotalRecordCount': 0});
 
-      final container = ProviderContainer(overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        deviceIdentityProvider.overrideWithValue(
-          const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-        ),
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(
-            identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
-            adapter: server,
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          deviceIdentityProvider.overrideWithValue(const DeviceIdentity(deviceId: 'd', deviceName: 't')),
+          jellyfinApiFactoryProvider.overrideWithValue(
+            JellyfinApiFactory(
+              identity: const DeviceIdentity(deviceId: 'd', deviceName: 't'),
+              adapter: server,
+            ),
           ),
-        ),
-        rosterFromOverview(session),
-        kidsOverviewProvider(session).overrideWith(
-          (ref) async => KidsOverview(
-            shortlisted: [
-              KidSummary(user: emma),
-            ],
-            withoutShortlist: const [],
+          rosterFromOverview(session),
+          kidsOverviewProvider(session).overrideWith(
+            (ref) async => KidsOverview(
+              shortlisted: [KidSummary(user: emma)],
+              withoutShortlist: const [],
+            ),
           ),
-        ),
-        parentalRatingLadderProvider(session)
-            .overrideWith((ref) async => const ParentalRatingLadder.empty()),
-        // The Library warms the collection index, and its listing would be
-        // answered by the scripted `/Items` replies above — an empty page
-        // claiming a total, which the index now rightly refuses as a listing
-        // that stopped short. Not what these tests are about.
-        collectionIndexProvider(session)
-            .overrideWith((ref) async => const CollectionIndex.empty()),
-      ]);
+          parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
+          // The Library warms the collection index, and its listing would be
+          // answered by the scripted `/Items` replies above — an empty page
+          // claiming a total, which the index now rightly refuses as a listing
+          // that stopped short. Not what these tests are about.
+          collectionIndexProvider(session).overrideWith((ref) async => const CollectionIndex.empty()),
+        ],
+      );
       addTearDown(container.dispose);
       await container.read(kidsOverviewProvider(session).future);
       container.read(pickingForProvider.notifier).select(emma.id);
@@ -175,32 +156,29 @@ void main() {
 
     testWidgets('giving a child a title changes the line', (tester) async {
       final container = await pumpScreen(tester, total: 400, tagged: 24);
-      expect(find.text("376 things Emma hasn't got yet"), findsOneWidget);
+      expect(find.text("376 titles Emma hasn't got yet"), findsOneWidget);
 
       // A real write through the real repository: fresh GET, mutate `Tags`,
       // post the whole object back (ground rule 2).
       server
-        ..on('/Users/admin-1/Items/item-1', json: {
-          'Id': 'item-1',
-          'Name': 'Paddington',
-          'Type': 'Movie',
-          'Tags': <String>[],
-        })
+        ..on(
+          '/Users/admin-1/Items/item-1',
+          json: {'Id': 'item-1', 'Name': 'Paddington', 'Type': 'Movie', 'Tags': <String>[]},
+        )
         ..on('/Items/item-1', json: {})
         // The world after the write: the library still holds 400 items and one
         // more of them now carries Emma's label. Registered last, so it wins.
-        ..onQuery('/Items', (q) => q.containsKey('tags'),
-            json: {'Items': <Object>[], 'TotalRecordCount': 25});
+        ..onQuery('/Items', (q) => q.containsKey('tags'), json: {'Items': <Object>[], 'TotalRecordCount': 25});
 
       // **`runAsync`, not a bare await.** `testWidgets` runs in a fake-async
       // zone where timers only advance on `pump`, and the write path is real
       // async — awaiting it directly hangs the test rather than failing it.
       await tester.runAsync(
-        () => container.read(assignRepositoryProvider(session)).apply(
+        () => container
+            .read(assignRepositoryProvider(session))
+            .apply(
               itemId: 'item-1',
-              diff: TagDiff([
-                TagChange(child: emma, label: 'kids-emma', adding: true),
-              ]),
+              diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
             ),
       );
 
@@ -213,29 +191,29 @@ void main() {
         await tester.pump(const Duration(milliseconds: 20));
       }
 
-      expect(find.text("375 things Emma hasn't got yet"), findsOneWidget,
-          reason: 'the count did not re-run after the write');
-      expect(find.text("376 things Emma hasn't got yet"), findsNothing);
+      expect(
+        find.text("375 titles Emma hasn't got yet"),
+        findsOneWidget,
+        reason: 'the count did not re-run after the write',
+      );
+      expect(find.text("376 titles Emma hasn't got yet"), findsNothing);
     });
 
-    testWidgets('the assign sheet itself refreshes the line after Apply',
-        (tester) async {
+    testWidgets('the assign sheet itself refreshes the line after Apply', (tester) async {
       // The review's second finding: the write test above bumps the revision
       // itself, so it pins "a bump re-runs the count" and not "the sheet
       // bumps" — delete `refreshLibrary` from the sheet and it still passes.
       // This drives the real sheet: tap the tile, toggle Emma, Apply, and read
       // the line, with nothing in the test touching the refresh.
       await pumpScreen(tester, total: 400, tagged: 24);
-      expect(find.text("376 things Emma hasn't got yet"), findsOneWidget);
+      expect(find.text("376 titles Emma hasn't got yet"), findsOneWidget);
 
       // What the sheet asks for on top of the grid's own queries.
       server
-        ..on('/Users/admin-1/Items/item-1', json: {
-          'Id': 'item-1',
-          'Name': 'Paddington',
-          'Type': 'Movie',
-          'Tags': <String>[],
-        })
+        ..on(
+          '/Users/admin-1/Items/item-1',
+          json: {'Id': 'item-1', 'Name': 'Paddington', 'Type': 'Movie', 'Tags': <String>[]},
+        )
         ..on('/Items/item-1', json: {})
         ..onQuery(
           '/Items',
@@ -248,12 +226,10 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 20));
       }
-      expect(find.byType(SwitchListTile), findsOneWidget,
-          reason: 'the sheet did not open with Emma on it');
+      expect(find.byType(SwitchListTile), findsOneWidget, reason: 'the sheet did not open with Emma on it');
 
       // The world the write creates: one more item carries her label.
-      server.onQuery('/Items', (q) => q.containsKey('tags'),
-          json: {'Items': <Object>[], 'TotalRecordCount': 25});
+      server.onQuery('/Items', (q) => q.containsKey('tags'), json: {'Items': <Object>[], 'TotalRecordCount': 25});
 
       await tester.tap(find.byType(SwitchListTile));
       await tester.pump();
@@ -263,8 +239,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
 
-      expect(find.text("375 things Emma hasn't got yet"), findsOneWidget,
-          reason: 'the sheet wrote and the line did not move');
+      expect(
+        find.text("375 titles Emma hasn't got yet"),
+        findsOneWidget,
+        reason: 'the sheet wrote and the line did not move',
+      );
 
       // The result toast lives for eight seconds (#65); let it go rather than
       // ending the test on a live timer.
@@ -272,8 +251,7 @@ void main() {
       await tester.pump(const Duration(seconds: 9));
     });
 
-    testWidgets('a refresh does not blank the grid to a spinner',
-        (tester) async {
+    testWidgets('a refresh does not blank the grid to a spinner', (tester) async {
       // Raised in review of this PR, and it is a real cost of the design:
       // swapping `invalidate` for a watched dependency is **not** behaviour
       // -neutral in Riverpod. An invalidation emits `AsyncData(prev,
@@ -289,10 +267,8 @@ void main() {
       container.read(libraryRevisionProvider.notifier).bump();
       await tester.pump();
 
-      expect(find.byType(CircularProgressIndicator), findsNothing,
-          reason: 'the grid blanked while reloading');
-      expect(find.text('Paddington'), findsOneWidget,
-          reason: 'the tiles the parent was looking at disappeared');
+      expect(find.byType(CircularProgressIndicator), findsNothing, reason: 'the grid blanked while reloading');
+      expect(find.text('Paddington'), findsOneWidget, reason: 'the tiles the parent was looking at disappeared');
 
       // Let the refetch this test deliberately caught mid-flight finish, or
       // the test ends with a live timer and fails for that instead.
@@ -302,8 +278,7 @@ void main() {
       }
     });
 
-    testWidgets('one refresh moves both numbers, never one of them',
-        (tester) async {
+    testWidgets('one refresh moves both numbers, never one of them', (tester) async {
       // The reason this is a single signal rather than two invalidations side
       // by side: a line that subtracts a count taken now from a total taken
       // before the write is as wrong as one that never refreshed, and looks
@@ -320,16 +295,11 @@ void main() {
         isNotEmpty,
         reason: 'the grid did not reload',
       );
-      expect(
-        after.where((r) => r.queryParameters.containsKey('tags')),
-        isNotEmpty,
-        reason: 'the count did not reload',
-      );
+      expect(after.where((r) => r.queryParameters.containsKey('tags')), isNotEmpty, reason: 'the count did not reload');
     });
   });
 
-  testWidgets('refreshLibrary is that bump, from a widget\'s own ref',
-      (tester) async {
+  testWidgets('refreshLibrary is that bump, from a widget\'s own ref', (tester) async {
     // The helper the call sites use, exercised through a real `WidgetRef`
     // rather than assumed equivalent to the notifier the tests above drive.
     final container = ProviderContainer();
@@ -339,10 +309,12 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: Consumer(builder: (context, ref, _) {
-          captured = ref;
-          return const SizedBox.shrink();
-        }),
+        child: Consumer(
+          builder: (context, ref, _) {
+            captured = ref;
+            return const SizedBox.shrink();
+          },
+        ),
       ),
     );
 
@@ -378,20 +350,21 @@ void main() {
       final offenders = <String>[];
       for (final file in sources) {
         final text = file.readAsStringSync();
-        for (final name in const [
-          'libraryControllerProvider',
-          'taggedItemCountProvider',
-        ]) {
+        for (final name in const ['libraryControllerProvider', 'taggedItemCountProvider']) {
           if (text.contains('invalidate($name')) {
             offenders.add('${file.path}: invalidate($name…)');
           }
         }
       }
 
-      expect(offenders, isEmpty,
-          reason: 'refresh the Library with refreshLibrary(ref), which moves '
-              'the grid and the count together — naming one of them at a call '
-              'site is how the other gets forgotten');
+      expect(
+        offenders,
+        isEmpty,
+        reason:
+            'refresh the Library with refreshLibrary(ref), which moves '
+            'the grid and the count together — naming one of them at a call '
+            'site is how the other gets forgotten',
+      );
     });
   });
 }

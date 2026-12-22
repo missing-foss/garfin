@@ -50,8 +50,7 @@ abstract class DeviceUnlock {
 }
 
 class LocalDeviceUnlock implements DeviceUnlock {
-  LocalDeviceUnlock([LocalAuthentication? auth])
-      : _auth = auth ?? LocalAuthentication();
+  LocalDeviceUnlock([LocalAuthentication? auth]) : _auth = auth ?? LocalAuthentication();
 
   final LocalAuthentication _auth;
 
@@ -127,29 +126,23 @@ class LocalDeviceUnlock implements DeviceUnlock {
   /// demand, and the switch is exhaustive so a plugin upgrade that adds a code
   /// fails the analyzer rather than falling through to something wrong.
   @visibleForTesting
-  static UnlockOutcome mapExceptionCode(LocalAuthExceptionCode code) =>
-      switch (code) {
-        LocalAuthExceptionCode.noCredentialsSet => UnlockOutcome.cannotEnforce,
-        LocalAuthExceptionCode.userCanceled ||
-        LocalAuthExceptionCode.systemCanceled ||
-        LocalAuthExceptionCode.timeout =>
-          UnlockOutcome.cancelled,
-        LocalAuthExceptionCode.temporaryLockout =>
-          UnlockOutcome.temporarilyLockedOut,
-        LocalAuthExceptionCode.biometricLockout =>
-          UnlockOutcome.biometricLockedOut,
-        // With a device credential allowed, none of these should end the
-        // attempt — but if the platform reports one anyway, "try again" is both
-        // true and the only useful thing to offer.
-        LocalAuthExceptionCode.noBiometricsEnrolled ||
-        LocalAuthExceptionCode.noBiometricHardware ||
-        LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable ||
-        LocalAuthExceptionCode.userRequestedFallback ||
-        LocalAuthExceptionCode.authInProgress =>
-          UnlockOutcome.failed,
-        LocalAuthExceptionCode.uiUnavailable ||
-        LocalAuthExceptionCode.deviceError ||
-        LocalAuthExceptionCode.unknownError =>
-          UnlockOutcome.error,
-      };
+  static UnlockOutcome mapExceptionCode(LocalAuthExceptionCode code) => switch (code) {
+    LocalAuthExceptionCode.noCredentialsSet => UnlockOutcome.cannotEnforce,
+    LocalAuthExceptionCode.userCanceled ||
+    LocalAuthExceptionCode.systemCanceled ||
+    LocalAuthExceptionCode.timeout => UnlockOutcome.cancelled,
+    LocalAuthExceptionCode.temporaryLockout => UnlockOutcome.temporarilyLockedOut,
+    LocalAuthExceptionCode.biometricLockout => UnlockOutcome.biometricLockedOut,
+    // With a device credential allowed, none of these should end the
+    // attempt — but if the platform reports one anyway, "try again" is both
+    // true and the only useful thing to offer.
+    LocalAuthExceptionCode.noBiometricsEnrolled ||
+    LocalAuthExceptionCode.noBiometricHardware ||
+    LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable ||
+    LocalAuthExceptionCode.userRequestedFallback ||
+    LocalAuthExceptionCode.authInProgress => UnlockOutcome.failed,
+    LocalAuthExceptionCode.uiUnavailable ||
+    LocalAuthExceptionCode.deviceError ||
+    LocalAuthExceptionCode.unknownError => UnlockOutcome.error,
+  };
 }

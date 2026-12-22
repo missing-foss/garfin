@@ -33,14 +33,10 @@ const sessionToastDuration = Duration(seconds: 8);
 /// No action, so no `persist` to set: the framework defaults it to
 /// `action != null`, which is what kept the one action-bearing toast in the app
 /// on screen forever (#65). Content-only toasts were never affected.
-SnackBar sessionResultToast({
-  required String pending,
-  required Future<String?> resolved,
-}) =>
-    SnackBar(
-      content: _FillingText(pending: pending, resolved: resolved),
-      duration: sessionToastDuration,
-    );
+SnackBar sessionResultToast({required String pending, required Future<String?> resolved}) => SnackBar(
+  content: _FillingText(pending: pending, resolved: resolved),
+  duration: sessionToastDuration,
+);
 
 class _FillingText extends StatelessWidget {
   const _FillingText({required this.pending, required this.resolved});
@@ -50,9 +46,9 @@ class _FillingText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<String?>(
-        future: resolved,
-        // Still waiting and "resolved to nothing worth saying" are the same
-        // case here, and both are already covered by the sentence on screen.
-        builder: (context, snapshot) => Text(snapshot.data ?? pending),
-      );
+    future: resolved,
+    // Still waiting and "resolved to nothing worth saying" are the same
+    // case here, and both are already covered by the sentence on screen.
+    builder: (context, snapshot) => Text(snapshot.data ?? pending),
+  );
 }

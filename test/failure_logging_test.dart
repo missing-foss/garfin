@@ -43,13 +43,10 @@ void main() {
 
   ProviderContainer failing() {
     const identity = DeviceIdentity(deviceId: 'd', deviceName: 't');
-    final server = FakeJellyfinServer()
-      ..fallback(json: <String, dynamic>{}, status: 500);
+    final server = FakeJellyfinServer()..fallback(json: <String, dynamic>{}, status: 500);
     final c = ProviderContainer(
       overrides: [
-        jellyfinApiFactoryProvider.overrideWithValue(
-          JellyfinApiFactory(identity: identity, adapter: server),
-        ),
+        jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
       ],
       retry: (_, _) => null,
     );
@@ -60,47 +57,27 @@ void main() {
   List<String> messages() => [for (final r in records) r.message];
 
   for (final (name, read, logged) in <(String, Future<Object?> Function(ProviderContainer), String)>[
-    (
-      'the ratings ladder',
-      (c) => c.read(parentalRatingLadderProvider(session).future),
-      'parental ratings unavailable',
-    ),
-    (
-      'the country list',
-      (c) => c.read(countriesProvider(session).future),
-      'countries unavailable',
-    ),
-    (
-      'the genres',
-      (c) => c.read(libraryGenresProvider(session).future),
-      'genres unavailable',
-    ),
-    (
-      'the decades',
-      (c) => c.read(libraryDecadesProvider(session).future),
-      'years unavailable',
-    ),
+    ('the ratings ladder', (c) => c.read(parentalRatingLadderProvider(session).future), 'parental ratings unavailable'),
+    ('the country list', (c) => c.read(countriesProvider(session).future), 'countries unavailable'),
+    ('the genres', (c) => c.read(libraryGenresProvider(session).future), 'genres unavailable'),
+    ('the decades', (c) => c.read(libraryDecadesProvider(session).future), 'years unavailable'),
   ]) {
     test('$name falls back to empty, and says why', () async {
       await read(failing());
 
       final line = messages().where((m) => m.contains(logged));
       expect(line, hasLength(1), reason: messages().join('\n'));
-      expect(line.single, contains('JellyfinException'),
-          reason: 'the type, as at every other log site');
+      expect(line.single, contains('JellyfinException'), reason: 'the type, as at every other log site');
     });
   }
 
-  test('a search name that cannot be resolved falls back, and says why',
-      () async {
+  test('a search name that cannot be resolved falls back, and says why', () async {
     final c = failing();
-    c.read(libraryFiltersProvider.notifier).set(const LibraryFilters(
-          searchTerm: 'Tautou',
-          searchScope: SearchScope.castAndCrew,
-        ));
+    c
+        .read(libraryFiltersProvider.notifier)
+        .set(const LibraryFilters(searchTerm: 'Tautou', searchScope: SearchScope.castAndCrew));
 
-    final resolved =
-        await c.read(resolvedLibraryFiltersProvider(session).future);
+    final resolved = await c.read(resolvedLibraryFiltersProvider(session).future);
 
     expect(resolved.resolvedSearchValue, isNull);
     final line = messages().where((m) => m.contains('search name unresolved'));
@@ -111,21 +88,16 @@ void main() {
   test("the Kids screen's ratings ladder falls back, and says why", () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     const identity = DeviceIdentity(deviceId: 'd', deviceName: 't');
-    final server = FakeJellyfinServer()
-      ..fallback(json: <String, dynamic>{}, status: 500);
+    final server = FakeJellyfinServer()..fallback(json: <String, dynamic>{}, status: 500);
     final repository = KidsRepository(
-      api: JellyfinApiFactory(identity: identity, adapter: server)
-          .create(baseUrl: session.serverUrl),
+      api: JellyfinApiFactory(identity: identity, adapter: server).create(baseUrl: session.serverUrl),
       birthYears: BirthYearStore(await SharedPreferences.getInstance()),
       serverUrl: session.serverUrl,
     );
 
-    await repository.load(
-      const KidsRoster(shortlisted: [], withoutShortlist: []),
-    );
+    await repository.load(const KidsRoster(shortlisted: [], withoutShortlist: []));
 
-    final line =
-        messages().where((m) => m.contains('parental ratings unavailable'));
+    final line = messages().where((m) => m.contains('parental ratings unavailable'));
     expect(line, hasLength(1), reason: messages().join('\n'));
     expect(line.single, contains('JellyfinException'));
   });

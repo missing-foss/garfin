@@ -12,6 +12,7 @@ import 'package:garfin/providers/app_providers.dart';
 import 'package:garfin/providers/auth_providers.dart';
 import 'package:garfin/repositories/auth_repository.dart';
 import 'package:garfin/repositories/birth_year_store.dart';
+import 'package:garfin/repositories/suggestion_choices_store.dart';
 import 'package:garfin/repositories/device_identity.dart';
 import 'package:garfin/repositories/jellyfin_api.dart';
 import 'package:garfin/repositories/jellyfin_exception.dart';
@@ -42,48 +43,40 @@ void main() {
 
   group('an untrusted certificate', () {
     test('is its own kind, not "unreachable"', () async {
-      server.onQuery('/Users/Me', (_) => true,
-          failWith: DioExceptionType.badCertificate);
-      final api = JellyfinApiFactory(identity: identity, adapter: server)
-          .create(baseUrl: 'https://host', readToken: () => 'token');
+      server.onQuery('/Users/Me', (_) => true, failWith: DioExceptionType.badCertificate);
+      final api = JellyfinApiFactory(
+        identity: identity,
+        adapter: server,
+      ).create(baseUrl: 'https://host', readToken: () => 'token');
 
       await expectLater(
         api.currentUser(),
-        throwsA(isA<JellyfinException>().having(
-            (e) => e.kind, 'kind', JellyfinErrorKind.untrustedCertificate)),
+        throwsA(isA<JellyfinException>().having((e) => e.kind, 'kind', JellyfinErrorKind.untrustedCertificate)),
       );
     });
 
     test('says what to do about it', () async {
       final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-      final text = jellyfinErrorText(
-        l10n,
-        const JellyfinException(JellyfinErrorKind.untrustedCertificate),
-      );
+      final text = jellyfinErrorText(l10n, const JellyfinException(JellyfinErrorKind.untrustedCertificate));
       expect(text, contains('http://'));
       expect(text, contains('certificate'));
     });
 
     test('keeps a stored session signed in, and says so', () async {
-      FlutterSecureStorage.setMockInitialValues(
-        <String, String>{'jellyfin_access_token': 'token-abc'},
-      );
+      FlutterSecureStorage.setMockInitialValues(<String, String>{'jellyfin_access_token': 'token-abc'});
       SharedPreferences.setMockInitialValues(<String, Object>{
         'server_url': serverUrl,
         'user_id': 'admin-1',
         'user_name': 'Alex',
       });
       final prefs = await SharedPreferences.getInstance();
-      server.onQuery('/Users/Me', (_) => true,
-          failWith: DioExceptionType.badCertificate);
+      server.onQuery('/Users/Me', (_) => true, failWith: DioExceptionType.badCertificate);
       final c = ProviderContainer(
         retry: (_, _) => null,
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           deviceIdentityProvider.overrideWithValue(identity),
-          jellyfinApiFactoryProvider.overrideWithValue(
-            JellyfinApiFactory(identity: identity, adapter: server),
-          ),
+          jellyfinApiFactoryProvider.overrideWithValue(JellyfinApiFactory(identity: identity, adapter: server)),
         ],
       );
       addTearDown(c.dispose);
@@ -93,8 +86,7 @@ void main() {
 
       final state = c.read(authControllerProvider).value;
       expect(state, isA<AuthSignedIn>());
-      expect((state! as AuthSignedIn).offlineReason?.kind,
-          JellyfinErrorKind.untrustedCertificate);
+      expect((state! as AuthSignedIn).offlineReason?.kind, JellyfinErrorKind.untrustedCertificate);
     });
   });
 
@@ -106,8 +98,7 @@ void main() {
       expect(isTestedServerVersion('12.1.3'), isTrue);
       expect(isTestedServerVersion('10.10.7'), isFalse);
       expect(isTestedServerVersion('13.0.0'), isFalse);
-      expect(isTestedServerVersion('not a version'), isNull,
-          reason: 'unknown, which says nothing');
+      expect(isTestedServerVersion('not a version'), isNull, reason: 'unknown, which says nothing');
       expect(isTestedServerVersion(null), isNull);
     });
 
@@ -117,31 +108,27 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       server
         ..on('/Users/AuthenticateByName', json: authResultJson())
-        ..onQuery('/System/Info/Public', (_) => true,
-            json: <String, dynamic>{'Version': version});
+        ..onQuery('/System/Info/Public', (_) => true, json: <String, dynamic>{'Version': version});
       final repository = AuthRepository(
         apiFactory: JellyfinApiFactory(identity: identity, adapter: server),
         tokenStore: const SecureTokenStore(FlutterSecureStorage()),
         settings: ServerSettingsStore(prefs),
         birthYears: BirthYearStore(prefs),
+        suggestionChoices: SuggestionChoicesStore(prefs),
       );
       final records = <LogRecord>[];
       Logger.root.level = Level.ALL;
       final sub = Logger.root.onRecord.listen(records.add);
       addTearDown(sub.cancel);
 
-      final session = await repository.signInWithPassword(
-        serverUrl: serverUrl,
-        username: 'alex',
-        password: 'pw',
-      );
+      final session = await repository.signInWithPassword(serverUrl: serverUrl, username: 'alex', password: 'pw');
       expect(session.accessToken, isNotEmpty, reason: 'never a gate');
       await pumpEventQueue();
       return records;
     }
 
-    bool warnsAboutVersion(List<LogRecord> records) => records.any((r) =>
-        r.level == Level.WARNING && r.message.contains('outside the tested'));
+    bool warnsAboutVersion(List<LogRecord> records) =>
+        records.any((r) => r.level == Level.WARNING && r.message.contains('outside the tested'));
 
     test('an untested version signs in, with a warning in the log', () async {
       expect(warnsAboutVersion(await signInTo('10.10.7')), isTrue);
@@ -154,25 +141,24 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       server
         ..on('/Users/AuthenticateByName', json: authResultJson())
-        ..onQuery('/System/Info/Public', (_) => true,
-            json: <String, dynamic>{'Version': '10.10.7'},
-            delay: const Duration(seconds: 3));
+        ..onQuery(
+          '/System/Info/Public',
+          (_) => true,
+          json: <String, dynamic>{'Version': '10.10.7'},
+          delay: const Duration(seconds: 3),
+        );
       final repository = AuthRepository(
         apiFactory: JellyfinApiFactory(identity: identity, adapter: server),
         tokenStore: const SecureTokenStore(FlutterSecureStorage()),
         settings: ServerSettingsStore(prefs),
         birthYears: BirthYearStore(prefs),
+        suggestionChoices: SuggestionChoicesStore(prefs),
       );
 
       final watch = Stopwatch()..start();
-      await repository.signInWithPassword(
-        serverUrl: serverUrl,
-        username: 'alex',
-        password: 'pw',
-      );
+      await repository.signInWithPassword(serverUrl: serverUrl, username: 'alex', password: 'pw');
       expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
-      expect(prefs.getString('user_id'), isNotNull,
-          reason: 'the session is stored before the version is known');
+      expect(prefs.getString('user_id'), isNotNull, reason: 'the session is stored before the version is known');
       // Let the slow read finish before the test ends.
       await Future<void>.delayed(const Duration(seconds: 4));
     });

@@ -49,9 +49,9 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          kidsOverviewProvider(session).overrideWith(
-            (ref) async => const KidsOverview(shortlisted: [], withoutShortlist: <UnshortlistedUser>[]),
-          ),
+          kidsOverviewProvider(
+            session,
+          ).overrideWith((ref) async => const KidsOverview(shortlisted: [], withoutShortlist: <UnshortlistedUser>[])),
           parentalRatingLadderProvider(session).overrideWith((ref) async => const ParentalRatingLadder.empty()),
         ],
         child: MaterialApp(
@@ -67,8 +67,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder tile(String id) =>
-      find.byWidgetPredicate((w) => w is LibraryTile && w.entry.item.id == id);
+  Finder tile(String id) => find.byWidgetPredicate((w) => w is LibraryTile && w.entry.item.id == id);
 
   for (final locale in AppLocalizations.supportedLocales) {
     testWidgets('in ${locale.toLanguageTag()}, a film is a button that opens who gets it', (tester) async {

@@ -63,17 +63,15 @@ class AppSettingsStore {
   static const _librarySortKey = 'looks_library_sort';
   static const _librarySortDescendingKey = 'looks_library_sort_descending';
 
-  CollectionPrompt get collectionPrompt => switch (
-          _prefs.getString(_collectionPromptKey)) {
-        'always' => CollectionPrompt.always,
-        'never' => CollectionPrompt.never,
-        // Anything else, including a value written by a later version, means
-        // ask — the answer that takes no decision on the parent's behalf.
-        _ => CollectionPrompt.ask,
-      };
+  CollectionPrompt get collectionPrompt => switch (_prefs.getString(_collectionPromptKey)) {
+    'always' => CollectionPrompt.always,
+    'never' => CollectionPrompt.never,
+    // Anything else, including a value written by a later version, means
+    // ask — the answer that takes no decision on the parent's behalf.
+    _ => CollectionPrompt.ask,
+  };
 
-  Future<void> setCollectionPrompt(CollectionPrompt value) =>
-      _prefs.setString(_collectionPromptKey, value.name);
+  Future<void> setCollectionPrompt(CollectionPrompt value) => _prefs.setString(_collectionPromptKey, value.name);
 
   /// Whether to ask Jellyfin to re-read an item's metadata after a write.
   ///
@@ -84,8 +82,7 @@ class AppSettingsStore {
   /// which cannot.
   bool get refreshAfterWrite => _prefs.getBool(_refreshAfterWriteKey) ?? false;
 
-  Future<void> setRefreshAfterWrite(bool value) =>
-      _prefs.setBool(_refreshAfterWriteKey, value);
+  Future<void> setRefreshAfterWrite(bool value) => _prefs.setBool(_refreshAfterWriteKey, value);
 
   /// Whether the window may be captured — screenshots, screen recording and
   /// mirroring.
@@ -97,60 +94,52 @@ class AppSettingsStore {
   /// window can be captured while it is on screen. See `SECURITY.md`.
   bool get allowScreenshots => _prefs.getBool(_allowScreenshotsKey) ?? false;
 
-  Future<void> setAllowScreenshots(bool value) =>
-      _prefs.setBool(_allowScreenshotsKey, value);
+  Future<void> setAllowScreenshots(bool value) => _prefs.setBool(_allowScreenshotsKey, value);
 
   /// On by default: `docs/DECISIONS.md` § Product shape — hiding already-shared
   /// titles turns the grid into a to-do list rather than an inventory.
   bool get hideShared => _prefs.getBool(_hideSharedKey) ?? true;
 
-  Future<void> setHideShared(bool value) =>
-      _prefs.setBool(_hideSharedKey, value);
+  Future<void> setHideShared(bool value) => _prefs.setBool(_hideSharedKey, value);
 
   /// Dark by default. The app is used in the evening, on a sofa.
   ThemeMode get themeMode => switch (_prefs.getString(_themeModeKey)) {
-        'system' => ThemeMode.system,
-        'light' => ThemeMode.light,
-        _ => ThemeMode.dark,
-      };
+    'system' => ThemeMode.system,
+    'light' => ThemeMode.light,
+    _ => ThemeMode.dark,
+  };
 
-  Future<void> setThemeMode(ThemeMode value) =>
-      _prefs.setString(_themeModeKey, value.name);
+  Future<void> setThemeMode(ThemeMode value) => _prefs.setString(_themeModeKey, value.name);
 
   /// Material You where the platform offers it. On by default — `docs/ENGINEERING.md`
   /// § Stack asks for `DynamicColorBuilder`, and this is how it is turned off
   /// by someone who would rather have the brand seed.
   bool get dynamicColour => _prefs.getBool(_dynamicColourKey) ?? true;
 
-  Future<void> setDynamicColour(bool value) =>
-      _prefs.setBool(_dynamicColourKey, value);
+  Future<void> setDynamicColour(bool value) => _prefs.setBool(_dynamicColourKey, value);
 
   PosterSize get posterSize => switch (_prefs.getString(_posterSizeKey)) {
-        'large' => PosterSize.large,
-        'small' => PosterSize.small,
-        _ => PosterSize.regular,
-      };
+    'large' => PosterSize.large,
+    'small' => PosterSize.small,
+    _ => PosterSize.regular,
+  };
 
-  Future<void> setPosterSize(PosterSize value) =>
-      _prefs.setString(_posterSizeKey, value.name);
+  Future<void> setPosterSize(PosterSize value) => _prefs.setString(_posterSizeKey, value.name);
 
   /// Name, because that is what every install has done until now.
   ///
   /// The setting is additive: nobody's grid changes until they change it.
   LibrarySort get librarySort => switch (_prefs.getString(_librarySortKey)) {
-        'dateAdded' => LibrarySort.dateAdded,
-        'releaseDate' => LibrarySort.releaseDate,
-        _ => LibrarySort.name,
-      };
+    'dateAdded' => LibrarySort.dateAdded,
+    'releaseDate' => LibrarySort.releaseDate,
+    _ => LibrarySort.name,
+  };
 
-  Future<void> setLibrarySort(LibrarySort value) =>
-      _prefs.setString(_librarySortKey, value.name);
+  Future<void> setLibrarySort(LibrarySort value) => _prefs.setString(_librarySortKey, value.name);
 
-  bool get librarySortDescending =>
-      _prefs.getBool(_librarySortDescendingKey) ?? false;
+  bool get librarySortDescending => _prefs.getBool(_librarySortDescendingKey) ?? false;
 
-  Future<void> setLibrarySortDescending({required bool value}) =>
-      _prefs.setBool(_librarySortDescendingKey, value);
+  Future<void> setLibrarySortDescending({required bool value}) => _prefs.setBool(_librarySortDescendingKey, value);
 }
 
 /// The server sort key for [sort].
@@ -163,10 +152,10 @@ class AppSettingsStore {
 /// library has dates and falls back to the year parsed out of the file name
 /// where it does not, which `ProductionYear` cannot do in the other direction.
 String librarySortBy(LibrarySort sort) => switch (sort) {
-      LibrarySort.dateAdded => 'DateCreated',
-      LibrarySort.releaseDate => 'PremiereDate',
-      LibrarySort.name => 'SortName',
-    };
+  LibrarySort.dateAdded => 'DateCreated',
+  LibrarySort.releaseDate => 'PremiereDate',
+  LibrarySort.name => 'SortName',
+};
 
 /// Ascending unless [descending].
 ///
@@ -174,8 +163,7 @@ String librarySortBy(LibrarySort sort) => switch (sort) {
 /// bottom descending, ordered by name within the group in both directions —
 /// measured, and the reason a collection clumps with the other collections
 /// under release date rather than being given a date it does not have.
-String librarySortOrder({required bool descending}) =>
-    descending ? 'Descending' : 'Ascending';
+String librarySortOrder({required bool descending}) => descending ? 'Descending' : 'Ascending';
 
 /// How wide a poster should aim to be at [size], in logical pixels.
 ///
@@ -233,7 +221,7 @@ String librarySortOrder({required bool descending}) =>
 /// one. It does mean `docs/UI-SPEC.md`'s old "2 columns under 400dp" now
 /// effectively reads "under about 406dp", which is written down there.
 double posterTargetWidth(PosterSize size) => switch (size) {
-      PosterSize.large => 360,
-      PosterSize.regular => 175,
-      PosterSize.small => 112,
-    };
+  PosterSize.large => 360,
+  PosterSize.regular => 175,
+  PosterSize.small => 112,
+};

@@ -67,18 +67,13 @@ class BatchResultNotice extends StatelessWidget {
                 child: Text(
                   // Only a pure addition is undone by *removing*. Anything else
                   // puts labels back on, and the button must say so.
-                  diff.direction == DiffDirection.added
-                      ? l10n.assignBatchRemoveAll
-                      : l10n.assignBatchPutBack,
+                  diff.direction == DiffDirection.added ? l10n.assignBatchRemoveAll : l10n.assignBatchPutBack,
                 ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: FilledButton(
-                onPressed: enabled ? onFinish : null,
-                child: Text(l10n.assignBatchFinish),
-              ),
+              child: FilledButton(onPressed: enabled ? onFinish : null, child: Text(l10n.assignBatchFinish)),
             ),
           ],
         ),
@@ -96,8 +91,7 @@ class BatchResultNotice extends StatelessWidget {
     }
     return switch (diff.direction) {
       DiffDirection.added => l10n.assignBatchSetIncompleteAdded(outcome.total),
-      DiffDirection.removed =>
-        l10n.assignBatchSetIncompleteRemoved(outcome.total),
+      DiffDirection.removed => l10n.assignBatchSetIncompleteRemoved(outcome.total),
       DiffDirection.mixed => l10n.assignBatchSetIncomplete(outcome.total),
     };
   }

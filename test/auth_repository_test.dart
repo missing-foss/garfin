@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:garfin/models/auth_session.dart';
 import 'package:garfin/repositories/auth_repository.dart';
 import 'package:garfin/repositories/birth_year_store.dart';
+import 'package:garfin/repositories/suggestion_choices_store.dart';
 import 'package:garfin/repositories/device_identity.dart';
 import 'package:garfin/repositories/jellyfin_api.dart';
 import 'package:garfin/repositories/jellyfin_exception.dart';
@@ -45,33 +46,24 @@ void main() {
       tokenStore: const SecureTokenStore(FlutterSecureStorage()),
       settings: ServerSettingsStore(prefs),
       birthYears: BirthYearStore(prefs),
+      suggestionChoices: SuggestionChoicesStore(prefs),
     );
   }
 
   setUp(setUpRepository);
 
   group('ground rule 7 — administrator required', () {
-    test('a non-admin account is refused, and nothing is written down',
-        () async {
+    test('a non-admin account is refused, and nothing is written down', () async {
       server.on(
         '/Users/AuthenticateByName',
-        json: authResultJson(
-          token: 'token-for-a-child',
-          name: 'Emma',
-          isAdministrator: false,
-        ),
+        json: authResultJson(token: 'token-for-a-child', name: 'Emma', isAdministrator: false),
       );
 
       await expectLater(
-        repository.signInWithPassword(
-          serverUrl: serverUrl,
-          username: 'emma',
-          password: 'hunter2',
-        ),
+        repository.signInWithPassword(serverUrl: serverUrl, username: 'emma', password: 'hunter2'),
         throwsA(
           isA<JellyfinException>()
-              .having((e) => e.kind, 'kind',
-                  JellyfinErrorKind.notAdministrator)
+              .having((e) => e.kind, 'kind', JellyfinErrorKind.notAdministrator)
               // The name goes into the message so the refusal names the account
               // that was refused, rather than reading as a generic failure.
               .having((e) => e.detail, 'detail', 'Emma'),
@@ -83,10 +75,7 @@ void main() {
       // would leave the next launch restoring a session Garfin cannot use.
       expect(secureData, isEmpty);
       expect(prefs.getKeys(), isNot(contains('user_id')));
-      expect(
-        prefs.getKeys().any((k) => prefs.get(k) == 'token-for-a-child'),
-        isFalse,
-      );
+      expect(prefs.getKeys().any((k) => prefs.get(k) == 'token-for-a-child'), isFalse);
     });
 
     test('an admin account is accepted and the session is stored', () async {
@@ -95,11 +84,7 @@ void main() {
         json: authResultJson(token: 'token-abc', name: 'Alex'),
       );
 
-      final session = await repository.signInWithPassword(
-        serverUrl: serverUrl,
-        username: 'alex',
-        password: 'hunter2',
-      );
+      final session = await repository.signInWithPassword(serverUrl: serverUrl, username: 'alex', password: 'hunter2');
 
       expect(session.userName, 'Alex');
       expect(session.accessToken, 'token-abc');
@@ -112,33 +97,17 @@ void main() {
       server.on('/Users/Me', json: userJson(isAdministrator: false));
 
       await expectLater(
-        repository.verify(
-          await _storedSession(repository, prefs, serverUrl),
-        ),
-        throwsA(
-          isA<JellyfinException>().having(
-            (e) => e.kind,
-            'kind',
-            JellyfinErrorKind.notAdministrator,
-          ),
-        ),
+        repository.verify(await _storedSession(repository, prefs, serverUrl)),
+        throwsA(isA<JellyfinException>().having((e) => e.kind, 'kind', JellyfinErrorKind.notAdministrator)),
       );
     });
   });
 
   group('token storage', () {
-    test('the access token goes to secure storage and never to preferences',
-        () async {
-      server.on(
-        '/Users/AuthenticateByName',
-        json: authResultJson(token: 'token-abc'),
-      );
+    test('the access token goes to secure storage and never to preferences', () async {
+      server.on('/Users/AuthenticateByName', json: authResultJson(token: 'token-abc'));
 
-      await repository.signInWithPassword(
-        serverUrl: serverUrl,
-        username: 'alex',
-        password: 'hunter2',
-      );
+      await repository.signInWithPassword(serverUrl: serverUrl, username: 'alex', password: 'hunter2');
 
       expect(secureData.values, contains('token-abc'));
       // `docs/ENGINEERING.md` § Stack. The whole point of the split is that this stays
@@ -150,11 +119,7 @@ void main() {
 
     test('signing out drops the token but keeps the server address', () async {
       server.on('/Users/AuthenticateByName', json: authResultJson());
-      await repository.signInWithPassword(
-        serverUrl: serverUrl,
-        username: 'alex',
-        password: 'hunter2',
-      );
+      await repository.signInWithPassword(serverUrl: serverUrl, username: 'alex', password: 'hunter2');
 
       await repository.signOut();
 
@@ -176,29 +141,18 @@ void main() {
       expect(prefs.getInt('birth_year_kid-1'), 2015);
 
       server.on('/Users/AuthenticateByName', json: authResultJson());
-      await repository.signInWithPassword(
-        serverUrl: serverUrl,
-        username: 'alex',
-        password: 'hunter2',
-      );
+      await repository.signInWithPassword(serverUrl: serverUrl, username: 'alex', password: 'hunter2');
       await repository.signOut();
 
       expect(prefs.getInt('birth_year_kid-1'), isNull);
-      expect(
-        prefs.getKeys().where((k) => k.startsWith('birth_year_')),
-        isEmpty,
-      );
+      expect(prefs.getKeys().where((k) => k.startsWith('birth_year_')), isEmpty);
     });
   });
 
   group('offline-degraded restore', () {
     test('restores without touching the network', () async {
       server.on('/Users/AuthenticateByName', json: authResultJson());
-      await repository.signInWithPassword(
-        serverUrl: serverUrl,
-        username: 'alex',
-        password: 'hunter2',
-      );
+      await repository.signInWithPassword(serverUrl: serverUrl, username: 'alex', password: 'hunter2');
       final callsAfterSignIn = server.requests.length;
 
       final restored = await repository.restore();
@@ -226,31 +180,18 @@ void main() {
     });
 
     test('an unreachable server surfaces as unreachable', () async {
-      server.on(
-        '/QuickConnect/Enabled',
-        failWith: DioExceptionType.connectionError,
-      );
+      server.on('/QuickConnect/Enabled', failWith: DioExceptionType.connectionError);
 
       await expectLater(
         repository.quickConnectEnabled(serverUrl),
-        throwsA(
-          isA<JellyfinException>().having(
-            (e) => e.kind,
-            'kind',
-            JellyfinErrorKind.unreachable,
-          ),
-        ),
+        throwsA(isA<JellyfinException>().having((e) => e.kind, 'kind', JellyfinErrorKind.unreachable)),
       );
     });
   });
 }
 
 /// Plants a stored session the way a previous launch would have left one.
-Future<AuthSession> _storedSession(
-  AuthRepository repository,
-  SharedPreferences prefs,
-  String serverUrl,
-) async {
+Future<AuthSession> _storedSession(AuthRepository repository, SharedPreferences prefs, String serverUrl) async {
   await prefs.setString('server_url', serverUrl);
   // A stored session always has its account id: a token without one is
   // not restored (see `write_hygiene_test.dart`).

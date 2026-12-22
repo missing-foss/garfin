@@ -59,15 +59,10 @@ void main() {
     });
 
     test('QuickConnect keeps its code and its approval flag', () {
-      final initiation = QuickConnectInitiation.fromJson(
-        {'code': '123456', 'secret': 'shhh'},
-      );
+      final initiation = QuickConnectInitiation.fromJson({'code': '123456', 'secret': 'shhh'});
       expect(initiation.code, '123456');
       expect(initiation.secret, 'shhh');
-      expect(
-        QuickConnectStatus.fromJson({'authenticated': true}).authenticated,
-        isTrue,
-      );
+      expect(QuickConnectStatus.fromJson({'authenticated': true}).authenticated, isTrue);
     });
   });
 
@@ -80,9 +75,6 @@ void main() {
     // These objects end up in Riverpod state, and Riverpod's observers print
     // state transitions.
     expect(result.toString(), isNot(contains('token-abc')));
-    expect(
-      const QuickConnectInitiation(code: '123456', secret: 'shhh').toString(),
-      isNot(contains('shhh')),
-    );
+    expect(const QuickConnectInitiation(code: '123456', secret: 'shhh').toString(), isNot(contains('shhh')));
   });
 }

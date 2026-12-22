@@ -93,12 +93,7 @@ enum JellyfinErrorKind {
 /// the status code and the request *path*, deliberately not `uri`, which for
 /// `GET /QuickConnect/Connect?secret=…` would carry a live credential.
 class JellyfinException implements Exception {
-  const JellyfinException(
-    this.kind, {
-    this.message,
-    this.detail,
-    this.diagnostic,
-  });
+  const JellyfinException(this.kind, {this.message, this.detail, this.diagnostic});
 
   final JellyfinErrorKind kind;
   final String? message;
@@ -137,21 +132,17 @@ class JellyfinException implements Exception {
       DioExceptionType.receiveTimeout ||
       // dio's own decode step running long. Rare, but it is still "no answer in
       // time" from where the user is sitting.
-      DioExceptionType.transformTimeout =>
-        JellyfinErrorKind.timeout,
+      DioExceptionType.transformTimeout => JellyfinErrorKind.timeout,
       DioExceptionType.cancel => JellyfinErrorKind.cancelled,
-      DioExceptionType.connectionError ||
-      DioExceptionType.unknown =>
-        JellyfinErrorKind.unreachable,
+      DioExceptionType.connectionError || DioExceptionType.unknown => JellyfinErrorKind.unreachable,
       DioExceptionType.badCertificate => JellyfinErrorKind.untrustedCertificate,
       DioExceptionType.badResponse => switch (status) {
-          final int code when code >= 300 && code < 400 =>
-            JellyfinErrorKind.moved,
-          401 => JellyfinErrorKind.unauthorized,
-          403 => JellyfinErrorKind.forbidden,
-          404 => JellyfinErrorKind.notFound,
-          _ => JellyfinErrorKind.server,
-        },
+        final int code when code >= 300 && code < 400 => JellyfinErrorKind.moved,
+        401 => JellyfinErrorKind.unauthorized,
+        403 => JellyfinErrorKind.forbidden,
+        404 => JellyfinErrorKind.notFound,
+        _ => JellyfinErrorKind.server,
+      },
     };
 
     return JellyfinException(
@@ -161,7 +152,8 @@ class JellyfinException implements Exception {
       // Path and status only. `error.message` embeds the full URI, and the
       // whole point of not using it is the `?secret=` on the Quick Connect
       // poll.
-      message: 'jellyfin call failed: $where'
+      message:
+          'jellyfin call failed: $where'
           '${status == null ? '' : ' (HTTP $status)'}',
     );
   }
@@ -196,7 +188,8 @@ class JellyfinException implements Exception {
   }
 
   @override
-  String toString() => 'JellyfinException(${kind.name})'
+  String toString() =>
+      'JellyfinException(${kind.name})'
       '${message == null ? '' : ': $message'}';
 
   /// dio's failure type plus the Dart error underneath it, scrubbed.
@@ -232,9 +225,7 @@ class JellyfinException implements Exception {
       // ones carrying an `errno` — which is the entire reason this field
       // exists. Anything else contributes its type and stops there:
       // `unknown · FormatException` still tells the four causes apart.
-      if (cause is SocketException ||
-          cause is OSError ||
-          cause is HandshakeException) {
+      if (cause is SocketException || cause is OSError || cause is HandshakeException) {
         buffer.write(': $cause');
       }
     }

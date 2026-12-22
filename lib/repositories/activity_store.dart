@@ -51,8 +51,7 @@ class ActivityStore extends ChangeNotifier {
   /// figure. [clear] leaves it alone: clearing the history does not undo the
   /// work. An install from before the counter starts from what its log
   /// still holds — a lower bound, never an overstatement.
-  int get total =>
-      _prefs.getInt(_totalKey) ?? (_prefs.getStringList(_key)?.length ?? 0);
+  int get total => _prefs.getInt(_totalKey) ?? (_prefs.getStringList(_key)?.length ?? 0);
 
   /// Newest first, which is the order the screen renders and the order the
   /// list is stored in — so reading it is not a sort.
@@ -75,10 +74,7 @@ class ActivityStore extends ChangeNotifier {
 
   Future<void> add(ActivityEntry entry) async {
     final raw = _prefs.getStringList(_key) ?? const <String>[];
-    final next = <String>[
-      jsonEncode(entry.toJson()),
-      ...raw.take(maxEntries - 1),
-    ];
+    final next = <String>[jsonEncode(entry.toJson()), ...raw.take(maxEntries - 1)];
     final before = total;
     await _prefs.setStringList(_key, next);
     await _prefs.setInt(_totalKey, before + 1);

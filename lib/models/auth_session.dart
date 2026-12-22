@@ -18,12 +18,7 @@
 /// clients these families build read it, so a session with a new token must
 /// not be handed one built for the old.
 class AuthSession {
-  const AuthSession({
-    required this.serverUrl,
-    required this.accessToken,
-    required this.userId,
-    required this.userName,
-  });
+  const AuthSession({required this.serverUrl, required this.accessToken, required this.userId, required this.userName});
 
   final String serverUrl;
   final String accessToken;
@@ -42,6 +37,5 @@ class AuthSession {
   int get hashCode => Object.hash(serverUrl, accessToken, userId, userName);
 
   @override
-  String toString() =>
-      'AuthSession(server: $serverUrl, user: $userName)';
+  String toString() => 'AuthSession(server: $serverUrl, user: $userName)';
 }

@@ -65,22 +65,13 @@ void main() {
       ('US', 'USA', 'United States'),
       ('DE', 'DEU', 'Germany'),
     ])
-      {
-        'Name': code,
-        'DisplayName': name,
-        'TwoLetterISORegionName': code,
-        'ThreeLetterISORegionName': three,
-      },
+      {'Name': code, 'DisplayName': name, 'TwoLetterISORegionName': code, 'ThreeLetterISORegionName': three},
   ]);
   final fr = CountryLookup.flagEmoji('FR')!;
   final us = CountryLookup.flagEmoji('US')!;
   final de = CountryLookup.flagEmoji('DE')!;
 
-  Future<AppLocalizations> pump(
-    WidgetTester tester,
-    LibraryItem item, {
-    Locale locale = const Locale('en'),
-  }) async {
+  Future<AppLocalizations> pump(WidgetTester tester, LibraryItem item, {Locale locale = const Locale('en')}) async {
     late AppLocalizations l10n;
     await tester.pumpWidget(
       MaterialApp(
@@ -91,7 +82,7 @@ void main() {
           body: Builder(
             builder: (context) {
               l10n = AppLocalizations.of(context);
-                return ItemDetailHead(
+              return ItemDetailHead(
                 session: session,
                 item: item,
                 posterSize: PosterSize.regular,
@@ -124,18 +115,13 @@ void main() {
       reason: 'the country left the card (#166)',
     );
     expect(
-      find.descendant(
-        of: find.byType(Card),
-        matching: find.textContaining('2019'),
-      ),
+      find.descendant(of: find.byType(Card), matching: find.textContaining('2019')),
       findsNothing,
       reason: 'the year left the card (#161)',
     );
   });
 
-  testWidgets('the duration reads the same in English and French', (
-    tester,
-  ) async {
+  testWidgets('the duration reads the same in English and French', (tester) async {
     // Ruled on #161: `1h 39m` whatever the language. The old strings read
     // `1 h 39 min` in both, so a test pumping one locale could not tell a
     // translated format from a fixed one.
@@ -157,9 +143,7 @@ void main() {
     expect(ItemDetailHead.durationLabel(0), isNull);
   });
 
-  testWidgets('with no duration the line is the year alone, no dash', (
-    tester,
-  ) async {
+  testWidgets('with no duration the line is the year alone, no dash', (tester) async {
     await pump(tester, film(ticks: null));
 
     expect(find.text('2019'), findsOneWidget);
@@ -176,8 +160,7 @@ void main() {
   testWidgets('shows the rating alone when it names no system', (tester) async {
     await pump(tester, film(rating: 'PG-13'));
 
-    expect(find.text('PG-13'), findsOneWidget,
-        reason: 'a rung of the server ladder says nothing about a country');
+    expect(find.text('PG-13'), findsOneWidget, reason: 'a rung of the server ladder says nothing about a country');
   });
 
   testWidgets('names the system when the rating carries one', (tester) async {
@@ -188,10 +171,7 @@ void main() {
 
   testWidgets('an absent value does not appear, and nothing left means no '
       'card and no line', (tester) async {
-    final l10n = await pump(
-      tester,
-      film(year: null, ticks: null, countries: const [], rating: null),
-    );
+    final l10n = await pump(tester, film(year: null, ticks: null, countries: const [], rating: null));
 
     // Ruled on #160, replacing #145's *Unknown*. Labels are tooltips now
     // (#166), so that is where their absence is checked: the text was never
@@ -199,13 +179,10 @@ void main() {
     expect(find.byType(Card), findsNothing);
     expect(find.byTooltip(l10n.detailRating), findsNothing);
     expect(find.byType(Tooltip), findsNothing);
-    expect(find.byType(Text), findsNothing,
-        reason: 'no title was given, and nothing else has a value');
+    expect(find.byType(Text), findsNothing, reason: 'no title was given, and nothing else has a value');
   });
 
-  testWidgets('one absent value drops its row and keeps the others', (
-    tester,
-  ) async {
+  testWidgets('one absent value drops its row and keeps the others', (tester) async {
     final l10n = await pump(tester, film(countries: const []));
 
     expect(find.text(us), findsNothing);
@@ -213,17 +190,14 @@ void main() {
     expect(find.text('PG-13'), findsOneWidget);
   });
 
-  testWidgets('the audience and critics scores, each on its own scale', (
-    tester,
-  ) async {
+  testWidgets('the audience and critics scores, each on its own scale', (tester) async {
     final l10n = await pump(tester, film(audience: 8.3, critics: 89));
 
     expect(find.byTooltip(l10n.detailAudience), findsOneWidget);
     expect(find.text('8.3/10'), findsOneWidget);
     expect(find.byTooltip(l10n.detailCritics), findsOneWidget);
     expect(find.text('89%'), findsOneWidget);
-    expect(find.text(l10n.detailAudience), findsNothing,
-        reason: 'an icon, not a label (#166)');
+    expect(find.text(l10n.detailAudience), findsNothing, reason: 'an icon, not a label (#166)');
   });
 
   testWidgets('a whole audience score still shows its decimal', (tester) async {
@@ -235,10 +209,7 @@ void main() {
   testWidgets('every genre and studio, joined and never cut', (tester) async {
     final l10n = await pump(
       tester,
-      film(
-        genres: const ['Comedy', 'Romance'],
-        studios: const ['One', 'Two', 'Three', 'Four', 'Five'],
-      ),
+      film(genres: const ['Comedy', 'Romance'], studios: const ['One', 'Two', 'Three', 'Four', 'Five']),
     );
 
     // Genres are chips (#166): one each, not a joined string.
@@ -253,13 +224,9 @@ void main() {
     final handle = tester.ensureSemantics();
     final l10n = await pump(tester, film(genres: const ['Comedy']));
 
-    expect(l10n.detailGenres(1), isNot(l10n.detailGenres(2)),
-        reason: 'otherwise this case proves nothing');
+    expect(l10n.detailGenres(1), isNot(l10n.detailGenres(2)), reason: 'otherwise this case proves nothing');
     // Anchored and followed by a non-letter: "Genre" is a prefix of "Genres".
-    expect(
-      find.bySemanticsLabel(RegExp('^${l10n.detailGenres(1)}(?![A-Za-z])')),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel(RegExp('^${l10n.detailGenres(1)}(?![A-Za-z])')), findsOneWidget);
     handle.dispose();
   });
 
@@ -269,14 +236,7 @@ void main() {
     // and `CommunityRating`, and no `RunTimeTicks`.
     final l10n = await pump(
       tester,
-      film(
-        type: 'Series',
-        year: 2018,
-        ticks: null,
-        countries: const ['Australia'],
-        rating: 'TV-Y',
-        audience: 9.3,
-      ),
+      film(type: 'Series', year: 2018, ticks: null, countries: const ['Australia'], rating: 'TV-Y', audience: 9.3),
     );
 
     expect(find.text('2018'), findsOneWidget);
@@ -286,9 +246,7 @@ void main() {
     expect(find.byTooltip(l10n.detailCritics), findsNothing);
   });
 
-  testWidgets('joins a co-production rather than picking one country', (
-    tester,
-  ) async {
+  testWidgets('joins a co-production rather than picking one country', (tester) async {
     await pump(tester, film(countries: const ['Germany', 'France']));
 
     expect(find.text(de), findsOneWidget);
@@ -317,9 +275,7 @@ void main() {
     expect(find.text('United States of America'), findsNothing);
   });
 
-  testWidgets('each flag is announced and long-pressed as its country', (
-    tester,
-  ) async {
+  testWidgets('each flag is announced and long-pressed as its country', (tester) async {
     final handle = tester.ensureSemantics();
     await pump(tester, film(countries: const ['France']));
 
@@ -330,10 +286,7 @@ void main() {
 
   testWidgets('each icon is announced as its word', (tester) async {
     final handle = tester.ensureSemantics();
-    final l10n = await pump(
-      tester,
-      film(audience: 8.3, critics: 89, studios: const ['StudioOne']),
-    );
+    final l10n = await pump(tester, film(audience: 8.3, critics: 89, studios: const ['StudioOne']));
 
     // Anchored, so each is the *start* of its own node: merged into one, the
     // card would read as a single run of every label and only the first would
@@ -358,32 +311,16 @@ void main() {
     // at 210dp wide the poster is 315dp tall and Apply left the screen.
     const regular = PosterSize.regular;
 
-    final onPixel9 = ItemDetailHead.posterWidthFor(
-      regular,
-      412,
-      windowHeight: 923,
-    );
-    final onShort = ItemDetailHead.posterWidthFor(
-      regular,
-      412,
-      windowHeight: 600,
-    );
+    final onPixel9 = ItemDetailHead.posterWidthFor(regular, 412, windowHeight: 923);
+    final onShort = ItemDetailHead.posterWidthFor(regular, 412, windowHeight: 600);
 
     expect(
       onPixel9,
       greaterThan(posterTargetWidth(regular)),
       reason: 'still larger than the grid poster where there is room',
     );
-    expect(
-      onShort,
-      lessThan(onPixel9),
-      reason: 'a short window shrinks the poster rather than burying Apply',
-    );
-    expect(
-      onShort * 3 / 2,
-      lessThanOrEqualTo(600 * 0.35),
-      reason: 'at most 35% of the window height',
-    );
+    expect(onShort, lessThan(onPixel9), reason: 'a short window shrinks the poster rather than burying Apply');
+    expect(onShort * 3 / 2, lessThanOrEqualTo(600 * 0.35), reason: 'at most 35% of the window height');
   });
 
   group('the facts card (#155)', () {
@@ -399,11 +336,7 @@ void main() {
     /// measurement that diagnosed the report — 84.3dp against 96, breaking at
     /// 1.14x — is recorded in the commit and on the issue, where a number
     /// belongs; a test only has to be able to fail.
-    Future<void> pumpAt(
-      WidgetTester tester, {
-      required Locale locale,
-      required double textScale,
-    }) async {
+    Future<void> pumpAt(WidgetTester tester, {required Locale locale, required double textScale}) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -447,15 +380,11 @@ void main() {
       expect(title.top, greaterThan(poster.bottom));
       expect(line.top, greaterThanOrEqualTo(title.bottom));
       expect(line.bottom, lessThan(card.top));
-      expect((title.center.dx - 412 / 2).abs(), lessThan(1),
-          reason: 'title centred under the poster');
-      expect((line.center.dx - 412 / 2).abs(), lessThan(1),
-          reason: 'the line centred like the title (#161)');
+      expect((title.center.dx - 412 / 2).abs(), lessThan(1), reason: 'title centred under the poster');
+      expect((line.center.dx - 412 / 2).abs(), lessThan(1), reason: 'the line centred like the title (#161)');
     });
 
-    testWidgets('the line is in the style the card uses for its values', (
-      tester,
-    ) async {
+    testWidgets('the line is in the style the card uses for its values', (tester) async {
       await pumpAt(tester, locale: const Locale('en'), textScale: 1);
 
       final line = tester.widget<Text>(find.text('2019 \u2013 1h 32m'));
@@ -464,8 +393,7 @@ void main() {
       final value = tester.widget<Text>(find.text('8.3/10'));
 
       expect(line.style, isNotNull);
-      expect(line.style, value.style,
-          reason: 'moved out of the card, same font and size (#161)');
+      expect(line.style, value.style, reason: 'moved out of the card, same font and size (#161)');
     });
 
     // The French *Classification* label that wrapped at 1.14x (#155) is not
@@ -475,14 +403,9 @@ void main() {
     testWidgets('every value is on one line at 1.3x', (tester) async {
       await pumpAt(tester, locale: const Locale('fr'), textScale: 1.3);
 
-      for (final text in [
-        '2019 \u2013 1h 32m',
-        'PG-13',
-        '8.3/10',
-      ]) {
+      for (final text in ['2019 \u2013 1h 32m', 'PG-13', '8.3/10']) {
         final p = tester.renderObject<RenderParagraph>(find.text(text));
-        expect(p.size.height, lessThan(p.preferredLineHeight * 1.5),
-            reason: '"$text" wrapped');
+        expect(p.size.height, lessThan(p.preferredLineHeight * 1.5), reason: '"$text" wrapped');
       }
     });
   });
@@ -494,11 +417,7 @@ void main() {
 
     for (final size in PosterSize.values) {
       final width = ItemDetailHead.posterWidthFor(size, pixel9);
-      expect(
-        width,
-        lessThanOrEqualTo(pixel9 / 2),
-        reason: '$size must not take the screen',
-      );
+      expect(width, lessThanOrEqualTo(pixel9 / 2), reason: '$size must not take the screen');
       if (posterTargetWidth(size) * 1.2 <= pixel9 / 2) {
         expect(
           width,

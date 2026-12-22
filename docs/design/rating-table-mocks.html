@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: 2026 missing-foss
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garfin — a rating table of its own, mocks</title>
+<style>
+@font-face{font-family:Fredoka;src:url(../../assets/fonts/Fredoka.ttf)}
+@font-face{font-family:Nunito;src:url(../../assets/fonts/Nunito.ttf)}
+/* ColorScheme.fromSeed(seedColor: 0xFF7C5CD6), read out of Flutter, light and dark. */
+.light{--primary:#64558F;--on-primary:#FFFFFF;--pc:#E8DDFF;--on-pc:#4C3E76;--sc:#E8DEF8;--on-sc:#494458;--tc:#FFD9E3;--on-tc:#633B49;
+  --surface:#FDF7FF;--ink:#1C1B20;--soft:#48454E;--low:#F8F2FA;--cont:#F2ECF4;--high:#ECE6EE;--highest:#E6E1E9;
+  --outline:#79757F;--ov:#CAC4CF;--inv:#322F35;--on-inv:#F5EFF7;--inv-p:#CEBDFE;--shadow:rgba(0,0,0,.18);--scrim:rgba(0,0,0,.32)}
+.dark{--primary:#CEBDFE;--on-primary:#35275D;--pc:#4C3E76;--on-pc:#E8DDFF;--sc:#494458;--on-sc:#E8DEF8;--tc:#633B49;--on-tc:#FFD9E3;
+  --surface:#141318;--ink:#E6E1E9;--soft:#CAC4CF;--low:#1C1B20;--cont:#211F24;--high:#2B292F;--highest:#36343A;
+  --outline:#938F99;--ov:#48454E;--inv:#E6E1E9;--on-inv:#322F35;--inv-p:#64558F;--shadow:rgba(0,0,0,.5);--scrim:rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Nunito,sans-serif;background:#888;color:var(--ink)}
+.d{font-family:Fredoka,sans-serif;font-weight:600}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+svg.s18{width:18px;height:18px}
+svg.s20{width:20px;height:20px}
+
+.phone{position:relative;width:360px;height:760px;overflow:hidden;background:var(--surface);color:var(--ink);display:flex;flex-direction:column}
+.status{height:24px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:12px;color:var(--soft)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:22px}
+.appbar .back{margin-right:8px}
+.body{flex:1;overflow:hidden;padding:0 16px}
+.nav{height:80px;flex:none;background:var(--cont);display:flex;justify-content:space-around;align-items:flex-start;padding-top:12px}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-family:Fredoka;font-weight:600;color:var(--soft);width:80px}
+.nav .pill{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:var(--ink)}
+.nav .on .pill{background:var(--sc);color:var(--on-sc)}
+
+.card{background:var(--low);border-radius:12px;box-shadow:0 1px 2px var(--shadow);padding:16px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:Fredoka;font-weight:600;flex:none}
+.name{font-size:16px}
+.small{font-size:12px;line-height:16px}
+.soft{color:var(--soft)}
+.prim{color:var(--primary)}
+.label{font-family:Fredoka;font-weight:600;font-size:12px;color:var(--soft)}
+.tbtn{display:inline-flex;align-items:center;gap:8px;color:var(--primary);font-family:Fredoka;font-weight:600;font-size:14px;height:40px;padding:0 12px 0 12px;border-radius:20px}
+.tbtn.new{background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.obtn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;border-radius:18px;border:1px solid var(--outline);color:var(--primary);font-family:Fredoka;font-weight:600;font-size:14px;white-space:nowrap}
+.fbtn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;border-radius:18px;background:var(--primary);color:var(--on-primary);font-family:Fredoka;font-weight:600;font-size:14px;white-space:nowrap}
+.fbtn.wide{width:100%;height:40px;border-radius:20px}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 8px;border:1px solid var(--ov);border-radius:8px;font-family:Fredoka;font-weight:600;font-size:11px;margin:0 4px 4px 0}
+.lib{display:flex;justify-content:space-between;padding:2px 0;font-size:12px}
+
+.seg{display:flex;height:36px;border:1px solid var(--outline);border-radius:18px;overflow:hidden;margin:10px 0 4px}
+.seg div{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;font-family:Fredoka;font-weight:600;font-size:13px;border-left:1px solid var(--outline)}
+.seg div:first-child{border-left:none}
+.seg .on{background:var(--sc);color:var(--on-sc)}
+
+.sug{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--ov)}
+.sugs .sug:first-child{border-top:none}
+.poster{width:56px;height:84px;border-radius:8px;flex:none;display:flex;align-items:flex-end;padding:5px;color:#fff;font-family:Fredoka;font-weight:600;font-size:9px;line-height:10px;overflow-wrap:anywhere;overflow:hidden}
+.sug .t{font-family:Fredoka;font-weight:600;font-size:15px}
+.sug .why{font-size:12px;line-height:16px;color:var(--soft);margin-top:2px}
+.sug .acts{display:flex;align-items:center;gap:8px;margin-top:8px}
+.sug .more{margin-left:auto;color:var(--soft);width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:20px}
+.sug .more.on{background:var(--highest)}
+.menu{position:absolute;background:var(--cont);border-radius:4px;box-shadow:0 3px 8px var(--shadow);padding:8px 0;min-width:180px;z-index:5}
+.menu div{height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;font-size:14px}
+
+.snack{position:absolute;left:8px;right:8px;bottom:88px;min-height:48px;border-radius:4px;background:var(--inv);color:var(--on-inv);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 16px;font-size:14px;box-shadow:0 3px 8px var(--shadow);z-index:6}
+.snack b{color:var(--inv-p);font-family:Fredoka;font-weight:600;padding:8px}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:7}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--low);border-radius:28px 28px 0 0;z-index:8;padding:0 24px 24px}
+.handle{width:32px;height:4px;border-radius:2px;background:var(--soft);opacity:.4;margin:22px auto 16px}
+.switch{width:52px;height:32px;border-radius:16px;flex:none;position:relative;border:2px solid var(--outline);background:var(--highest)}
+.switch::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:var(--outline);left:6px;top:6px}
+.switch.on{background:var(--primary);border-color:var(--primary)}
+.switch.on::after{width:24px;height:24px;left:22px;top:2px;background:var(--on-primary)}
+.dlg{position:absolute;left:24px;right:24px;top:200px;background:var(--high);border-radius:28px;padding:24px;z-index:8}
+.radio{display:flex;align-items:center;gap:16px;height:48px;font-size:16px}
+.radio i{width:20px;height:20px;border-radius:50%;border:2px solid var(--soft);flex:none;position:relative}
+.radio i.on{border-color:var(--primary)}
+.radio i.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--primary)}
+.sect{font-family:Fredoka;font-weight:600;font-size:14px;color:var(--primary);padding:16px 0 4px}
+.tile{padding:12px 0;display:flex;align-items:center;gap:12px}
+.tile .tt{font-size:16px}
+.tile .st{font-size:14px;color:var(--soft)}
+.tile.new{background:color-mix(in srgb,var(--primary) 8%,transparent);margin:0 -16px;padding:12px 16px}
+.newtag{display:inline-block;font-family:Fredoka;font-weight:600;font-size:10px;letter-spacing:.5px;color:var(--on-tc);background:var(--tc);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+
+/* index view */
+.ix{padding:24px;font-family:Nunito,sans-serif;background:#eee;color:#222}
+.ix h1{font-family:Fredoka;margin-bottom:6px}
+.ix p.lead{max-width:900px;margin-bottom:18px}
+.ix .grp{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:28px}
+.ix figure{width:360px}
+.ix figcaption{font-size:13px;margin-top:6px;line-height:1.35}
+.ix .phone{box-shadow:0 2px 10px rgba(0,0,0,.25);border-radius:16px}
+
+.lead{font-size:13px;line-height:18px;color:var(--soft);margin:2px 0 8px}
+.rrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ov);font-size:14px}
+.rrow:first-child{border-top:none}
+.code{font-family:Fredoka;font-weight:600;font-size:13px;min-width:64px;padding:3px 8px;border-radius:8px;background:var(--highest);text-align:center}
+.arrow{color:var(--soft)}
+.agev{margin-left:auto;font-family:Fredoka;font-weight:600}
+.warnrow .code{background:var(--tc);color:var(--on-tc)}
+.place{margin-left:auto;color:var(--primary);font-family:Fredoka;font-weight:600;font-size:13px}
+.big{width:200px;height:300px;border-radius:16px;margin:10px auto 0;display:flex;align-items:flex-end;padding:14px;color:#fff;font-family:Fredoka;font-weight:600;font-size:20px;line-height:24px;box-shadow:0 4px 14px var(--shadow)}
+.three{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.three span{height:44px;padding:0 14px;border-radius:22px;display:flex;align-items:center;font-family:Fredoka;font-weight:600;font-size:14px;border:1px solid var(--outline);color:var(--primary)}
+.three .yes{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.prog{height:4px;border-radius:2px;background:var(--highest);margin:6px 0 2px}
+.prog i{display:block;height:4px;border-radius:2px;background:var(--primary)}
+.ruler{position:relative;height:250px;margin-top:8px}
+.ruler .axis{position:absolute;left:0;right:0;bottom:22px;height:2px;background:var(--outline)}
+.ruler .tick{position:absolute;bottom:4px;font-size:11px;color:var(--soft);transform:translateX(-50%)}
+.ruler .tk{position:absolute;bottom:22px;width:1px;height:8px;background:var(--outline)}
+.ruler .chip2{position:absolute;transform:translateX(-50%);font-family:Fredoka;font-weight:600;font-size:11px;padding:3px 7px;border-radius:8px;background:var(--sc);color:var(--on-sc);white-space:nowrap}
+.ruler .chip2 small{font-weight:400;opacity:.8;margin-left:3px}
+.ruler .line{position:absolute;top:0;bottom:22px;width:2px;background:var(--primary)}
+.ruler .linelab{position:absolute;top:0;transform:translateX(-50%);font-family:Fredoka;font-weight:600;font-size:11px;color:var(--on-primary);background:var(--primary);border-radius:6px;padding:2px 6px}
+.tray{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tray span{font-family:Fredoka;font-weight:600;font-size:12px;padding:5px 10px;border-radius:10px;background:var(--tc);color:var(--on-tc);border:1.5px dashed var(--on-tc)}
+.ruler .chip2.open{background:transparent;color:var(--primary);border:1.5px dashed var(--primary)}
+.note{margin-top:10px;font-size:12px;line-height:16px;color:var(--soft)}
+.banner{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--tc);color:var(--on-tc);font-size:13px;line-height:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips span{font-family:Fredoka;font-weight:600;font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid var(--outline)}
+.chips .on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.live{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--cont);font-size:14px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const P = {
+  people:'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  grid:'M3 3v8h8V3H3zm6 6H5V5h4v4zm-6 4v8h8v-8H3zm6 6H5v-4h4v4zm4-16v8h8V3h-8zm6 6h-4V5h4v4zm-6 4v8h8v-8h-8zm6 6h-4v-4h4v4z',
+  history:'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
+  settings:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  more:'M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z',
+  less:'M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z',
+  vert:'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  phone:'M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z',
+  help:'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
+  back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  check:'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  chevron:'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+  refresh:'M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+  block:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z',
+};
+const ic = (n, cls='') => `<svg class="i ${cls}" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
+const T = {
+ en:{
+  newtag:'NEW', settings:'Settings*', kids:'Kids*', library:'Library*', activity:'Activity*',
+  secRatings:'Age ratings', secSugg:'Suggestions*', secPicking:'Picking*',
+  howRead:'How ratings read here', howReadSub:'Household table · 46 ratings · 2 to place',
+  miaLine:'Mia', miaLineSub:'Up to 9 · 1 exception', ninaLine:'Nina', ninaLineSub:'Up to 5',
+  ratingsNote:'Only what Garfin suggests. The server’s limits and labels still decide what a child can open.',
+  lasts:'“Not now” lasts*', m3:'3 months*', notForList:'Titles not for a child*', notForSub:'2 titles, kept on this phone*',
+  back:'Age ratings', tableTitle:'How ratings read here',
+  tableLead:'How this household reads ratings, set once. It changes only what Garfin suggests: a title the server hides stays hidden.',
+  toPlace:'To place', titles:n=>`${n} titles`, place:'Place',
+  swiss:'Swiss', french:'French', fromServer:'From the server', fromServerSub:'Used only for a rating this table doesn’t have',
+  allAges:'all ages', tunePosters:'Tune with posters', openRuler:'Open the ruler',
+  swipeTitle:'Is this OK for Nina?', swipeOf:'4 of 10', showRating:'Show its rating',
+  no:'No', young:'A bit young', yes:'Yes',
+  swipeHint:'Each answer places a rating, not just this film: the next posters come from other ratings.',
+  rulerTitle:'Ratings on a ruler', rulerLead:'Every rating found in your library, with how many titles carry it. Drag a chip to move it.',
+  forNina:'Nina · up to 5', notPlaced:'Not placed yet', live:'642 titles can be suggested for Nina',
+  openNote:'TP (dashed) only says no law restricts a film, not that it is made for children. A TP title is suggested only with a children’s sign (a children’s genre or library), until you place TP at an age.',
+  openBanner:'Rated TP: no law restricts it, which doesn’t make it a children’s film. Your answer counts for this film only.',
+  openHint:'For a TP poster the answer places the film, not TP: the next poster comes from another rating.',
+  sheetGenres:'Comedy · Crime', readsHere:'How it reads here', readsTp:'TP · all ages, only with a children’s sign',
+  placeTitle:'Place this title', placeTitleNote:'For this title only, for every child, kept on this phone. The server’s limits still decide what a child can open.',
+  close:'Close',
+ },
+ fr:{
+  newtag:'NOUVEAU', settings:'Réglages*', kids:'Enfants*', library:'Bibliothèque*', activity:'Activité*',
+  secRatings:'Classifications d’âge', secSugg:'Suggestions*', secPicking:'Choix*',
+  howRead:'Lire les classifications', howReadSub:'Table du foyer · 46 classifications · 2 à placer',
+  miaLine:'Mia', miaLineSub:'Jusqu’à 9 ans · 1 exception', ninaLine:'Nina', ninaLineSub:'Jusqu’à 5 ans',
+  ratingsNote:'Seulement ce que Garfin suggère. Les limites et étiquettes du serveur décident toujours de ce qu’un enfant peut ouvrir.',
+  lasts:'« Pas maintenant » dure*', m3:'3 mois*', notForList:'Titres écartés pour un enfant*', notForSub:'2 titres, gardés sur ce téléphone*',
+  back:'Classifications d’âge', tableTitle:'Lire les classifications',
+  tableLead:'Comment ce foyer lit les classifications, réglé une fois. Cela ne change que ce que Garfin suggère : un titre masqué par le serveur reste masqué.',
+  toPlace:'À placer', titles:n=>`${n} titres`, place:'Placer',
+  swiss:'Suisse', french:'France', fromServer:'Du serveur', fromServerSub:'Seulement pour une classification absente de cette table',
+  allAges:'tous âges', tunePosters:'Régler avec des affiches', openRuler:'Ouvrir la règle',
+  swipeTitle:'Est-ce bien pour Nina ?', swipeOf:'4 sur 10', showRating:'Voir sa classification',
+  no:'Non', young:'Un peu jeune', yes:'Oui',
+  swipeHint:'Chaque réponse place une classification, pas seulement ce film : les affiches suivantes viennent d’autres classifications.',
+  rulerTitle:'La règle des âges', rulerLead:'Chaque classification trouvée dans votre bibliothèque, avec son nombre de titres. Faites glisser une pastille pour la déplacer.',
+  forNina:'Nina · jusqu’à 5 ans', notPlaced:'Pas encore placées', live:'642 titres peuvent être proposés pour Nina',
+  openNote:'TP (en pointillé) dit seulement qu’aucune loi ne restreint un film, pas qu’il est fait pour les enfants. Un titre TP n’est proposé qu’avec un signe « enfants » (un genre ou une bibliothèque pour enfants), tant que vous ne placez pas TP à un âge.',
+  openBanner:'Classé TP : aucune loi ne le restreint, ce qui n’en fait pas un film pour enfants. Votre réponse vaut pour ce film seulement.',
+  openHint:'Pour une affiche TP, la réponse place le film, pas TP : l’affiche suivante vient d’une autre classification.',
+  sheetGenres:'Comédie · Policier', readsHere:'Comment il se lit ici', readsTp:'TP · tous âges, seulement avec un signe « enfants »',
+  placeTitle:'Placer ce titre', placeTitleNote:'Pour ce titre seulement, pour chaque enfant, gardé sur ce téléphone. Les limites du serveur décident toujours de ce qu’un enfant peut ouvrir.',
+  close:'Fermer',
+ }
+};
+const CAPS = {
+ en:{
+  T1:'Settings gains an Age ratings section: the household table, then each child’s line, above Suggestions.',
+  T2:'The household table: ratings to place first, then each system with the age it reads as; the server’s ladder only for what the table lacks.',
+  T3:'Tuning with posters: real posters from the library, one rating at a time; three answers; about ten in all.',
+  T4:'The ruler: every rating in this library as a chip on 0–18 with its title count, unplaced ones apart, the child’s line, and how many titles fall within it. TP, an open rating, is dashed, with a note.',
+  T3b:'A poster with an open rating (TP): it says why, and the answer places this film only.',
+  T5:'A title’s sheet, opened from a suggestion: how it reads here, and Place this title, an age for this title only.',
+ },
+ fr:{
+  T1:'Les Réglages gagnent une section Classifications d’âge : la table du foyer, puis la ligne de chaque enfant, au-dessus de Suggestions.',
+  T2:'La table du foyer : d’abord les classifications à placer, puis chaque système avec l’âge qu’il signifie ; l’échelle du serveur seulement pour ce qui manque.',
+  T3:'Régler avec des affiches : de vraies affiches de la bibliothèque, une classification à la fois ; trois réponses ; une dizaine en tout.',
+  T4:'La règle : chaque classification de la bibliothèque en pastille sur 0–18 avec son nombre de titres, les non placées à part, la ligne de l’enfant, et combien de titres y tiennent. TP, classification ouverte, est en pointillé, avec une note.',
+  T3b:'Une affiche à classification ouverte (TP) : elle dit pourquoi, et la réponse place ce film seulement.',
+  T5:'La fiche d’un titre, ouverte depuis une suggestion : comment il se lit ici, et Placer ce titre, un âge pour ce titre seulement.',
+ }
+};
+let L;
+const s = k => { const v = L[k]; return typeof v === 'string' ? v.replace(/\*$/, '') : v; };
+const status = () => `<div class="status"><span>9:41</span><span>▾ ▮</span></div>`;
+const nav = on => `<div class="nav">${[['people','kids'],['grid','library'],['history','activity'],['settings','settings']].map(([i,k])=>`<div class="${k===on?'on':''}"><span class="pill">${ic(i)}</span>${s(k)}</div>`).join('')}</div>`;
+const appbar = (t, back) => `<div class="appbar d">${back ? `<span class="back">${ic('back')}</span>` : ''}${t}</div>`;
+const tile = (t, st, chev=true) => `<div class="tile"><div style="flex:1"><div class="tt">${t}</div>${st?`<div class="st">${st}</div>`:''}</div>${chev?`<span class="soft">${ic('chevron','s20')}</span>`:''}</div>`;
+const rrow = (code, age, warn) => `<div class="rrow${warn?' warnrow':''}"><span class="code">${code}</span><span class="arrow">→</span>${warn?`<span class="soft small">${age}</span><span class="place">${s('place')}</span>`:`<span class="agev">${age}</span>`}</div>`;
+const SCREENS = {
+  T1: () => `${status()}${appbar(s('settings'))}<div class="body">
+    <div class="sect">${s('secRatings')}</div>
+    <div class="tile new">${`<div style="flex:1"><div class="tt">${s('howRead')}<span class="newtag">${s('newtag')}</span></div><div class="st">${s('howReadSub')}</div></div><span class="soft">${ic('chevron','s20')}</span>`}</div>
+    ${tile(s('miaLine'), s('miaLineSub'))}${tile(s('ninaLine'), s('ninaLineSub'))}
+    <div class="small soft" style="padding:4px 0 8px">${s('ratingsNote')}</div>
+    <div class="sect">${s('secSugg')}</div>${tile(s('lasts'), s('m3'))}${tile(s('notForList'), s('notForSub'))}
+    <div class="sect">${s('secPicking')}</div></div>${nav('settings')}`,
+  T2: () => `${status()}${appbar(s('tableTitle'), true)}<div class="body" style="overflow:hidden">
+    <div class="lead">${s('tableLead')}</div>
+    <div class="sect">${s('toPlace')}</div><div class="card" style="padding:4px 16px">${rrow('NR', L.titles(23), true)}${rrow('AA', L.titles(2), true)}</div>
+    <div class="sect">${s('swiss')}</div><div class="card" style="padding:4px 16px">${rrow('CH-0', s('allAges'))}${rrow('CH-6', '6+')}${rrow('CH-12', '12+')}${rrow('CH-16', '16+')}</div>
+    <div class="sect">${s('french')}</div><div class="card" style="padding:4px 16px">${rrow('TP', s('allAges'))}${rrow('-12', '12+')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"><span class="obtn">${s('tunePosters')}</span><span class="obtn">${s('openRuler')}</span></div>
+    </div>${nav('settings')}`,
+  T3: () => `${status()}${appbar(s('back'), true)}<div class="body">
+    <div class="d" style="font-size:22px;margin-top:4px">${s('swipeTitle')}</div>
+    <div class="prog"><i style="width:40%"></i></div><div class="small soft">${s('swipeOf')}</div>
+    <div class="big" style="background:linear-gradient(160deg,#2f6f8f,#e0a35a)">The Lighthouse Fox</div>
+    <div style="text-align:center;margin-top:8px"><span class="tbtn">${s('showRating')}</span></div>
+    <div class="three"><span>${s('no')}</span><span>${s('young')}</span><span class="yes">${s('yes')}</span></div>
+    <div class="small soft" style="text-align:center;margin-top:14px;padding:0 8px">${s('swipeHint')}</div>
+    </div>${nav('settings')}`,
+  T3b: () => `${status()}${appbar(s('back'), true)}<div class="body">
+    <div class="d" style="font-size:22px;margin-top:4px">${s('swipeTitle')}</div>
+    <div class="prog"><i style="width:50%"></i></div><div class="small soft">${s('swipeOf').replace('4','5')}</div>
+    <div class="big" style="background:linear-gradient(160deg,#3a3f5c,#b4654a)">Night Ferry</div>
+    <div class="banner">${s('openBanner')}</div>
+    <div class="three"><span>${s('no')}</span><span>${s('young')}</span><span class="yes">${s('yes')}</span></div>
+    <div class="small soft" style="text-align:center;margin-top:14px;padding:0 8px">${s('openHint')}</div>
+    </div>${nav('settings')}`,
+  T4: () => {
+    const x = a => (a/18*100).toFixed(2)+'%';
+    const chips = [[0,'TP',412,0],[0,'U',230,1],[6,'CH-6',41,0],[7,'TV-Y7',12,1],[10,'PG',88,0],[12,'CH-12',154,0],[12,'12A',30,1],[16,'CH-16',70,0]];
+    return `${status()}${appbar(s('rulerTitle'), true)}<div class="body">
+    <div class="lead">${s('rulerLead')}</div>
+    <div class="ruler">
+      ${[0,3,6,9,12,15,18].map(a=>`<span class="tk" style="left:${x(a)}"></span><span class="tick" style="left:${x(a)}">${a}</span>`).join('')}
+      <span class="axis"></span>
+      <span class="line" style="left:${x(5)}"></span><span class="linelab" style="left:${x(5)}">${s('forNina')}</span>
+      ${chips.map(([a,c,n,row])=>`<span class="chip2${c==='TP'?' open':''}" style="left:calc(${x(a)} + ${a===0?'22px':'0px'});bottom:${40+row*34+(a>=12&&row===0?68:0)}px">${c}<small>${n}</small></span>`).join('')}
+    </div>
+    <div class="sect">${s('notPlaced')}</div><div class="tray"><span>NR · 23</span><span>AA · 2</span></div>
+    <div class="live">${s('live')}</div>
+    <div class="note">${s('openNote')}</div>
+    </div>${nav('settings')}`;
+  },
+  T5: () => `${status()}${appbar(s('close'), true)}<div class="body">
+    <div style="display:flex;gap:12px;align-items:flex-start;margin-top:6px">
+      <div style="width:72px;height:108px;border-radius:10px;background:linear-gradient(160deg,#3a3f5c,#b4654a);flex:none"></div>
+      <div><div class="d" style="font-size:20px">Night Ferry</div><div class="small soft">2017 · 1 h 58 · <span class="code" style="min-width:0">TP</span></div><div class="small soft" style="margin-top:4px">${s('sheetGenres')}</div></div>
+    </div>
+    <div class="sect">${s('readsHere')}</div>
+    <div class="card" style="padding:4px 16px"><div class="rrow"><span class="code">TP</span><span class="soft small">${s('readsTp')}</span></div></div>
+    <div style="margin-top:10px"><span class="obtn">${s('placeTitle')}</span></div>
+    <div class="chips">${[0,3,6,9,10,12,14,16].map(a=>`<span${a===12?' class="on"':''}>${a===0?s('allAges'):a+'+'}</span>`).join('')}</div>
+    <div class="note">${s('placeTitleNote')}</div>
+    </div>`,
+};
+const q = new URLSearchParams(location.search);
+const root = document.getElementById('root');
+if (q.get('screen')) {
+  const lang = q.get('lang') || 'en', theme = q.get('theme') || 'light';
+  L = T[lang]; document.documentElement.lang = lang;
+  root.innerHTML = `<div class="phone ${theme}">${SCREENS[q.get('screen')]()}</div>`;
+} else {
+  let html = `<div class="ix"><h1>Garfin — a rating table of its own</h1>
+    <p class="lead">Mock only, parent side. Phone 360 × 760 dp, colours from the app's seed in light and dark, Fredoka and Nunito from the app's assets. Strings already in the app are used word for word; the rest are new. Children, titles and counts are invented. Open a single frame with <code>?screen=T1&amp;lang=fr&amp;theme=dark</code>.</p>`;
+  for (const lang of ['en', 'fr']) for (const theme of ['light', 'dark']) {
+    L = T[lang];
+    html += `<h2>${lang.toUpperCase()} · ${theme}</h2><div class="grp">` +
+      Object.keys(SCREENS).map(k => `<figure><div class="phone ${theme}">${SCREENS[k]()}</div><figcaption><b>${k}</b> — ${CAPS[lang][k]}</figcaption></figure>`).join('') + '</div>';
+  }
+  root.innerHTML = html + '</div>';
+}
+</script>
+</body>
+</html>

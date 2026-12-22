@@ -6,16 +6,9 @@ import 'library_item.dart';
 
 /// One `/Items` response: the slice, and the size of the whole.
 class LibraryPage {
-  const LibraryPage({
-    required this.items,
-    required this.totalRecordCount,
-    required this.startIndex,
-  });
+  const LibraryPage({required this.items, required this.totalRecordCount, required this.startIndex});
 
-  const LibraryPage.empty()
-      : items = const [],
-        totalRecordCount = 0,
-        startIndex = 0;
+  const LibraryPage.empty() : items = const [], totalRecordCount = 0, startIndex = 0;
 
   final List<LibraryItem> items;
 

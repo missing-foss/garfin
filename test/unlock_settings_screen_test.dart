@@ -28,11 +28,7 @@ void main() {
   late SharedPreferences prefs;
   late List<bool> pushed;
 
-  Future<void> pump(
-    WidgetTester tester, {
-    Map<String, Object> stored = const {},
-    bool? recentsCovered = true,
-  }) async {
+  Future<void> pump(WidgetTester tester, {Map<String, Object> stored = const {}, bool? recentsCovered = true}) async {
     // A phone, not the test default's 800x600: the screen is laid out for one.
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.625;
@@ -65,8 +61,7 @@ void main() {
   testWidgets('every timeout choice is offered, labelled in words', (tester) async {
     await pump(tester);
 
-    expect(find.byType(RadioListTile<Duration>),
-        findsNWidgets(UnlockSettingsStore.idleTimeoutChoices.length));
+    expect(find.byType(RadioListTile<Duration>), findsNWidgets(UnlockSettingsStore.idleTimeoutChoices.length));
     for (final label in ['Straight away', '1 minute', '2 minutes', '5 minutes', '15 minutes']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
@@ -80,8 +75,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(UnlockSettingsStore(prefs).idleTimeout, const Duration(minutes: 5));
-    expect(find.byWidgetPredicate((w) => w is RadioGroup<Duration> && w.groupValue == const Duration(minutes: 5)),
-        findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is RadioGroup<Duration> && w.groupValue == const Duration(minutes: 5)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('turning unlocking off is stored, and the timeout stops being choosable', (tester) async {
@@ -114,7 +111,8 @@ void main() {
   });
 
   testWidgets('the recent-apps warning shows only where the preview is not covered', (tester) async {
-    const cost = 'On this version of Android, turning this on also lets the recent-apps '
+    const cost =
+        'On this version of Android, turning this on also lets the recent-apps '
         'preview keep a picture of the screen after Garfin locks.';
 
     await pump(tester, recentsCovered: true);
@@ -127,7 +125,8 @@ void main() {
   testWidgets('while it is not yet known whether the preview is covered, the warning shows', (tester) async {
     // Unknown counts as uncovered: a warning shown where it was not needed is
     // the cheaper mistake than one missing where it was.
-    const cost = 'On this version of Android, turning this on also lets the recent-apps '
+    const cost =
+        'On this version of Android, turning this on also lets the recent-apps '
         'preview keep a picture of the screen after Garfin locks.';
 
     await pump(tester, recentsCovered: null);

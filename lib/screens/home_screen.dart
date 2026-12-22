@@ -70,6 +70,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// said the opposite, which is the kind of comment that survives until
   /// someone uses it to decide whether to negate a condition.
   bool get _unlocked => ref.watch(lockControllerProvider).isOpen;
+
   /// A destination chosen from the navigation.
   ///
   /// **Arriving at the Library this way shows Everyone.** Coming from a child's
@@ -91,8 +92,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ref.invalidate(libraryViewProvider);
       final filters = ref.read(libraryFiltersProvider);
       if (filters.withinCap) {
-        ref.read(libraryFiltersProvider.notifier)
-            .set(filters.copyWith(withinCap: false));
+        ref.read(libraryFiltersProvider.notifier).set(filters.copyWith(withinCap: false));
       }
     }
     ref.read(homeTabProvider.notifier).go(tab);
@@ -157,35 +157,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ref.read(homeTabProvider.notifier).go(HomeTab.kids);
           },
           child: Scaffold(
-          // Unlock and sign-out are Settings' job from step 7 on, and an app
-          // bar carrying a second route to them would be two places to keep in
-          // step. The one action here is not a route: it says who the Library
-          // is about, which is the screen's subject rather than a destination.
-          appBar: AppBar(
-            title: Text(titles[_tab.index]),
-            actions: [
-              if (_tab == HomeTab.library)
-                PickingForAvatar(session: state.session),
-            ],
-          ),
-          body: SafeArea(
-            child: rail
-                ? Row(
-                    children: [
-                      _rail(
-                        l10n,
-                        extended: constraints.maxWidth >=
-                            kExtendedRailBreakpoint,
-                      ),
-                      const VerticalDivider(width: 1, thickness: 1),
-                      Expanded(child: content),
-                    ],
-                  )
-                : content,
-          ),
-          // One or the other, never both: the destinations are the same four
-          // either way, and the rail is only a different place to put them.
-          bottomNavigationBar: rail ? null : _bar(l10n),
+            // Unlock and sign-out are Settings' job from step 7 on, and an app
+            // bar carrying a second route to them would be two places to keep in
+            // step. The one action here is not a route: it says who the Library
+            // is about, which is the screen's subject rather than a destination.
+            appBar: AppBar(
+              title: Text(titles[_tab.index]),
+              actions: [if (_tab == HomeTab.library) PickingForAvatar(session: state.session)],
+            ),
+            body: SafeArea(
+              child: rail
+                  ? Row(
+                      children: [
+                        _rail(l10n, extended: constraints.maxWidth >= kExtendedRailBreakpoint),
+                        const VerticalDivider(width: 1, thickness: 1),
+                        Expanded(child: content),
+                      ],
+                    )
+                  : content,
+            ),
+            // One or the other, never both: the destinations are the same four
+            // either way, and the rail is only a different place to put them.
+            bottomNavigationBar: rail ? null : _bar(l10n),
           ),
         );
       },
@@ -212,11 +205,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   ];
 
   List<String> _labels(AppLocalizations l10n) => [
-        l10n.kidsTitle,
-        l10n.libraryTitle,
-        l10n.activityTitle,
-        l10n.settingsTitle,
-      ];
+    l10n.kidsTitle,
+    l10n.libraryTitle,
+    l10n.activityTitle,
+    l10n.settingsTitle,
+  ];
 
   Widget _bar(AppLocalizations l10n) {
     final labels = _labels(l10n);
@@ -225,11 +218,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onDestinationSelected: (index) => _go(HomeTab.values[index]),
       destinations: [
         for (final (index, (icon, selected)) in _destinations.indexed)
-          NavigationDestination(
-            icon: Icon(icon),
-            selectedIcon: Icon(selected),
-            label: labels[index],
-          ),
+          NavigationDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: labels[index]),
       ],
     );
   }
@@ -246,11 +235,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       labelType: extended ? null : NavigationRailLabelType.all,
       destinations: [
         for (final (index, (icon, selected)) in _destinations.indexed)
-          NavigationRailDestination(
-            icon: Icon(icon),
-            selectedIcon: Icon(selected),
-            label: Text(labels[index]),
-          ),
+          NavigationRailDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: Text(labels[index])),
       ],
     );
   }

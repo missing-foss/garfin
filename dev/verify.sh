@@ -8,8 +8,8 @@
 #   dev/verify.sh
 # Needs flutter on PATH.
 #
-# This script is the wider gate. Nine of its fifteen steps have a counterpart
-# in .github/workflows/ci.yml; SIX do not, and run only here:
+# This script is the wider gate. Nine of its eighteen steps have a counterpart
+# in .github/workflows/ci.yml; NINE do not, and run only here:
 #
 #   * the leak scan, which needs a pattern list supplied through the
 #     environment and deliberately absent from the repository, so a hosted
@@ -20,9 +20,12 @@
 #   * "No workflow hardcodes a toolchain version". CI reads .tool-versions to
 #     install its own toolchain; it never checks that nothing else in the
 #     workflow files states a version of its own.
-#   * the CHANGELOG-section check on the pubspec version.
+#   * the CHANGELOG-section check on the pubspec version;
+#   * the themed-icon and launcher-component check;
+#   * the GitHub workflow actions check (allowed, SHA-pinned, Node.js 24);
+#   * the format check (`dart format`, page width from analysis_options.yaml).
 #
-# So a green run here covers everything CI runs, plus those six. Do not read a
+# So a green run here covers everything CI runs, plus those nine. Do not read a
 # green CI as covering them.
 #
 # This list has drifted before, in both directions: a step moved and the
@@ -35,6 +38,17 @@ step() { echo; echo "== $1 =="; }
 
 step "flutter analyze"
 flutter analyze && echo ok || fail=1
+
+step "dart format (page width from analysis_options.yaml)"
+# Every tracked Dart file but the generated localizations, which
+# `flutter gen-l10n` rewrites in its own layout.
+mapfile -t dart_files < <(git ls-files '*.dart' | grep -v '^lib/l10n/gen/')
+if dart format --output=none --set-exit-if-changed "${dart_files[@]}" >/dev/null; then
+  echo "ok (${#dart_files[@]} files)"
+else
+  echo "FAIL: run dart format on the files dart format --output=none --set-exit-if-changed lists"
+  fail=1
+fi
 
 step "flutter test"
 flutter test && echo ok || fail=1
@@ -143,8 +157,25 @@ step "no hardcoded UI strings (must go through AppLocalizations)"
 # in lib/, not just the picker, and covers exactly two languages until the
 # third silently isn't. Prefer a structural exemption, decided with the picker
 # in front of you.
-if grep -rnE "Text\(\s*(const\s+)?['\"]" lib/ --include='*.dart' \
-     | grep -v 'l10n/gen'; then
+# Read across lines: a literal that starts on the line after `Text(` is a
+# literal too, and a line-by-line grep never saw one (one hid in
+# collection_given_line.dart until the formatter joined its lines).
+if python3 - <<'PY'
+import pathlib, re, sys
+pat = re.compile(r"Text\(\s*(?:const\s+)?['\"]")
+hits = []
+for f in sorted(pathlib.Path("lib").rglob("*.dart")):
+    if "l10n/gen" in f.as_posix():
+        continue
+    text = f.read_text(encoding="utf-8")
+    for m in pat.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        hits.append(f"{f.as_posix()}:{line}: {text.splitlines()[line - 1].strip()}")
+if hits:
+    print("\n".join(hits))
+sys.exit(0 if hits else 1)
+PY
+then
   echo "HARDCODED: localize the Text() string(s) above via AppLocalizations"; fail=1
 else
   echo "ok"
@@ -152,7 +183,8 @@ fi
 
 step "copy rules (docs/DECISIONS.md § Voice)"
 # Bans "safe"/"protected"/"secure" and surveillance framing in user-facing copy,
-# in both catalogues. Stated-but-unenforced rules erode; this makes it a gate.
+# in both catalogues, and in French a name straight after "de" or "que" (they
+# elide before a vowel). Stated-but-unenforced rules erode; this makes it a gate.
 python3 dev/check-copy.py && echo ok || fail=1
 
 step "no print() in app code"
@@ -278,6 +310,12 @@ step "vendored guards match their declared versions"
 # the same text.
 dev/guards/verify-vendored.sh || fail=1
 
+step "themed icons and launcher components (icon packs)"
+python3 dev/guards/check-android-launcher.py || fail=1
+
+step "GitHub workflow actions: allowed, SHA-pinned, Node.js 24"
+python3 dev/guards/check-workflow-actions.py || fail=1
+
 step "Tracker references in published prose"
 # Public docs must stand alone: an issue number that outlives the tracker it
 # points at is worse than no citation. Excludes fenced blocks, inline code, hex
@@ -316,7 +354,8 @@ step "No workflow hardcodes a toolchain version"
 # checked against, so a literal in a workflow would install something nothing
 # verifies. And .ci-downloads' flutter line must name the version
 # .tool-versions pins, or CI fails closed on the mismatch; checked here too, so
-# a bump that forgets it is red locally first.
+# a bump that forgets it is red locally first. renovate.json's constraints.flutter
+# and the pin named in upstreams.yml must match it as well.
 #
 # "Every workflow" means every `workflows` directory under a hidden top-level
 # directory, found rather than listed, so a CI system added later is covered
@@ -328,6 +367,8 @@ sdk_literals=$( [ -z "$wf_dirs" ] || grep -rnE "platforms;android-[0-9]|build-to
   $wf_dirs 2>/dev/null || true)
 pinned_flutter=$(awk '/^flutter /{print $2}' .tool-versions 2>/dev/null)
 download_flutter=$(awk '$1=="flutter"{print $2}' .ci-downloads 2>/dev/null)
+renovate_flutter=$(python3 -c 'import json; print(json.load(open("renovate.json"))["constraints"]["flutter"])' 2>/dev/null)
+upstreams_flutter=$(sed -n 's/.*Flutter SDK pinned \([^ ]*\) in \.tool-versions.*/\1/p' "$(find . -mindepth 2 -maxdepth 2 -name upstreams.yml -path './.*')" 2>/dev/null)
 if [ -z "$wf_dirs" ]; then
   echo "FAIL: found no workflow directory, so there was nothing to check"; fail=1
 elif [ -n "$literals" ]; then
@@ -344,6 +385,12 @@ elif [ ! -f .ci-downloads ]; then
   echo "FAIL: no .ci-downloads, and CI reads it at run time"; fail=1
 elif [ -z "$download_flutter" ] || [ "$download_flutter" != "$pinned_flutter" ]; then
   echo "FAIL: .ci-downloads has flutter '$download_flutter' but .tool-versions pins '$pinned_flutter'"
+  fail=1
+elif [ "$renovate_flutter" != "$pinned_flutter" ]; then
+  echo "FAIL: renovate.json has constraints.flutter '$renovate_flutter' but .tool-versions pins '$pinned_flutter'"
+  fail=1
+elif [ "$upstreams_flutter" != "$pinned_flutter" ]; then
+  echo "FAIL: upstreams.yml names Flutter '$upstreams_flutter' but .tool-versions pins '$pinned_flutter'"
   fail=1
 else
   # Say what was checked rather than a bare ok: a guard that prints nothing is

@@ -27,21 +27,11 @@ void main() {
   const identity = DeviceIdentity(deviceId: 'device-1', deviceName: 'Test');
   const serverUrl = 'http://host:8096';
 
-  JellyfinUser child(
-    String id,
-    String name, {
-    List<String> allowed = const [],
-    List<String> blocked = const [],
-  }) =>
+  JellyfinUser child(String id, String name, {List<String> allowed = const [], List<String> blocked = const []}) =>
       JellyfinUser(
         id: id,
         name: name,
-        policy: UserPolicy(
-          isAdministrator: false,
-          isDisabled: false,
-          allowedTags: allowed,
-          blockedTags: blocked,
-        ),
+        policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: allowed, blockedTags: blocked),
       );
 
   final emma = child('kid-1', 'Emma', allowed: const ['kids-emma']);
@@ -50,26 +40,25 @@ void main() {
   /// A full item as `GET /Users/{uid}/Items/{id}` returns it: many fields, and
   /// `Tags` already holding the scraper's own.
   Map<String, dynamic> fullItem({List<String>? tags}) => <String, dynamic>{
-        'Id': 'item-1',
-        'Name': 'Paddington',
-        'Overview': 'A bear arrives in London.',
-        'ProviderIds': <String, dynamic>{'Tmdb': '116149'},
-        'Genres': <String>['Family', 'Comedy'],
-        'People': <Map<String, dynamic>>[
-          <String, dynamic>{'Name': 'Ben Whishaw'}
-        ],
-        'Studios': <Map<String, dynamic>>[
-          <String, dynamic>{'Name': 'StudioCanal'}
-        ],
-        'Path': '/media/Movies/Paddington (2014).mp4',
-        'SortName': 'paddington',
-        'OfficialRating': 'PG',
-        'ProductionYear': 2014,
-        'RunTimeTicks': 5000000000,
-        'Etag': 'abc123',
-        'Tags': tags ??
-            <String>['bear', 'london, england', 'family', 'taxidermist'],
-      };
+    'Id': 'item-1',
+    'Name': 'Paddington',
+    'Overview': 'A bear arrives in London.',
+    'ProviderIds': <String, dynamic>{'Tmdb': '116149'},
+    'Genres': <String>['Family', 'Comedy'],
+    'People': <Map<String, dynamic>>[
+      <String, dynamic>{'Name': 'Ben Whishaw'},
+    ],
+    'Studios': <Map<String, dynamic>>[
+      <String, dynamic>{'Name': 'StudioCanal'},
+    ],
+    'Path': '/media/Movies/Paddington (2014).mp4',
+    'SortName': 'paddington',
+    'OfficialRating': 'PG',
+    'ProductionYear': 2014,
+    'RunTimeTicks': 5000000000,
+    'Etag': 'abc123',
+    'Tags': tags ?? <String>['bear', 'london, england', 'family', 'taxidermist'],
+  };
 
   late FakeJellyfinServer server;
   late AssignRepository repository;
@@ -77,8 +66,7 @@ void main() {
   void build() {
     server = FakeJellyfinServer();
     repository = AssignRepository(
-      api: JellyfinApiFactory(identity: identity, adapter: server)
-          .create(baseUrl: serverUrl),
+      api: JellyfinApiFactory(identity: identity, adapter: server).create(baseUrl: serverUrl),
       adminUserId: 'admin-1',
     );
   }
@@ -92,9 +80,7 @@ void main() {
         .toList(growable: false);
     expect(posts, hasLength(1), reason: 'expected exactly one write');
     final data = posts.single.data;
-    return data is String
-        ? jsonDecode(data) as Map<String, dynamic>
-        : Map<String, dynamic>.from(data as Map);
+    return data is String ? jsonDecode(data) as Map<String, dynamic> : Map<String, dynamic>.from(data as Map);
   }
 
   group('ground rule 2 — the whole object goes back', () {
@@ -108,18 +94,58 @@ void main() {
 
       await repository.apply(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(child: emma, label: 'kids-emma', adding: true),
-        ]),
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
       );
 
       final posted = postedBody();
-      expect(posted.keys.toSet(), before.keys.toSet(),
-          reason: 'the posted object must have the same fields');
+      expect(posted.keys.toSet(), before.keys.toSet(), reason: 'the posted object must have the same fields');
       for (final key in before.keys) {
         if (key == 'Tags') continue;
         expect(posted[key], before[key], reason: '$key was altered');
       }
+    });
+
+    test('an item with trickplay goes back without it, and with everything else', () async {
+      // Measured on 10.11.11 and 12.4.0: the server answers 500 to its own
+      // `Trickplay`, and the label is not saved.
+      final before = <String, dynamic>{
+        ...fullItem(),
+        'Chapters': <Map<String, dynamic>>[
+          <String, dynamic>{'StartPositionTicks': 0, 'Name': 'Chapter 1'},
+        ],
+        'MediaStreams': <Map<String, dynamic>>[
+          <String, dynamic>{'Type': 'Video', 'Codec': 'h264', 'Width': 320},
+        ],
+        'Trickplay': <String, dynamic>{
+          'item-1': <String, dynamic>{
+            '320': <String, dynamic>{
+              'Width': 320,
+              'Height': 240,
+              'TileWidth': 10,
+              'TileHeight': 10,
+              'ThumbnailCount': 9,
+              'Interval': 10000,
+              'Bandwidth': 1054,
+            },
+          },
+        },
+      };
+      server
+        ..on('/Users/admin-1/Items/item-1', json: before)
+        ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
+
+      await repository.apply(
+        itemId: 'item-1',
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
+      );
+
+      final posted = postedBody();
+      expect(posted.keys.toSet(), before.keys.toSet().difference({'Trickplay'}));
+      for (final key in posted.keys) {
+        if (key == 'Tags') continue;
+        expect(posted[key], before[key], reason: '$key was altered');
+      }
+      expect(posted['Tags'], contains('kids-emma'));
     });
 
     test('the scraper\'s tags ride along untouched', () async {
@@ -132,15 +158,10 @@ void main() {
 
       await repository.apply(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(child: emma, label: 'kids-emma', adding: true),
-        ]),
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
       );
 
-      expect(
-        postedBody()['Tags'],
-        containsAll(<String>['bear', 'london, england', 'family', 'taxidermist']),
-      );
+      expect(postedBody()['Tags'], containsAll(<String>['bear', 'london, england', 'family', 'taxidermist']));
       expect(postedBody()['Tags'], contains('kids-emma'));
     });
 
@@ -153,15 +174,10 @@ void main() {
 
       await repository.apply(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(child: emma, label: 'kids-emma', adding: true),
-        ]),
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
       );
 
-      expect(
-        server.requests.any((r) => r.path == '/Users/admin-1/Items/item-1'),
-        isTrue,
-      );
+      expect(server.requests.any((r) => r.path == '/Users/admin-1/Items/item-1'), isTrue);
     });
 
     test('an empty diff writes nothing at all', () async {
@@ -169,30 +185,16 @@ void main() {
 
       await repository.apply(itemId: 'item-1', diff: const TagDiff.empty());
 
-      expect(
-        server.requests.where((r) => r.method == 'POST'),
-        isEmpty,
-        reason: 'no write on an empty diff',
-      );
+      expect(server.requests.where((r) => r.method == 'POST'), isEmpty, reason: 'no write on an empty diff');
     });
   });
 
   group('ground rule 3 — the inversion, and the casing', () {
-    test('adding a label gives access in allow mode and removes it in block',
-        () {
-      expect(
-        TagChange(child: emma, label: 'kids-emma', adding: true).givesAccess,
-        isTrue,
-      );
+    test('adding a label gives access in allow mode and removes it in block', () {
+      expect(TagChange(child: emma, label: 'kids-emma', adding: true).givesAccess, isTrue);
       // Same act, opposite meaning. This is the whole of ground rule 3.
-      expect(
-        TagChange(child: sam, label: 'block-sam', adding: true).givesAccess,
-        isFalse,
-      );
-      expect(
-        TagChange(child: sam, label: 'block-sam', adding: false).givesAccess,
-        isTrue,
-      );
+      expect(TagChange(child: sam, label: 'block-sam', adding: true).givesAccess, isFalse);
+      expect(TagChange(child: sam, label: 'block-sam', adding: false).givesAccess, isTrue);
     });
 
     test('the label is written in the policy\'s casing', () async {
@@ -206,13 +208,7 @@ void main() {
 
       await repository.apply(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(
-            child: odd,
-            label: AssignRepository.labelFor(odd)!,
-            adding: true,
-          ),
-        ]),
+        diff: TagDiff([TagChange(child: odd, label: AssignRepository.labelFor(odd)!, adding: true)]),
       );
 
       expect(postedBody()['Tags'], contains('Kids-Ada'));
@@ -221,33 +217,26 @@ void main() {
     test('removal matches whatever casing is stored', () async {
       // A label written wrongly in the past still has to come off cleanly.
       server
-        ..on('/Users/admin-1/Items/item-1',
-            json: fullItem(tags: <String>['bear', 'KIDS-EMMA']))
+        ..on('/Users/admin-1/Items/item-1', json: fullItem(tags: <String>['bear', 'KIDS-EMMA']))
         ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
 
       await repository.apply(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(child: emma, label: 'kids-emma', adding: false),
-        ]),
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: false)]),
       );
 
       expect(postedBody()['Tags'], <String>['bear']);
     });
 
-    test('a second shortlist tag counts as already given, but is not written',
-        () async {
+    test('a second shortlist tag counts as already given, but is not written', () async {
       // Read against all of them — the server matches any — and write the
       // first, because adding a label is a choice rather than a match.
-      final multi = child('kid-5', 'Mia',
-          allowed: const ['kids-mia', 'family-films']);
+      final multi = child('kid-5', 'Mia', allowed: const ['kids-mia', 'family-films']);
       server
-        ..on('/Users/admin-1/Items/item-1',
-            json: fullItem(tags: <String>['bear', 'family-films']))
+        ..on('/Users/admin-1/Items/item-1', json: fullItem(tags: <String>['bear', 'family-films']))
         ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
 
-      final rows =
-          await repository.rowsFor(itemId: 'item-1', children: [multi]);
+      final rows = await repository.rowsFor(itemId: 'item-1', children: [multi]);
 
       // Already reachable via the second label — the toggle must show it on.
       expect(rows.single.hasLabel, isTrue);
@@ -257,8 +246,7 @@ void main() {
     });
 
     test('a child with both lists set gets no label, so no row', () {
-      final conflicted =
-          child('kid-4', 'Alex', allowed: const ['a'], blocked: const ['b']);
+      final conflicted = child('kid-4', 'Alex', allowed: const ['a'], blocked: const ['b']);
       expect(AssignRepository.labelFor(conflicted), isNull);
     });
   });
@@ -320,9 +308,7 @@ void main() {
 
       final outcome = await repository.apply(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(child: emma, label: 'kids-emma', adding: true),
-        ]),
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
       );
 
       // Awaited here because this test is about the number. The app does not
@@ -341,8 +327,7 @@ void main() {
   });
 
   group('ground rule 5 — Undo is a forward write', () {
-    test('it re-reads the item rather than re-posting a captured body',
-        () async {
+    test('it re-reads the item rather than re-posting a captured body', () async {
       // The rule that reads as a contradiction until you see that both are
       // idempotent forward writes. A restore would clobber a concurrent edit;
       // this inverts against whatever is on the server now.
@@ -352,30 +337,26 @@ void main() {
 
       await repository.apply(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(child: emma, label: 'kids-emma', adding: true),
-        ]),
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
       );
 
       // Someone else edits the item in between — a new tag Garfin never saw.
       build();
       server
-        ..on('/Users/admin-1/Items/item-1',
-            json: fullItem(
-                tags: <String>['bear', 'kids-emma', 'added-by-someone-else']))
+        ..on(
+          '/Users/admin-1/Items/item-1',
+          json: fullItem(tags: <String>['bear', 'kids-emma', 'added-by-someone-else']),
+        )
         ..fallback(json: <String, dynamic>{'TotalRecordCount': 10});
 
       await repository.undo(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(child: emma, label: 'kids-emma', adding: true),
-        ]),
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
       );
 
       final tags = (postedBody()['Tags'] as List).cast<String>();
       expect(tags, isNot(contains('kids-emma')), reason: 'the label came off');
-      expect(tags, contains('added-by-someone-else'),
-          reason: "a stale snapshot would have wiped someone else's edit");
+      expect(tags, contains('added-by-someone-else'), reason: "a stale snapshot would have wiped someone else's edit");
     });
 
     test('Undo asks for no counts at all (#68)', () async {
@@ -390,14 +371,11 @@ void main() {
 
       await repository.undo(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(child: emma, label: 'kids-emma', adding: true),
-        ]),
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
       );
 
       expect(server.callsTo('/Items/item-1'), 1, reason: 'control: it wrote');
-      expect(server.callsTo('/Items'), 0,
-          reason: 'a verifying count nobody reads is a request not to make');
+      expect(server.callsTo('/Items'), 0, reason: 'a verifying count nobody reads is a request not to make');
     });
   });
 
@@ -414,20 +392,16 @@ void main() {
         // delay lands on the POST and the test measures the write being slow —
         // which is the one thing it is not. Cost me a confident red.
         ..on('/Items/item-1', json: fullItem())
-        ..fallback(json: <String, dynamic>{'TotalRecordCount': 25},
-            delay: const Duration(seconds: 30));
+        ..fallback(json: <String, dynamic>{'TotalRecordCount': 25}, delay: const Duration(seconds: 30));
 
       final outcome = await repository
           .apply(
             itemId: 'item-1',
-            diff: TagDiff([
-              TagChange(child: emma, label: 'kids-emma', adding: true),
-            ]),
+            diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
           )
           .timeout(
             const Duration(seconds: 2),
-            onTimeout: () => throw StateError(
-                'apply waited for the verification; #68 is back'),
+            onTimeout: () => throw StateError('apply waited for the verification; #68 is back'),
           );
 
       // The write happened...
@@ -437,8 +411,7 @@ void main() {
       expect(counting.isCompleted, isFalse);
     });
 
-    test('a verification that fails does not become an unhandled error',
-        () async {
+    test('a verification that fails does not become an unhandled error', () async {
       // This future is handed to the UI unawaited. If it could throw, a failed
       // *verification* would surface as a crash for a write that succeeded.
       server
@@ -448,26 +421,26 @@ void main() {
 
       final outcome = await repository.apply(
         itemId: 'item-1',
-        diff: TagDiff([
-          TagChange(child: emma, label: 'kids-emma', adding: true),
-        ]),
+        diff: TagDiff([TagChange(child: emma, label: 'kids-emma', adding: true)]),
       );
 
-      expect(await outcome.counts, isEmpty,
-          reason: 'empty is "asked, could not verify" — the toast then keeps '
-              'the sentence that is still true');
+      expect(
+        await outcome.counts,
+        isEmpty,
+        reason:
+            'empty is "asked, could not verify" — the toast then keeps '
+            'the sentence that is still true',
+      );
     });
 
-    test('two children are counted together, not one after the other',
-        () async {
+    test('two children are counted together, not one after the other', () async {
       // `mapBounded` rather than a `for` loop with an `await` in it. Both make
       // the same requests in the same order and differ only in *when*, so the
       // only way to tell them apart is to make each call take measurable time.
       server
         ..on('/Users/admin-1/Items/item-1', json: fullItem())
         ..on('/Items/item-1', json: fullItem())
-        ..fallback(json: <String, dynamic>{'TotalRecordCount': 25},
-            delay: const Duration(milliseconds: 300));
+        ..fallback(json: <String, dynamic>{'TotalRecordCount': 25}, delay: const Duration(milliseconds: 300));
 
       final outcome = await repository.apply(
         itemId: 'item-1',
@@ -481,9 +454,13 @@ void main() {
       await outcome.counts;
       final elapsed = DateTime.now().difference(started);
 
-      expect(elapsed, lessThan(const Duration(milliseconds: 500)),
-          reason: 'serial would be two 300ms calls end to end; '
-              'took ${elapsed.inMilliseconds}ms');
+      expect(
+        elapsed,
+        lessThan(const Duration(milliseconds: 500)),
+        reason:
+            'serial would be two 300ms calls end to end; '
+            'took ${elapsed.inMilliseconds}ms',
+      );
     });
   });
 }

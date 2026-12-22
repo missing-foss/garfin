@@ -59,12 +59,9 @@ void main() {
     /// fitted would still be capped, but a short one cannot catch a cap applied
     /// to the wrong axis.
     Widget list() => ReadableList(
-          padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            for (var i = 0; i < 20; i++)
-              ListTile(key: ValueKey('row$i'), title: Text('Row $i')),
-          ],
-        );
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [for (var i = 0; i < 20; i++) ListTile(key: ValueKey('row$i'), title: Text('Row $i'))],
+    );
 
     testWidgets('1280dp caps the rows and centres them', (tester) async {
       await pump(tester, list(), 1280);
@@ -102,8 +99,7 @@ void main() {
     /// from its threshold is a rule nobody has tested.
     testWidgets('the cap starts exactly where it says', (tester) async {
       await pump(tester, list(), kReadableMaxWidth);
-      expect(tester.getRect(find.byKey(const ValueKey('row0'))).width,
-          kReadableMaxWidth);
+      expect(tester.getRect(find.byKey(const ValueKey('row0'))).width, kReadableMaxWidth);
 
       await pump(tester, list(), kReadableMaxWidth + 100);
       final row = tester.getRect(find.byKey(const ValueKey('row0')));
@@ -114,11 +110,15 @@ void main() {
     /// A list inside a pane is capped against the pane, not the window — the
     /// same correction #108 made for the grid. Without it, a 640dp column
     /// inside a 400dp pane would simply overflow.
-    testWidgets('a narrow pane inside a wide window caps against the pane',
-        (tester) async {
+    testWidgets('a narrow pane inside a wide window caps against the pane', (tester) async {
       await pump(
         tester,
-        Row(children: [SizedBox(width: 400, child: list()), const Spacer()]),
+        Row(
+          children: [
+            SizedBox(width: 400, child: list()),
+            const Spacer(),
+          ],
+        ),
         1280,
       );
 
@@ -132,9 +132,7 @@ void main() {
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(key: const ValueKey('field'), onChanged: (_) {}),
-            ],
+            children: [TextField(key: const ValueKey('field'), onChanged: (_) {})],
           ),
         ),
         1280,
@@ -156,17 +154,12 @@ void main() {
     /// Both halves are needed — a correct widget nobody called is how the
     /// title search shipped doing nothing (#90).
     KidSummary kid(String id, String name) => KidSummary(
-          user: JellyfinUser(
-            id: id,
-            name: name,
-            policy: UserPolicy(
-              isAdministrator: false,
-              isDisabled: false,
-              allowedTags: ['kids-$id'],
-              blockedTags: [],
-            ),
-          ),
-        );
+      user: JellyfinUser(
+        id: id,
+        name: name,
+        policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-$id'], blockedTags: []),
+      ),
+    );
 
     Future<void> pumpKids(WidgetTester tester, double width) async {
       tester.view.physicalSize = Size(width, 900);
@@ -180,10 +173,8 @@ void main() {
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
             kidsOverviewProvider(session).overrideWith(
-              (ref) async => KidsOverview(
-                shortlisted: [kid('emma', 'Emma')],
-                withoutShortlist: const <UnshortlistedUser>[],
-              ),
+              (ref) async =>
+                  KidsOverview(shortlisted: [kid('emma', 'Emma')], withoutShortlist: const <UnshortlistedUser>[]),
             ),
           ],
           child: MaterialApp(
@@ -196,8 +187,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a kid card does not run the width of a tablet',
-        (tester) async {
+    testWidgets('a kid card does not run the width of a tablet', (tester) async {
       await pumpKids(tester, 1280);
 
       final card = tester.getRect(find.byType(Card).first);

@@ -20,6 +20,7 @@ import '../providers/assign_sheet_controller.dart';
 import '../providers/collection_providers.dart';
 import '../providers/kids_providers.dart';
 import '../providers/library_providers.dart';
+import '../providers/rating_providers.dart';
 import '../providers/settings_providers.dart';
 import 'item_detail_head.dart';
 import 'last_item_confirm.dart' as last_item;
@@ -29,6 +30,7 @@ import 'assign_result_toast.dart';
 import 'batch_result_notice.dart';
 import 'collection_given_line.dart';
 import 'collection_prompt.dart' as collection_prompt;
+import 'title_reads_here.dart';
 
 /// Build order steps 5 and 6. The only place a tag write is previewed and
 /// applied.
@@ -48,26 +50,29 @@ Future<void> showAssignSheet(
   required AuthSession session,
   required LibraryItem item,
   LibraryItem? fromCollection,
-}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      // The sheet's own route is what "close" means here. On a tablet the same
-      // view sits in a panel with no route of its own (#95), which is why the
-      // view asks to be closed rather than popping something itself.
-      // Capped like every other surface (#95): between the rail breakpoint and
-      // the two-pane one there is no panel yet, and a sheet is still allowed to
-      // be 839dp wide.
-      builder: (sheetContext) => ReadableWidth(
-        child: AssignView(
-          session: session,
-          item: item,
-          fromCollection: fromCollection,
-          onClose: () => Navigator.of(sheetContext).pop(),
-        ),
-      ),
-    );
+  String? preselectChildId,
+  VoidCallback? onApplied,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  // The sheet's own route is what "close" means here. On a tablet the same
+  // view sits in a panel with no route of its own (#95), which is why the
+  // view asks to be closed rather than popping something itself.
+  // Capped like every other surface (#95): between the rail breakpoint and
+  // the two-pane one there is no panel yet, and a sheet is still allowed to
+  // be 839dp wide.
+  builder: (sheetContext) => ReadableWidth(
+    child: AssignView(
+      session: session,
+      item: item,
+      fromCollection: fromCollection,
+      preselectChildId: preselectChildId,
+      onApplied: onApplied,
+      onClose: () => Navigator.of(sheetContext).pop(),
+    ),
+  ),
+);
 
 /// The write preview itself, with no opinion about what it is shown in.
 ///
@@ -83,6 +88,8 @@ class AssignView extends ConsumerStatefulWidget {
     required this.item,
     required this.onClose,
     this.fromCollection,
+    this.preselectChildId,
+    this.onApplied,
   });
 
   final AuthSession session;
@@ -103,20 +110,38 @@ class AssignView extends ConsumerStatefulWidget {
   /// unapplied toggle has written nothing, so dropping it costs nothing.
   final VoidCallback onClose;
 
+  /// A child whose switch is already on when the sheet opens: **Add** on a
+  /// suggestion starts from the child, then goes through this same preview,
+  /// Apply and undo as giving from the Library.
+  final String? preselectChildId;
+
+  /// Called once a write has gone through, before the sheet closes. Not on a
+  /// cancel, and not when nothing was applied.
+  final VoidCallback? onApplied;
+
   @override
   ConsumerState<AssignView> createState() => _AssignViewState();
 }
 
-class _AssignViewState extends ConsumerState<AssignView>
-    implements AssignSheetHost {
-  AssignSheetController get _controller =>
-      ref.read(assignSheetControllerProvider(_request).notifier);
+class _AssignViewState extends ConsumerState<AssignView> implements AssignSheetHost {
+  AssignSheetController get _controller => ref.read(assignSheetControllerProvider(_request).notifier);
 
-  AssignRequest get _request =>
-      AssignRequest(session: widget.session, item: widget.item);
+  AssignRequest get _request => AssignRequest(session: widget.session, item: widget.item);
 
-  CollectionRequest get _collectionRequest =>
-      CollectionRequest(session: widget.session, collection: widget.item);
+  CollectionRequest get _collectionRequest => CollectionRequest(session: widget.session, collection: widget.item);
+
+  @override
+  void initState() {
+    super.initState();
+    final child = widget.preselectChildId;
+    // After the first frame: the controller is the sheet's own, and it exists
+    // once the build above has watched it.
+    if (child != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.toggle(child, true);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,12 +154,7 @@ class _AssignViewState extends ConsumerState<AssignView>
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          0,
-          16,
-          16 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: rows.when(
           loading: () => const Padding(
             padding: EdgeInsets.all(32),
@@ -164,17 +184,10 @@ class _AssignViewState extends ConsumerState<AssignView>
   List<AssignRow> _selectedFirst(List<AssignRow> rows) {
     final picked = ref.watch(pickingForProvider);
     if (picked == null) return rows;
-    return [
-      ...rows.where((r) => r.child.id == picked),
-      ...rows.where((r) => r.child.id != picked),
-    ];
+    return [...rows.where((r) => r.child.id == picked), ...rows.where((r) => r.child.id != picked)];
   }
 
-  Widget _body(
-    BuildContext context,
-    AssignSheetState sheet,
-    List<AssignRow> rows,
-  ) {
+  Widget _body(BuildContext context, AssignSheetState sheet, List<AssignRow> rows) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
 
@@ -216,16 +229,13 @@ class _AssignViewState extends ConsumerState<AssignView>
                   // The head draws the title centred under the poster (#155).
                   // Every other kind of item keeps the plain left-aligned one
                   // below.
-                  title: Text(
-                    widget.item.name,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge,
-                  ),
+                  title: Text(widget.item.name, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
                   // Both empty until they arrive, and empty answers "no
                   // country named" for every rating — the rating still shows,
                   // alone — and no flag for any country, which then shows as
                   // its name.
-                  ladderNames: ref
+                  ladderNames:
+                      ref
                           .watch(parentalRatingLadderProvider(widget.session))
                           .asData
                           ?.value
@@ -233,11 +243,7 @@ class _AssignViewState extends ConsumerState<AssignView>
                           .map((r) => r.name)
                           .toSet() ??
                       const {},
-                  countries: ref
-                          .watch(countriesProvider(widget.session))
-                          .asData
-                          ?.value ??
-                      const CountryLookup.empty(),
+                  countries: ref.watch(countriesProvider(widget.session)).asData?.value ?? const CountryLookup.empty(),
                 ),
                 const SizedBox(height: 12),
               ] else
@@ -246,18 +252,13 @@ class _AssignViewState extends ConsumerState<AssignView>
               Text(l10n.assignTitle, style: theme.textTheme.bodyMedium),
               for (final line in _scopeNotes(l10n)) ...[
                 const SizedBox(height: 12),
-                Text(
-                  line,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
+                Text(line, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
               const SizedBox(height: 12),
               for (final row in rows) _row(sheet, row),
               if (!diff.isEmpty) ...[
                 const Divider(),
-                Text(l10n.assignChangesHeading,
-                    style: theme.textTheme.labelLarge),
+                Text(l10n.assignChangesHeading, style: theme.textTheme.labelLarge),
                 const SizedBox(height: 4),
                 // The preview. Phrased by what it does to the child, not by
                 // what it does to the tag — "Take from Sam" rather than "add
@@ -272,19 +273,25 @@ class _AssignViewState extends ConsumerState<AssignView>
                   ),
                 const SizedBox(height: 12),
               ],
+              // How this one title reads here, and placing it (T5), after the
+              // children: giving it stays the sheet's first job, and the
+              // picked child's row stays in view on a phone. A set has no
+              // rating of its own.
+              if (!widget.item.isCollection) ...[
+                const Divider(),
+                const SizedBox(height: 8),
+                TitleReadsHere(session: widget.session, item: widget.item),
+                const SizedBox(height: 12),
+              ],
             ],
           ),
         ),
 
         if (sheet.notice case final notice?) ...[
-          Text(
-            switch (notice.unreadable) {
-              null => l10n.errorServer,
-              final unreadable => l10n.assignBatchPreflightFailed(unreadable),
-            },
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.error),
-          ),
+          Text(switch (notice.unreadable) {
+            null => l10n.errorServer,
+            final unreadable => l10n.assignBatchPreflightFailed(unreadable),
+          }, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
           const SizedBox(height: 12),
         ],
 
@@ -295,16 +302,13 @@ class _AssignViewState extends ConsumerState<AssignView>
             onPressed: diff.isEmpty || sheet.busy
                 ? null
                 : () => _controller.apply(
-                      this,
-                      diff,
-                      libraryTotal: rows.first.libraryTotal,
-                      fromCollection: widget.fromCollection,
-                    ),
+                    this,
+                    diff,
+                    libraryTotal: rows.first.libraryTotal,
+                    fromCollection: widget.fromCollection,
+                  ),
             child: sheet.busy
-                ? const SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : Text(l10n.assignApply),
           ),
       ],
@@ -338,28 +342,26 @@ class _AssignViewState extends ConsumerState<AssignView>
   /// change went: reversing an addition removes labels and reversing a removal
   /// puts them back, and the container being left marked or unmarked means
   /// opposite things to the child.
-  Widget _fixForward(AssignSheetState sheet, AssignUnfinished unfinished) =>
-      BatchResultNotice(
-        outcome: unfinished.outcome,
-        diff: unfinished.diff,
-        enabled: !sheet.busy,
-        onFinish: () => _controller.finishUnfinished(this, unfinished),
-        onReverse: () => _controller.reverseUnfinished(this, unfinished),
-      );
+  Widget _fixForward(AssignSheetState sheet, AssignUnfinished unfinished) => BatchResultNotice(
+    outcome: unfinished.outcome,
+    diff: unfinished.diff,
+    enabled: !sheet.busy,
+    onFinish: () => _controller.finishUnfinished(this, unfinished),
+    onReverse: () => _controller.reverseUnfinished(this, unfinished),
+  );
 
   Widget _row(AssignSheetState sheet, AssignRow row) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final ladder =
-        ref.watch(parentalRatingLadderProvider(widget.session)).asData?.value ??
-            const ParentalRatingLadder.empty();
+        ref.watch(parentalRatingLadderProvider(widget.session)).asData?.value ?? const ParentalRatingLadder.empty();
     final birthYear = ref.watch(birthYearStoreProvider).read(row.child.id);
     final suitability = suitabilityFor(
       item: widget.item,
       ladder: ladder,
-      childAge: birthYear == null
-          ? null
-          : guaranteedAge(birthYear: birthYear, today: DateTime.now()),
+      childAge: birthYear == null ? null : guaranteedAge(birthYear: birthYear, today: DateTime.now()),
+      placed: ref.watch(placedRatingsProvider),
+      titles: ref.watch(placedTitlesProvider),
     );
 
     // For a set, how much of it is already this child's (#107). Read off the
@@ -367,15 +369,11 @@ class _AssignViewState extends ConsumerState<AssignView>
     // the state **now** — never what the pending toggle would make it. Ground
     // rule 1: this sheet previews, and a count that moved with the switch would
     // be a prediction dressed as a fact.
-    final set = widget.item.isCollection
-        ? ref.watch(collectionSetProvider(_collectionRequest)).asData?.value
-        : null;
+    final set = widget.item.isCollection ? ref.watch(collectionSetProvider(_collectionRequest)).asData?.value : null;
     final given = set == null
         ? null
         : CollectionGiven.of(
-            labelled: set.members
-                .where((m) => m.hasAnyLabel(row.child.policy.shortlistTags))
-                .length,
+            labelled: set.members.where((m) => m.hasAnyLabel(row.child.policy.shortlistTags)).length,
             total: set.size,
             child: row.child,
           );
@@ -383,17 +381,13 @@ class _AssignViewState extends ConsumerState<AssignView>
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
       value: sheet.pending[row.child.id] ?? row.hasAccess,
-      onChanged:
-          sheet.busy ? null : (v) => _controller.toggle(row.child.id, v),
+      onChanged: sheet.busy ? null : (v) => _controller.toggle(row.child.id, v),
       title: Text(row.child.name),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // The current count, from the server. Ground rules 1 and 4.
-          Text(
-            l10n.assignSees(row.child.name, row.visibleCount, row.libraryTotal),
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(l10n.assignSees(row.child.name, row.visibleCount, row.libraryTotal), style: theme.textTheme.bodySmall),
           // And, for a set, how much of *this set* they already have. A
           // different question from the line above and deliberately its own
           // sentence: that one is what the server shows them across the whole
@@ -401,9 +395,7 @@ class _AssignViewState extends ConsumerState<AssignView>
           if (given != null)
             Text(
               collectionGivenText(l10n, given, row.child.name),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           // The #43 hint, on the row where the decision is made — which is what
           // that issue asked for and could not have until this sheet existed.
@@ -424,25 +416,16 @@ class _AssignViewState extends ConsumerState<AssignView>
   }
 
   @override
-  Future<bool> confirmLastItem(
-    TagDiff diff, {
-    required Set<String> touching,
-  }) =>
-      last_item.confirmLastItem(
-        context,
-        repository: ref.read(assignRepositoryProvider(widget.session)),
-        diff: diff,
-        touching: touching,
-      );
+  Future<bool> confirmLastItem(TagDiff diff, {required Set<String> touching}) => last_item.confirmLastItem(
+    context,
+    repository: ref.read(assignRepositoryProvider(widget.session)),
+    diff: diff,
+    touching: touching,
+  );
 
   @override
   Future<bool?> askKeepSetTogether(CollectionSet set) =>
-      collection_prompt.askKeepSetTogether(
-        context,
-        set: set,
-        itemId: widget.item.id,
-        itemName: widget.item.name,
-      );
+      collection_prompt.askKeepSetTogether(context, set: set, itemId: widget.item.id, itemName: widget.item.name);
 
   /// Closes the sheet and reports the **verified** count, with Undo.
   ///
@@ -483,6 +466,7 @@ class _AssignViewState extends ConsumerState<AssignView>
     // Resolved before closing: on the phone this pops the sheet's route, and a
     // `ScaffoldMessenger.of` looked up afterwards would be reading a context
     // that is on its way out.
+    widget.onApplied?.call();
     widget.onClose();
     messenger.showSnackBar(
       assignResultToast(
@@ -497,15 +481,12 @@ class _AssignViewState extends ConsumerState<AssignView>
         pending: children.length > 1
             ? l10n.assignDonePendingMixed
             : switch (diff.direction) {
-                DiffDirection.added =>
-                  l10n.assignDonePendingAdded(first.child.name),
-                DiffDirection.removed =>
-                  l10n.assignDonePendingRemoved(first.child.name),
+                DiffDirection.added => l10n.assignDonePendingAdded(first.child.name),
+                DiffDirection.removed => l10n.assignDonePendingRemoved(first.child.name),
                 DiffDirection.mixed => l10n.assignDonePendingMixed,
               },
         verified: (counts) => [
-          for (final child in children)
-            l10n.assignResult(child.name, counts[child.id] ?? 0, libraryTotal),
+          for (final child in children) l10n.assignResult(child.name, counts[child.id] ?? 0, libraryTotal),
         ].join('\n'),
         counts: counts,
         undoLabel: l10n.assignUndo,

@@ -40,16 +40,10 @@ void main() {
   const emma = JellyfinUser(
     id: 'kid-1',
     name: 'Emma',
-    policy: UserPolicy(
-      isAdministrator: false,
-      isDisabled: false,
-      allowedTags: ['kids-emma'],
-      blockedTags: [],
-    ),
+    policy: UserPolicy(isAdministrator: false, isDisabled: false, allowedTags: ['kids-emma'], blockedTags: []),
   );
 
-  testWidgets('the faces are on screen while the counts are still in flight',
-      (tester) async {
+  testWidgets('the faces are on screen while the counts are still in flight', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
     // Never completes: this is the window the test is about.
@@ -66,8 +60,7 @@ void main() {
             ),
           ),
           kidsOverviewProvider(session).overrideWith((ref) => counts.future),
-          childSessionsProvider(session)
-              .overrideWith((ref) async => <ActiveSession>[]),
+          childSessionsProvider(session).overrideWith((ref) async => <ActiveSession>[]),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -79,12 +72,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(counts.isCompleted, isFalse);
-    expect(find.text('Emma'), findsOneWidget,
-        reason: 'the child is known, so she is drawn');
+    expect(find.text('Emma'), findsOneWidget, reason: 'the child is known, so she is drawn');
     // The number is genuinely not known yet, and nothing pretends otherwise —
     // no sentence, and no placeholder shaped like one.
     expect(find.textContaining('things visible'), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsNothing,
-        reason: 'a spinner over names we already have is the bug this fixes');
+    expect(
+      find.byType(CircularProgressIndicator),
+      findsNothing,
+      reason: 'a spinner over names we already have is the bug this fixes',
+    );
   });
 }

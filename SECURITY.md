@@ -254,26 +254,35 @@ logger must never receive tokens, passwords or Quick Connect secrets.
 **Verified against the implementation (2026-08-04).** Two ways, because a
 static reading and a behavioural one fail differently.
 
-*Statically*, every write in `lib/` was enumerated — **twenty-three
-`shared_preferences` call sites across six files** (2026-08-06, last re-run
-2026-10-13), which is the complete list:
+*Statically*, every write in `lib/` was enumerated — **thirty-three
+`shared_preferences` call sites across eight files** (2026-08-06, last re-run
+2026-11-15), which is the complete list:
 
 | File | Sites | Stored |
 |---|---|---|
 | `server_settings_store.dart` | 5 | server URL, user id, user name (and their removal on sign-out) |
 | `app_settings_store.dart` | 9 | Settings: the collection prompt, refresh-after-write, allow screenshots, hide-shared, theme, dynamic colour, poster size, library sort and its direction |
 | `birth_year_store.dart` | 3 | a child's **birth year**, keyed by Jellyfin user id — write, clear, and the sweep `signOut` calls — see below |
-| `activity_store.dart` | 2 | the **Activity log** — see below |
+| `activity_store.dart` | 4 | the **Activity log**, and the running total of actions logged — see below |
 | `unlock_settings_store.dart` | 3 | whether the unlock gate is required (bool), the idle timeout (int seconds), whether the one-time unlock question has been answered (bool) |
 | `device_identity.dart` | 1 | `device_id` — see below |
+| `support_card_store.dart` | 1 | whether the support card has been shown (bool) |
+| `suggestion_choices_store.dart` | 7 | per child, titles set aside from suggestions: *Not now* with the date each may come back, and *Not for this child*, and whether to suggest films, series or both; plus the *Not now* period. Keyed by Jellyfin user and item ids, cleared by `signOut` except the period — see below |
 
 > **This count was wrong for a time.** It read "eleven across four
 > files, which is the complete list" while `app_settings_store.dart` and
 > `activity_store.dart` had already added ten sites between them — a sentence
 > that stayed true-sounding for three merges because nothing re-ran the grep it
 > implies. The command is
-> `grep -rnE "\.(setString|setBool|setInt|setStringList|setDouble|remove)\(" lib/ --include=*.dart | grep -v l10n/gen`,
+> `grep -rnE "\b_?prefs\.(setString|setBool|setInt|setStringList|setDouble|remove)\(" lib/ --include=*.dart | grep -v l10n/gen`,
 > and it belongs in the review of anything that adds a store.
+>
+> **And the pattern was too wide for a time.** It matched any `.remove(` or
+> `.setString(`, so on 2026-11-15 it also counted two `..remove(` calls on an
+> in-memory map and list in `suggestion_choices_store.dart`, and a widget's
+> `Set` in `kid_card.dart`. This table said 34, then 35, when the stores held
+> 32, then 33. Every store writes through a field or parameter named `prefs`
+> or `_prefs`, which the pattern above now requires.
 
 **The Activity log is the second thing here that is about a child rather than
 about the app.** It records, per action Garfin performed: the item's name, the
@@ -297,6 +306,15 @@ less is the design rather than a shortcut. It is entered by the parent, stays
 on the device, and is never sent anywhere — Garfin never writes a user policy
 (ground rule 8) and there is no field for it on the server in any case. It is
 cleared on sign-out along with the rest, because user ids are per-server.
+
+**What was set aside from a child's suggestions is the third thing about a
+child.** Item ids per child, with *Not now* dates: a list of titles a parent
+decided a child should not be offered, now or ever. It holds ids only, no names.
+It is kept on the phone **on purpose**: measured on 10.11.11 and 12.1.0
+(2026-11-15), an administrator can store such lists in the child's own Jellyfin
+display preferences, but the child's own sign-in can then read and clear them.
+Like the birth year, it is cleared on sign-out because ids are per server. The
+*Not now* period is a preference of this phone and survives that.
 
 Worth naming as a sequence: this landed *after* backup and device-to-device
 transfer were switched off, not before. Had the order been reversed, the

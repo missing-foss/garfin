@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: 2026 missing-foss
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garfin — two more suggestion rules, mocks</title>
+<style>
+@font-face{font-family:Fredoka;src:url(../../assets/fonts/Fredoka.ttf)}
+@font-face{font-family:Nunito;src:url(../../assets/fonts/Nunito.ttf)}
+/* ColorScheme.fromSeed(seedColor: 0xFF7C5CD6), read out of Flutter, light and dark. */
+.light{--primary:#64558F;--on-primary:#FFFFFF;--pc:#E8DDFF;--on-pc:#4C3E76;--sc:#E8DEF8;--on-sc:#494458;--tc:#FFD9E3;--on-tc:#633B49;
+  --surface:#FDF7FF;--ink:#1C1B20;--soft:#48454E;--low:#F8F2FA;--cont:#F2ECF4;--high:#ECE6EE;--highest:#E6E1E9;
+  --outline:#79757F;--ov:#CAC4CF;--inv:#322F35;--on-inv:#F5EFF7;--inv-p:#CEBDFE;--shadow:rgba(0,0,0,.18);--scrim:rgba(0,0,0,.32)}
+.dark{--primary:#CEBDFE;--on-primary:#35275D;--pc:#4C3E76;--on-pc:#E8DDFF;--sc:#494458;--on-sc:#E8DEF8;--tc:#633B49;--on-tc:#FFD9E3;
+  --surface:#141318;--ink:#E6E1E9;--soft:#CAC4CF;--low:#1C1B20;--cont:#211F24;--high:#2B292F;--highest:#36343A;
+  --outline:#938F99;--ov:#48454E;--inv:#E6E1E9;--on-inv:#322F35;--inv-p:#64558F;--shadow:rgba(0,0,0,.5);--scrim:rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Nunito,sans-serif;background:#888;color:var(--ink)}
+.d{font-family:Fredoka,sans-serif;font-weight:600}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+svg.s18{width:18px;height:18px}
+svg.s20{width:20px;height:20px}
+
+.phone{position:relative;width:360px;height:760px;overflow:hidden;background:var(--surface);color:var(--ink);display:flex;flex-direction:column}
+.status{height:24px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:12px;color:var(--soft)}
+.appbar{height:64px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:22px}
+.appbar .back{margin-right:8px}
+.body{flex:1;overflow:hidden;padding:0 16px}
+.nav{height:80px;flex:none;background:var(--cont);display:flex;justify-content:space-around;align-items:flex-start;padding-top:12px}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-family:Fredoka;font-weight:600;color:var(--soft);width:80px}
+.nav .pill{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:var(--ink)}
+.nav .on .pill{background:var(--sc);color:var(--on-sc)}
+
+.card{background:var(--low);border-radius:12px;box-shadow:0 1px 2px var(--shadow);padding:16px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:Fredoka;font-weight:600;flex:none}
+.name{font-size:16px}
+.small{font-size:12px;line-height:16px}
+.soft{color:var(--soft)}
+.prim{color:var(--primary)}
+.label{font-family:Fredoka;font-weight:600;font-size:12px;color:var(--soft)}
+.tbtn{display:inline-flex;align-items:center;gap:8px;color:var(--primary);font-family:Fredoka;font-weight:600;font-size:14px;height:40px;padding:0 12px 0 12px;border-radius:20px}
+.tbtn.new{background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.obtn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;border-radius:18px;border:1px solid var(--outline);color:var(--primary);font-family:Fredoka;font-weight:600;font-size:14px;white-space:nowrap}
+.fbtn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;border-radius:18px;background:var(--primary);color:var(--on-primary);font-family:Fredoka;font-weight:600;font-size:14px;white-space:nowrap}
+.fbtn.wide{width:100%;height:40px;border-radius:20px}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 8px;border:1px solid var(--ov);border-radius:8px;font-family:Fredoka;font-weight:600;font-size:11px;margin:0 4px 4px 0}
+.lib{display:flex;justify-content:space-between;padding:2px 0;font-size:12px}
+
+.seg{display:flex;height:36px;border:1px solid var(--outline);border-radius:18px;overflow:hidden;margin:10px 0 4px}
+.seg div{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;font-family:Fredoka;font-weight:600;font-size:13px;border-left:1px solid var(--outline)}
+.seg div:first-child{border-left:none}
+.seg .on{background:var(--sc);color:var(--on-sc)}
+
+.sug{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--ov)}
+.sugs .sug:first-child{border-top:none}
+.poster{width:56px;height:84px;border-radius:8px;flex:none;display:flex;align-items:flex-end;padding:5px;color:#fff;font-family:Fredoka;font-weight:600;font-size:9px;line-height:10px;overflow-wrap:anywhere;overflow:hidden}
+.sug .t{font-family:Fredoka;font-weight:600;font-size:15px}
+.sug .why{font-size:12px;line-height:16px;color:var(--soft);margin-top:2px}
+.sug .acts{display:flex;align-items:center;gap:8px;margin-top:8px}
+.sug .more{margin-left:auto;color:var(--soft);width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:20px}
+.sug .more.on{background:var(--highest)}
+.menu{position:absolute;background:var(--cont);border-radius:4px;box-shadow:0 3px 8px var(--shadow);padding:8px 0;min-width:180px;z-index:5}
+.menu div{height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;font-size:14px}
+
+.snack{position:absolute;left:8px;right:8px;bottom:88px;min-height:48px;border-radius:4px;background:var(--inv);color:var(--on-inv);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 16px;font-size:14px;box-shadow:0 3px 8px var(--shadow);z-index:6}
+.snack b{color:var(--inv-p);font-family:Fredoka;font-weight:600;padding:8px}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:7}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--low);border-radius:28px 28px 0 0;z-index:8;padding:0 24px 24px}
+.handle{width:32px;height:4px;border-radius:2px;background:var(--soft);opacity:.4;margin:22px auto 16px}
+.switch{width:52px;height:32px;border-radius:16px;flex:none;position:relative;border:2px solid var(--outline);background:var(--highest)}
+.switch::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:var(--outline);left:6px;top:6px}
+.switch.on{background:var(--primary);border-color:var(--primary)}
+.switch.on::after{width:24px;height:24px;left:22px;top:2px;background:var(--on-primary)}
+.dlg{position:absolute;left:24px;right:24px;top:200px;background:var(--high);border-radius:28px;padding:24px;z-index:8}
+.radio{display:flex;align-items:center;gap:16px;height:48px;font-size:16px}
+.radio i{width:20px;height:20px;border-radius:50%;border:2px solid var(--soft);flex:none;position:relative}
+.radio i.on{border-color:var(--primary)}
+.radio i.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--primary)}
+.sect{font-family:Fredoka;font-weight:600;font-size:14px;color:var(--primary);padding:16px 0 4px}
+.tile{padding:12px 0;display:flex;align-items:center;gap:12px}
+.tile .tt{font-size:16px}
+.tile .st{font-size:14px;color:var(--soft)}
+.tile.new{background:color-mix(in srgb,var(--primary) 8%,transparent);margin:0 -16px;padding:12px 16px}
+.newtag{display:inline-block;font-family:Fredoka;font-weight:600;font-size:10px;letter-spacing:.5px;color:var(--on-tc);background:var(--tc);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+
+/* index view */
+.ix{padding:24px;font-family:Nunito,sans-serif;background:#eee;color:#222}
+.ix h1{font-family:Fredoka;margin-bottom:6px}
+.ix p.lead{max-width:900px;margin-bottom:18px}
+.ix .grp{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:28px}
+.ix figure{width:360px}
+.ix figcaption{font-size:13px;margin-top:6px;line-height:1.35}
+.ix .phone{box-shadow:0 2px 10px rgba(0,0,0,.25);border-radius:16px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const P = {
+  people:'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  grid:'M3 3v8h8V3H3zm6 6H5V5h4v4zm-6 4v8h8v-8H3zm6 6H5v-4h4v4zm4-16v8h8V3h-8zm6 6h-4V5h4v4zm-6 4v8h8v-8h-8zm6 6h-4v-4h4v4z',
+  history:'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
+  settings:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  more:'M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z',
+  less:'M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z',
+  vert:'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  phone:'M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z',
+  help:'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
+  back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  check:'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  chevron:'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+  refresh:'M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+  block:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z',
+};
+const ic = (n, cls='') => `<svg class="i ${cls}" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
+
+// Strings marked * are the app's own (lib/l10n/app_*.arb on main); the rest are new.
+const T = {
+ en:{
+  kids:'Kids*', library:'Library*', activity:'Activity*', settings:'Settings*',
+  theo5:'5 years old*', signIn:'Sign in on a device*', nSug5:'5 suggestions*',
+  sugFor:'Suggestions for Nina*', sugWhy:'From your server, within Nina\'s rating limit, not shared with Nina yet.*',
+  films:'Films*', series:'Series*', both:'Both*', film:'Film*', serie:'Series*',
+  why1:'Same genre as Paper Boats, which Nina watched*', why5:'Within Nina’s age, not seen yet*',
+  why6:'A bit above Nina’s age (7+)', why7:'No age rating: check before adding',
+  add:'Add*', notNow:'Not now*', more:'Suggest more*', refresh:'New suggestions for Nina*',
+ },
+ fr:{
+  kids:'Enfants*', library:'Bibliothèque*', activity:'Activité*', settings:'Réglages*',
+  theo5:'5 ans*', signIn:'Connecter un appareil*', nSug5:'5 suggestions*',
+  sugFor:'Suggestions pour Nina*', sugWhy:'Sur votre serveur, dans la limite d\'âge fixée pour Nina, pas encore partagés avec Nina.*',
+  films:'Films*', series:'Séries*', both:'Les deux*', film:'Film*', serie:'Série*',
+  why1:'Même genre : Paper Boats, regardé par Nina*', why5:'Dans son âge, pas encore vu*',
+  why6:'Un peu au-dessus de son âge (7+)', why7:'Sans classification d’âge : à vérifier',
+  add:'Ajouter*', notNow:'Pas maintenant*', more:'Suggérer d’autres*', refresh:'Nouvelles suggestions pour Nina*',
+ }
+};
+
+const CAPS = {
+ en:{
+  R1:'Nina, 5, a full batch. The two new lines come after the rules there are today: A bit above Nina’s age (the title’s own age, 7+, in brackets), then at most two titles with no age rating, last, and only ones with a children’s signal.',
+ },
+ fr:{
+  R1:'Nina, 5 ans, une sélection complète. Les deux nouvelles lignes viennent après les règles actuelles : Un peu au-dessus de son âge (l’âge du titre, 7+, entre parenthèses), puis au plus deux titres sans classification d’âge, en dernier, et seulement ceux qui ont un signe « enfants ».',
+ }
+};
+
+let L;
+const s = k => { const v = L[k]; return typeof v === 'string' ? v.replace(/\*$/, '') : v; };
+
+const status = () => `<div class="status"><span>9:41</span><span>▾ ▮</span></div>`;
+const nav = on => `<div class="nav">${[['people','kids'],['grid','library'],['history','activity'],['settings','settings']].map(([i,k])=>`<div class="${k===on?'on':''}"><span class="pill">${ic(i)}</span>${s(k)}</div>`).join('')}</div>`;
+const appbar = t => `<div class="appbar d">${t}</div>`;
+const av = (n, c, r) => `<div class="av" style="width:${2*r}px;height:${2*r}px;background:${c};font-size:${r*0.8}px">${n[0]}</div>`;
+
+const ROWS = [
+  ['Tidepool Detectives', 'linear-gradient(160deg,#1f5c6b,#7fc8c0)', 'serie', 'why1'],
+  ['Little Lantern', 'linear-gradient(160deg,#2a3550,#f2d27a)', 'film', 'why5'],
+  ['The Lighthouse Fox', 'linear-gradient(160deg,#2f6f8f,#e0a35a)', 'film', 'why6'],
+  ['Moonlight Bakery', 'linear-gradient(160deg,#3b2a6b,#d07aa8)', 'film', 'why7'],
+  ['A Year of Kites', 'linear-gradient(160deg,#7a3e5c,#f0a07a)', 'serie', 'why7'],
+];
+
+const sugRow = ([t, g, kind, why]) => `<div class="sug"><div class="poster" style="background:${g}">${t}</div>
+    <div style="flex:1;min-width:0"><div style="display:flex;align-items:flex-start"><div style="flex:1"><div class="t">${t}</div><div class="small soft">${s(kind)}</div></div>
+      <span class="more" style="margin:-8px -8px 0 0">${ic('vert','s20')}</span></div>
+      <div class="why">${s(why)}</div>
+      <div class="acts"><span class="obtn">${s('add')}</span><span class="tbtn" style="padding:0 8px;white-space:nowrap">${s('notNow')}</span></div></div></div>`;
+
+const theoCard = () => `<div class="card"><div class="row" style="align-items:flex-start">${av('Nina', '#3E8E7E', 36)}
+    <div style="flex:1;display:flex;align-items:center"><div style="flex:1"><div class="name d">Nina</div>
+      <div class="small soft" style="min-height:24px;display:flex;align-items:center">${s('theo5')}</div>
+      <div class="small prim d" style="font-weight:600">${s('nSug5')}</div></div>
+      <span class="soft">${ic('less','s20')}</span></div></div></div>`;
+
+const sugCard = () => `<div class="card"><div class="row"><span class="label" style="flex:1">${s('sugFor')}</span><span class="soft" title="${s('refresh')}">${ic('refresh','s20')}</span></div>
+    <div class="small soft" style="margin-top:4px">${s('sugWhy')}</div>
+    <div class="seg"><div>${s('films')}</div><div>${s('series')}</div><div class="on">${ic('check','s18')}${s('both')}</div></div>
+    <div class="sugs">${ROWS.map(sugRow).join('')}</div>
+    <div style="margin-top:12px"><span class="obtn wide">${s('more')}</span></div></div>`;
+
+const scroll = (html, y) => `<div style="transform:translateY(-${y}px)">${html}</div>`;
+
+const SCREENS = {
+  R1: () => `${status()}${appbar(s('kids'))}<div class="body">${scroll(theoCard() + sugCard(), 430)}</div>${nav('kids')}`,
+};
+
+const q = new URLSearchParams(location.search);
+const root = document.getElementById('root');
+if (q.get('screen')) {
+  const lang = q.get('lang') || 'en', theme = q.get('theme') || 'light';
+  L = T[lang]; document.documentElement.lang = lang;
+  root.innerHTML = `<div class="phone ${theme}">${SCREENS[q.get('screen')]()}</div>`;
+} else {
+  let html = `<div class="ix"><h1>Garfin — two more suggestion rules</h1>
+    <p class="lead">Mock only, parent side. Phone 360 × 760 dp, colours from the app's seed in light and dark, Fredoka and Nunito from the app's assets. Strings already in the app are used word for word; the rest are new. Open a single frame with <code>?screen=R1&amp;lang=fr&amp;theme=dark</code>.</p>`;
+  for (const lang of ['en', 'fr']) for (const theme of ['light', 'dark']) {
+    L = T[lang];
+    html += `<h2>${lang.toUpperCase()} · ${theme}</h2><div class="grp">` +
+      Object.keys(SCREENS).map(k => `<figure><div class="phone ${theme}">${SCREENS[k]()}</div><figcaption><b>${k}</b> — ${CAPS[lang][k]}</figcaption></figure>`).join('') + '</div>';
+  }
+  root.innerHTML = html + '</div>';
+}
+// A popup menu opens over its anchor, as Flutter's PopupMenuButton does.
+for (const ph of document.querySelectorAll('.phone')) {
+  const m = ph.querySelector('.menu'), a = ph.querySelector('.more.on');
+  if (m && a) m.style.top = (a.getBoundingClientRect().top - ph.getBoundingClientRect().top) + 'px';
+}
+</script>
+</body>
+</html>

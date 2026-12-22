@@ -11,12 +11,7 @@ import '../l10n/gen/app_localizations.dart';
 /// Presentation only — the controller owns normalisation and the reachability
 /// probe. Widgets never call HTTP (`docs/ENGINEERING.md` § Conventions).
 class ServerAddressForm extends StatelessWidget {
-  const ServerAddressForm({
-    super.key,
-    required this.controller,
-    required this.busy,
-    required this.onSubmit,
-  });
+  const ServerAddressForm({super.key, required this.controller, required this.busy, required this.onSubmit});
 
   final TextEditingController controller;
   final bool busy;
@@ -51,11 +46,7 @@ class ServerAddressForm extends StatelessWidget {
         FilledButton(
           onPressed: busy ? null : () => onSubmit(controller.text),
           child: busy
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
               : Text(l10n.continueLabel),
         ),
       ],

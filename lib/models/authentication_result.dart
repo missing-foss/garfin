@@ -13,11 +13,7 @@ import 'jellyfin_user.dart';
 /// in particular it is deliberately absent from [toString], because an object
 /// interpolated into a log message is the ordinary way a token ends up in one.
 class AuthenticationResult {
-  const AuthenticationResult({
-    required this.accessToken,
-    required this.user,
-    required this.serverId,
-  });
+  const AuthenticationResult({required this.accessToken, required this.user, required this.serverId});
 
   final String accessToken;
   final JellyfinUser user;
@@ -33,11 +29,7 @@ class AuthenticationResult {
       accessToken: readString(json, 'AccessToken') ?? '',
       serverId: readString(json, 'ServerId') ?? '',
       user: user == null
-          ? const JellyfinUser(
-              id: '',
-              name: '',
-              policy: UserPolicy(isAdministrator: false, isDisabled: false),
-            )
+          ? const JellyfinUser(id: '', name: '', policy: UserPolicy(isAdministrator: false, isDisabled: false))
           : JellyfinUser.fromJson(user),
     );
   }

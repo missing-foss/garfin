@@ -47,15 +47,11 @@ void main() {
     test('starts locked when the gate is on, which is the default', () async {
       final container = await containerWith(<String, Object>{});
 
-      expect(
-        container.read(lockControllerProvider).phase,
-        LockPhase.locked,
-      );
+      expect(container.read(lockControllerProvider).phase, LockPhase.locked);
     });
 
     test('starts open when the gate has been switched off', () async {
-      final container =
-          await containerWith(<String, Object>{'unlock_required': false});
+      final container = await containerWith(<String, Object>{'unlock_required': false});
 
       expect(container.read(lockControllerProvider).isOpen, isTrue);
     });
@@ -64,9 +60,7 @@ void main() {
       final container = await containerWith(<String, Object>{});
       device.outcome = UnlockOutcome.unlocked;
 
-      await container
-          .read(lockControllerProvider.notifier)
-          .unlock(reason: 'Unlock Garfin');
+      await container.read(lockControllerProvider.notifier).unlock(reason: 'Unlock Garfin');
 
       expect(container.read(lockControllerProvider).phase, LockPhase.unlocked);
       expect(device.lastReason, 'Unlock Garfin');
@@ -76,9 +70,7 @@ void main() {
       final container = await containerWith(<String, Object>{});
       device.outcome = UnlockOutcome.temporarilyLockedOut;
 
-      await container
-          .read(lockControllerProvider.notifier)
-          .unlock(reason: 'Unlock Garfin');
+      await container.read(lockControllerProvider.notifier).unlock(reason: 'Unlock Garfin');
 
       final state = container.read(lockControllerProvider);
       expect(state.phase, LockPhase.locked);
@@ -99,9 +91,7 @@ void main() {
         message: 'Unable to establish connection on channel.',
       );
 
-      await container
-          .read(lockControllerProvider.notifier)
-          .unlock(reason: 'Unlock Garfin');
+      await container.read(lockControllerProvider.notifier).unlock(reason: 'Unlock Garfin');
 
       final state = container.read(lockControllerProvider);
       // Not stuck in `unlocking` — that phase disables the Unlock button, so
@@ -111,8 +101,7 @@ void main() {
       expect(state.lastFailure, UnlockOutcome.error);
     });
 
-    test('an error is not mistaken for "this phone has no credential"',
-        () async {
+    test('an error is not mistaken for "this phone has no credential"', () async {
       final container = await containerWith(<String, Object>{});
       final controller = container.read(lockControllerProvider.notifier);
       device.throwOnCanBeEnforced = PlatformException(code: 'channel-error');
@@ -134,9 +123,7 @@ void main() {
       final container = await containerWith(<String, Object>{});
       device.throwOnAuthenticate = PlatformException(code: 'channel-error');
 
-      await container
-          .read(lockControllerProvider.notifier)
-          .unlock(reason: 'Unlock Garfin');
+      await container.read(lockControllerProvider.notifier).unlock(reason: 'Unlock Garfin');
 
       final state = container.read(lockControllerProvider);
       expect(state.phase, LockPhase.locked);
@@ -149,9 +136,7 @@ void main() {
       final container = await containerWith(<String, Object>{});
       device.enforceable = false;
 
-      await container
-          .read(lockControllerProvider.notifier)
-          .unlock(reason: 'Unlock Garfin');
+      await container.read(lockControllerProvider.notifier).unlock(reason: 'Unlock Garfin');
 
       final state = container.read(lockControllerProvider);
       expect(state.phase, LockPhase.cannotEnforce);
@@ -160,9 +145,7 @@ void main() {
       expect(state.isOpen, isFalse);
       // But it is one tap, not a dead end: a lock Garfin cannot enforce must
       // not become a lock-out.
-      container
-          .read(lockControllerProvider.notifier)
-          .acknowledgeCannotEnforce();
+      container.read(lockControllerProvider.notifier).acknowledgeCannotEnforce();
       expect(container.read(lockControllerProvider).phase, LockPhase.unlocked);
 
       // No point showing a prompt the device cannot answer.
@@ -193,9 +176,7 @@ void main() {
   group('resume after idle — the case that actually matters', () {
     Future<ProviderContainer> unlocked([Map<String, Object>? stored]) async {
       final container = await containerWith(stored ?? <String, Object>{});
-      await container
-          .read(lockControllerProvider.notifier)
-          .unlock(reason: 'Unlock Garfin');
+      await container.read(lockControllerProvider.notifier).unlock(reason: 'Unlock Garfin');
       expect(container.read(lockControllerProvider).phase, LockPhase.unlocked);
       return container;
     }
@@ -238,9 +219,7 @@ void main() {
     });
 
     test('a zero timeout means every time', () async {
-      final container = await unlocked(
-        <String, Object>{'unlock_idle_timeout_seconds': 0},
-      );
+      final container = await unlocked(<String, Object>{'unlock_idle_timeout_seconds': 0});
       final controller = container.read(lockControllerProvider.notifier);
 
       controller.noteBackgrounded();
@@ -262,8 +241,7 @@ void main() {
     });
 
     test('does not lock when the gate has been switched off', () async {
-      final container =
-          await unlocked(<String, Object>{'unlock_required': false});
+      final container = await unlocked(<String, Object>{'unlock_required': false});
       final controller = container.read(lockControllerProvider.notifier);
 
       controller.noteBackgrounded();
@@ -278,29 +256,16 @@ void main() {
     test('two minutes is the default', () async {
       final container = await containerWith(<String, Object>{});
 
-      expect(
-        container.read(unlockSettingsStoreProvider).idleTimeout,
-        const Duration(minutes: 2),
-      );
+      expect(container.read(unlockSettingsStoreProvider).idleTimeout, const Duration(minutes: 2));
       expect(container.read(unlockSettingsStoreProvider).required, isTrue);
     });
 
     test('a stored timeout is used, and a nonsense one is not', () async {
-      var container = await containerWith(
-        <String, Object>{'unlock_idle_timeout_seconds': 300},
-      );
-      expect(
-        container.read(unlockSettingsStoreProvider).idleTimeout,
-        const Duration(minutes: 5),
-      );
+      var container = await containerWith(<String, Object>{'unlock_idle_timeout_seconds': 300});
+      expect(container.read(unlockSettingsStoreProvider).idleTimeout, const Duration(minutes: 5));
 
-      container = await containerWith(
-        <String, Object>{'unlock_idle_timeout_seconds': -1},
-      );
-      expect(
-        container.read(unlockSettingsStoreProvider).idleTimeout,
-        UnlockSettingsStore.defaultIdleTimeout,
-      );
+      container = await containerWith(<String, Object>{'unlock_idle_timeout_seconds': -1});
+      expect(container.read(unlockSettingsStoreProvider).idleTimeout, UnlockSettingsStore.defaultIdleTimeout);
     });
 
     test('switching the gate off takes the gate down', () async {
@@ -315,12 +280,7 @@ void main() {
 
   group('plugin failure codes', () {
     test('no credential set is the one that must not lock anyone out', () {
-      expect(
-        LocalDeviceUnlock.mapExceptionCode(
-          LocalAuthExceptionCode.noCredentialsSet,
-        ),
-        UnlockOutcome.cannotEnforce,
-      );
+      expect(LocalDeviceUnlock.mapExceptionCode(LocalAuthExceptionCode.noCredentialsSet), UnlockOutcome.cannotEnforce);
     });
 
     test('a cancelled prompt is not a failed one', () {
@@ -330,23 +290,18 @@ void main() {
         LocalAuthExceptionCode.systemCanceled,
         LocalAuthExceptionCode.timeout,
       ]) {
-        expect(LocalDeviceUnlock.mapExceptionCode(code),
-            UnlockOutcome.cancelled);
+        expect(LocalDeviceUnlock.mapExceptionCode(code), UnlockOutcome.cancelled);
       }
     });
 
     test('lockouts are told apart, because the way out differs', () {
       // Waiting clears one; only a device credential clears the other.
       expect(
-        LocalDeviceUnlock.mapExceptionCode(
-          LocalAuthExceptionCode.temporaryLockout,
-        ),
+        LocalDeviceUnlock.mapExceptionCode(LocalAuthExceptionCode.temporaryLockout),
         UnlockOutcome.temporarilyLockedOut,
       );
       expect(
-        LocalDeviceUnlock.mapExceptionCode(
-          LocalAuthExceptionCode.biometricLockout,
-        ),
+        LocalDeviceUnlock.mapExceptionCode(LocalAuthExceptionCode.biometricLockout),
         UnlockOutcome.biometricLockedOut,
       );
     });

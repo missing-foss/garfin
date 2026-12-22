@@ -16,12 +16,7 @@ import 'jellyfin_user.dart';
 /// child, 19 ms at a single title and 8.7 s at six thousand, on the screen a
 /// parent opens first.
 class KidSummary {
-  const KidSummary({
-    required this.user,
-    this.ratingCapName,
-    this.birthYear,
-    this.avatarUrl,
-  });
+  const KidSummary({required this.user, this.ratingCapName, this.birthYear, this.avatarUrl});
 
   final JellyfinUser user;
 
@@ -44,8 +39,7 @@ class KidSummary {
   /// Deliberately approximate. Only the year is stored (see
   /// `BirthYearStore`), so this is right to within a birthday, which is all a
   /// rating cap is ever used at.
-  int? ageIn(int currentYear) =>
-      birthYear == null ? null : currentYear - birthYear!;
+  int? ageIn(int currentYear) => birthYear == null ? null : currentYear - birthYear!;
 }
 
 /// The children and their pictures, before a single count has been asked for.
@@ -88,10 +82,7 @@ class KidFace {
 
 /// The Kids screen's whole payload.
 class KidsOverview {
-  const KidsOverview({
-    required this.shortlisted,
-    required this.withoutShortlist,
-  });
+  const KidsOverview({required this.shortlisted, required this.withoutShortlist});
 
   /// Users with a shortlist, in either verb — and the conflicting ones too.
   ///

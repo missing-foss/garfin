@@ -9,11 +9,7 @@ import 'dto_json.dart';
 /// `UserPolicy.maxParentalRating` is an integer; this is what turns it back
 /// into something a parent recognises.
 class ParentalRating {
-  const ParentalRating({
-    required this.name,
-    required this.value,
-    this.subScore,
-  });
+  const ParentalRating({required this.name, required this.value, this.subScore});
 
   final String name;
 
@@ -42,9 +38,7 @@ class ParentalRating {
     return ParentalRating(
       name: readString(json, 'Name') ?? '',
       // `RatingScore.score` first, `Value` as the fallback for older servers.
-      value: score == null
-          ? readInt(json, 'Value')
-          : readInt(score, 'score') ?? readInt(json, 'Value'),
+      value: score == null ? readInt(json, 'Value') : readInt(score, 'score') ?? readInt(json, 'Value'),
       subScore: score == null ? null : readInt(score, 'subScore'),
     );
   }
@@ -82,12 +76,7 @@ class ParentalRatingLadder {
   final List<ParentalRating> ratings;
 
   factory ParentalRatingLadder.fromJson(List<dynamic> json) =>
-      ParentalRatingLadder(
-        json
-            .whereType<Map<String, dynamic>>()
-            .map(ParentalRating.fromJson)
-            .toList(growable: false),
-      );
+      ParentalRatingLadder(json.whereType<Map<String, dynamic>>().map(ParentalRating.fromJson).toList(growable: false));
 
   /// The human name for a cap, or null when there is nothing honest to show.
   ///
@@ -202,10 +191,6 @@ class ParentalRatingLadder {
   ///
   /// Exists so the collision above is testable as a property of the data
   /// rather than only visible in whatever [nameFor] happened to return.
-  List<String> namesFor(int? value) => value == null
-      ? const []
-      : ratings
-          .where((r) => r.value == value)
-          .map((r) => r.name)
-          .toList(growable: false);
+  List<String> namesFor(int? value) =>
+      value == null ? const [] : ratings.where((r) => r.value == value).map((r) => r.name).toList(growable: false);
 }

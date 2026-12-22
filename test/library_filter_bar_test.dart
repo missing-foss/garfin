@@ -51,8 +51,7 @@ void main() {
 
     expect(find.byType(LibrarySearchField), findsOneWidget);
     expect(find.byIcon(Icons.tune), findsOneWidget);
-    expect(find.byType(FilterChip), findsNothing,
-        reason: 'the filters live in the tune sheet, not beside it');
+    expect(find.byType(FilterChip), findsNothing, reason: 'the filters live in the tune sheet, not beside it');
   });
 
   testWidgets('the row does not scroll horizontally', (tester) async {
@@ -61,14 +60,11 @@ void main() {
     // Not "no horizontal Scrollable": a TextField has one of its own, for the
     // text inside it, and asserting that away would fail on a correct row. The
     // row's own scrolling is a ListView, which is what it used to be.
-    expect(find.byType(ListView), findsNothing,
-        reason: 'a row that scrolls hides controls off the right edge');
+    expect(find.byType(ListView), findsNothing, reason: 'a row that scrolls hides controls off the right edge');
     expect(find.byType(SingleChildScrollView), findsNothing);
   });
 
-  testWidgets('the search field takes the width the chips used to', (
-    tester,
-  ) async {
+  testWidgets('the search field takes the width the chips used to', (tester) async {
     await pump(tester, 412);
     final wide = tester.getSize(find.byType(TextField)).width;
 
@@ -78,7 +74,6 @@ void main() {
     // 412 - 32 padding - 8 gap - 48 button = 324, and it follows the screen
     // rather than sitting at the old fixed 300.
     expect(wide, 324);
-    expect(narrow, lessThan(wide),
-        reason: 'the field is the row minus the button, not a constant');
+    expect(narrow, lessThan(wide), reason: 'the field is the row minus the button, not a constant');
   });
 }

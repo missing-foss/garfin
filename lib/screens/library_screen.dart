@@ -151,9 +151,7 @@ class LibraryScreen extends ConsumerWidget {
                     ErrorNotice(
                       message: jellyfinErrorText(
                         l10n,
-                        error is JellyfinException
-                            ? error
-                            : const JellyfinException(JellyfinErrorKind.server),
+                        error is JellyfinException ? error : const JellyfinException(JellyfinErrorKind.server),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -161,9 +159,7 @@ class LibraryScreen extends ConsumerWidget {
                       // And the session, as on Kids: see that button.
                       onPressed: () {
                         refreshLibrary(ref);
-                        unawaited(ref
-                            .read(authControllerProvider.notifier)
-                            .refreshSession());
+                        unawaited(ref.read(authControllerProvider.notifier).refreshSession());
                       },
                       child: Text(l10n.libraryRetry),
                     ),
@@ -171,8 +167,7 @@ class LibraryScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            data: (data) =>
-                _Grid(session: session, feed: data, child: child, twoPane: twoPane),
+            data: (data) => _Grid(session: session, feed: data, child: child, twoPane: twoPane),
           ),
         ),
       ],
@@ -225,31 +220,21 @@ String _resultLine(
   bool searching = false,
 }) {
   final count = libraryCountFor(
-    total: collapsedLibraryTotal(
-      total: feed.totalRecordCount,
-      hiddenMembers: hiddenMembers,
-      exact: exactCollapse,
-    ),
+    total: collapsedLibraryTotal(total: feed.totalRecordCount, hiddenMembers: hiddenMembers, exact: exactCollapse),
     tagged: tagged ?? 0,
     child: tagged == null ? null : child,
   );
 
   final line = switch (count.kind) {
     LibraryCountKind.everything => l10n.libraryItemCount(count.count),
-    LibraryCountKind.notYetGiven =>
-      l10n.libraryNotYetGiven(count.count, child!.name),
+    LibraryCountKind.notYetGiven => l10n.libraryNotYetGiven(count.count, child!.name),
     LibraryCountKind.withheld => l10n.libraryWithheld(count.count, child!.name),
   };
   return searching ? l10n.libraryResultByRelevance(line) : line;
 }
 
 class _Grid extends ConsumerWidget {
-  const _Grid({
-    required this.session,
-    required this.feed,
-    required this.child,
-    required this.twoPane,
-  });
+  const _Grid({required this.session, required this.feed, required this.child, required this.twoPane});
 
   final AuthSession session;
   final LibraryFeed feed;
@@ -305,12 +290,7 @@ class _Grid extends ConsumerWidget {
     final filters = ref.watch(libraryFiltersProvider);
     final collapsing = filters.isEmpty && child == null;
     final memberIds = collapsing
-        ? (ref
-                .watch(collectionIndexProvider(session))
-                .asData
-                ?.value
-                .allMemberIds ??
-            const <String>{})
+        ? (ref.watch(collectionIndexProvider(session)).asData?.value.allMemberIds ?? const <String>{})
         : const <String>{};
     final hiddenMembers = memberIds.length;
     // **A search finds a set through the film inside it** (#147, ruled: add the
@@ -337,12 +317,14 @@ class _Grid extends ConsumerWidget {
       for (final entry in feed.entries) {
         for (final set in index.setsContaining(entry.item.id)) {
           if (shown.add(set.collection.id)) {
-            foundSets.add(LibraryEntry(
-              item: set.collection,
-              // Not classified for this child: the set was never in the
-              // server's answer, so nothing here knows what it is to them.
-              state: LibraryItemState.unknown,
-            ));
+            foundSets.add(
+              LibraryEntry(
+                item: set.collection,
+                // Not classified for this child: the set was never in the
+                // server's answer, so nothing here knows what it is to them.
+                state: LibraryItemState.unknown,
+              ),
+            );
             notes[set.collection.id] = l10n.librarySearchInCollection;
           }
         }
@@ -353,8 +335,7 @@ class _Grid extends ConsumerWidget {
         ? feed.entries
         : [
             for (final entry in feed.entries)
-              if (entry.item.isCollection || !memberIds.contains(entry.item.id))
-                entry,
+              if (entry.item.isCollection || !memberIds.contains(entry.item.id)) entry,
           ];
 
     if (feed.entries.isEmpty) {
@@ -373,21 +354,18 @@ class _Grid extends ConsumerWidget {
             // the giving view, to "{name} has everything already", true of the
             // filtered slice and false as a sentence about the child.
             switch (view) {
-              _ when filters.hasSearch =>
-                l10n.libraryNoMatchesFor(filters.searchTerm!.trim()),
+              _ when filters.hasSearch => l10n.libraryNoMatchesFor(filters.searchTerm!.trim()),
               // The rating filter narrows nothing for a child with no cap —
               // the same view the tune badge takes — so it is not a filter
               // that "matched nothing".
-              _ when !(child?.policy.maxParentalRating == null
-                      ? filters.copyWith(withinCap: false)
-                      : filters)
-                  .isEmpty =>
+              _
+                  when !(child?.policy.maxParentalRating == null ? filters.copyWith(withinCap: false) : filters)
+                      .isEmpty =>
                 l10n.libraryNoMatches,
-              LibraryView.toGive
-                  when child != null && feed.totalRecordCount > 0 =>
-                l10n.libraryNothingLeft(child!.name),
-              LibraryView.given when child != null =>
-                l10n.libraryNothingGiven(child!.name),
+              LibraryView.toGive when child != null && feed.totalRecordCount > 0 => l10n.libraryNothingLeft(
+                child!.name,
+              ),
+              LibraryView.given when child != null => l10n.libraryNothingGiven(child!.name),
               _ => l10n.libraryEmpty,
             },
             textAlign: TextAlign.center,
@@ -430,8 +408,7 @@ class _Grid extends ConsumerWidget {
                     // Derived from what goes on the wire rather than from
                     // `hasSearch`, which is true in every scope: only the
                     // title scope sends `searchTerm`, the measured case.
-                    searching: searchQueryParameters(filters)
-                        .containsKey('searchTerm'),
+                    searching: searchQueryParameters(filters).containsKey('searchTerm'),
                   ),
                   style: theme.textTheme.bodyMedium,
                 ),
@@ -448,13 +425,11 @@ class _Grid extends ConsumerWidget {
               if (child != null)
                 Flexible(
                   child: TextButton(
-                    onPressed: () => ref
-                        .read(libraryViewProvider.notifier)
-                        .set(switch (view) {
-                          LibraryView.given => LibraryView.toGive,
-                          LibraryView.toGive => LibraryView.all,
-                          LibraryView.all => LibraryView.toGive,
-                        }),
+                    onPressed: () => ref.read(libraryViewProvider.notifier).set(switch (view) {
+                      LibraryView.given => LibraryView.toGive,
+                      LibraryView.toGive => LibraryView.all,
+                      LibraryView.all => LibraryView.toGive,
+                    }),
                     child: Text(
                       switch (view) {
                         LibraryView.given => l10n.libraryShowToGive,
@@ -489,59 +464,50 @@ class _Grid extends ConsumerWidget {
                 return false;
               },
               child: NotificationListener<ScrollNotification>(
-              // Paging by scroll position rather than by a sentinel widget:
-              // the last tile of a 3-wide grid can be built long before it is
-              // anywhere near the viewport, and asking then would fetch pages
-              // nobody has scrolled to.
-              onNotification: (notification) {
-                _loadMoreNearEnd(ref, notification.metrics);
-                return false;
-              },
-              child: LibraryGrid(
-                session: session,
-                child: child,
-                // A collection is a place, not an action (#83): tapping one
-                // opens it. Every other tile still opens the write preview,
-                // and nothing is written until Apply — ground rule 1.
-                onTap: (item) => openFor(
-                  context,
-                  ref,
+                // Paging by scroll position rather than by a sentinel widget:
+                // the last tile of a 3-wide grid can be built long before it is
+                // anywhere near the viewport, and asking then would fetch pages
+                // nobody has scrolled to.
+                onNotification: (notification) {
+                  _loadMoreNearEnd(ref, notification.metrics);
+                  return false;
+                },
+                child: LibraryGrid(
                   session: session,
-                  item: item,
-                  twoPane: twoPane,
+                  child: child,
+                  // A collection is a place, not an action (#83): tapping one
+                  // opens it. Every other tile still opens the write preview,
+                  // and nothing is written until Apply — ground rule 1.
+                  onTap: (item) => openFor(context, ref, session: session, item: item, twoPane: twoPane),
+                  // **Says nothing about a child until the tiles are that
+                  // child's** (#96). While a new selection's query is in flight
+                  // the previous child's feed is still on screen — #94 keeps it
+                  // there rather than blanking the grid, which is right — and
+                  // every per-child marker on it was computed for somebody else.
+                  // Measured before the fix: a tile said "Leo has this, but the
+                  // server isn't showing it to them" about a title he had never
+                  // been given.
+                  //
+                  // **Only what the feed decided.** The state badge and the
+                  // held-back sentence come from `_classify`, which ran for the
+                  // previous child, so they wait. The age hint does not: it is
+                  // computed from the current child's age and the item's own
+                  // rating, so it is already about the child on screen —
+                  // suppressing it would remove a true statement and make the
+                  // hint flicker. The avatar row (#84) is untouched for the same
+                  // reason: it says who *has* the title, which is not relative to
+                  // the selection at all. Both live in `LibraryGrid`, which is
+                  // why this substitutes the *entry* and leaves the rest alone.
+                  notes: notes,
+                  entries: feed.classifiedFor == child?.id
+                      ? [...foundSets, ...collapsed]
+                      : [
+                          ...foundSets,
+                          for (final entry in collapsed)
+                            LibraryEntry(item: entry.item, state: LibraryItemState.unknown),
+                        ],
                 ),
-                // **Says nothing about a child until the tiles are that
-                // child's** (#96). While a new selection's query is in flight
-                // the previous child's feed is still on screen — #94 keeps it
-                // there rather than blanking the grid, which is right — and
-                // every per-child marker on it was computed for somebody else.
-                // Measured before the fix: a tile said "Leo has this, but the
-                // server isn't showing it to them" about a title he had never
-                // been given.
-                //
-                // **Only what the feed decided.** The state badge and the
-                // held-back sentence come from `_classify`, which ran for the
-                // previous child, so they wait. The age hint does not: it is
-                // computed from the current child's age and the item's own
-                // rating, so it is already about the child on screen —
-                // suppressing it would remove a true statement and make the
-                // hint flicker. The avatar row (#84) is untouched for the same
-                // reason: it says who *has* the title, which is not relative to
-                // the selection at all. Both live in `LibraryGrid`, which is
-                // why this substitutes the *entry* and leaves the rest alone.
-                notes: notes,
-                entries: feed.classifiedFor == child?.id
-                    ? [...foundSets, ...collapsed]
-                    : [
-                        ...foundSets,
-                        for (final entry in collapsed)
-                          LibraryEntry(
-                            item: entry.item,
-                            state: LibraryItemState.unknown,
-                          ),
-                      ],
               ),
-            ),
             ),
           ),
         ),
@@ -552,22 +518,14 @@ class _Grid extends ConsumerWidget {
         if (feed.loadingMore)
           const Padding(
             padding: EdgeInsets.only(bottom: 16),
-            child: Center(
-              child: SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
+            child: Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))),
           )
         else if (feed.moreFailed)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Center(
               child: TextButton(
-                onPressed: () => ref
-                    .read(libraryControllerProvider(session).notifier)
-                    .loadMore(),
+                onPressed: () => ref.read(libraryControllerProvider(session).notifier).loadMore(),
                 child: Text(l10n.libraryRetry),
               ),
             ),

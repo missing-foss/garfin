@@ -19,43 +19,36 @@ import 'package:garfin/widgets/collection_prompt.dart';
 /// That is stated in the dialog rather than asked, so this test exists to stop
 /// the behaviour and the sentence drifting apart again.
 void main() {
-  LibraryItem film(String id, String name) =>
-      LibraryItem(id: id, name: name, type: 'Movie', tags: const []);
+  LibraryItem film(String id, String name) => LibraryItem(id: id, name: name, type: 'Movie', tags: const []);
 
   final set = CollectionSet(
-    collection: LibraryItem(
-        id: 'set-1', name: 'The Paddington Collection', type: 'BoxSet',
-        tags: const []),
+    collection: LibraryItem(id: 'set-1', name: 'The Paddington Collection', type: 'BoxSet', tags: const []),
     members: [film('film-1', 'Paddington'), film('film-2', 'Paddington 2')],
   );
 
   Future<void> open(WidgetTester tester, {Locale locale = const Locale('en')}) async {
-    await tester.pumpWidget(MaterialApp(
-      locale: locale,
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: Center(
-            child: ElevatedButton(
-              onPressed: () => askKeepSetTogether(
-                context,
-                set: set,
-                itemId: 'film-1',
-                itemName: 'Paddington',
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: locale,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => askKeepSetTogether(context, set: set, itemId: 'film-1', itemName: 'Paddington'),
+                child: const Text('open'),
               ),
-              child: const Text('open'),
             ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the prompt says the set will appear, rather than asking again',
-      (tester) async {
+  testWidgets('the prompt says the set will appear, rather than asking again', (tester) async {
     await open(tester);
 
     // The offer itself is unchanged: this is not a second permission question.
@@ -66,7 +59,8 @@ void main() {
     expect(
       find.textContaining('appears in their library'),
       findsOneWidget,
-      reason: 'answering "just this one" also labels the collection; the '
+      reason:
+          'answering "just this one" also labels the collection; the '
           'prompt must not deny what the write does',
     );
     expect(find.textContaining('The Paddington Collection'), findsWidgets);

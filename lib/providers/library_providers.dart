@@ -54,8 +54,7 @@ class PickingFor extends Notifier<String?> {
   void select(String? userId) => state = userId;
 }
 
-final pickingForProvider =
-    NotifierProvider<PickingFor, String?>(PickingFor.new);
+final pickingForProvider = NotifierProvider<PickingFor, String?>(PickingFor.new);
 
 /// The selected child, once the accounts are known.
 ///
@@ -63,8 +62,7 @@ final pickingForProvider =
 /// the stored id names an account that is gone — the grid then shows every
 /// tile as unknown, which is exactly what Everyone means and is the safe answer
 /// to render before the policies have arrived.
-final pickedChildProvider =
-    Provider.autoDispose.family<JellyfinUser?, AuthSession>((ref, session) {
+final pickedChildProvider = Provider.autoDispose.family<JellyfinUser?, AuthSession>((ref, session) {
   ref.keepAlive(); // released when the session ends
   final id = ref.watch(pickingForProvider);
   if (id == null) return null;
@@ -92,19 +90,15 @@ final pickedChildProvider =
 /// grid the giving workflow needs.
 class LibraryViewState extends Notifier<LibraryView> {
   @override
-  LibraryView build() => ref.watch(settingsProvider).hideShared
-      ? LibraryView.toGive
-      : LibraryView.all;
+  LibraryView build() => ref.watch(settingsProvider).hideShared ? LibraryView.toGive : LibraryView.all;
 
   void set(LibraryView value) => state = value;
 
   /// The button's own move: out of whichever narrowing view is on, and back.
-  void toggle() => state =
-      state == LibraryView.all ? LibraryView.toGive : LibraryView.all;
+  void toggle() => state = state == LibraryView.all ? LibraryView.toGive : LibraryView.all;
 }
 
-final libraryViewProvider =
-    NotifierProvider<LibraryViewState, LibraryView>(LibraryViewState.new);
+final libraryViewProvider = NotifierProvider<LibraryViewState, LibraryView>(LibraryViewState.new);
 
 /// The title the two-pane library is previewing beside the grid (#95).
 ///
@@ -124,8 +118,7 @@ class AssignPanelSelection extends Notifier<AssignPanelTarget?> {
   /// null everywhere else. It is not "the sets this film belongs to" — a film
   /// can be in several and this is the one in front of them, which is the only
   /// one the write is allowed to touch.
-  void select(LibraryItem item, {LibraryItem? from}) =>
-      state = AssignPanelTarget(item: item, from: from);
+  void select(LibraryItem item, {LibraryItem? from}) => state = AssignPanelTarget(item: item, from: from);
 
   /// After a write, when the panel is dismissed, and when a collection is
   /// opened — the pending toggles go with it, which is safe because ground rule
@@ -133,10 +126,7 @@ class AssignPanelSelection extends Notifier<AssignPanelTarget?> {
   void clear() => state = null;
 }
 
-final assignPanelProvider =
-    NotifierProvider<AssignPanelSelection, AssignPanelTarget?>(
-  AssignPanelSelection.new,
-);
+final assignPanelProvider = NotifierProvider<AssignPanelSelection, AssignPanelTarget?>(AssignPanelSelection.new);
 
 /// What the two-pane panel is showing, and where it was opened from.
 class AssignPanelTarget {
@@ -153,8 +143,10 @@ class AssignPanelTarget {
 /// Separate from the Kids screen's copy on purpose: a failure here must cost
 /// the hint and nothing else. An empty ladder answers "not known" for every
 /// rating, which is the honest degradation — see `suitabilityFor`.
-final parentalRatingLadderProvider =
-    FutureProvider.autoDispose.family<ParentalRatingLadder, AuthSession>((ref, session) async {
+final parentalRatingLadderProvider = FutureProvider.autoDispose.family<ParentalRatingLadder, AuthSession>((
+  ref,
+  session,
+) async {
   ref.keepAlive(); // released when the session ends
   final api = ref.watch(libraryApiProvider(session));
   try {
@@ -175,8 +167,7 @@ final parentalRatingLadderProvider =
 /// failure, which answers *no country named* for every rating and *no flag*
 /// for every country. That is the honest degradation: the rating shows alone
 /// and each country shows as its name, rather than a guess at either.
-final countriesProvider =
-    FutureProvider.autoDispose.family<CountryLookup, AuthSession>((ref, session) async {
+final countriesProvider = FutureProvider.autoDispose.family<CountryLookup, AuthSession>((ref, session) async {
   ref.keepAlive(); // released when the session ends
   final api = ref.watch(libraryApiProvider(session));
   try {
@@ -191,21 +182,16 @@ final countriesProvider =
 ///
 /// Separate from the repository because these are not the grid's data — they
 /// are the filter bar's menus, and a failure in one must not empty the other.
-final libraryApiProvider =
-    Provider.autoDispose.family<JellyfinApi, AuthSession>((ref, session) {
+final libraryApiProvider = Provider.autoDispose.family<JellyfinApi, AuthSession>((ref, session) {
   ref.keepAlive(); // released when the session ends
   // **The one place a session's API is made.** Each `Dio` owns its own
   // connection pool; every repository and lookup for this session watches
   // this, so the app holds one pool to the server rather than one per caller
   // (and one per child for the per-child library lists).
-  return ref.watch(jellyfinApiFactoryProvider).create(
-        baseUrl: session.serverUrl,
-        readToken: () => session.accessToken,
-      );
+  return ref.watch(jellyfinApiFactoryProvider).create(baseUrl: session.serverUrl, readToken: () => session.accessToken);
 });
 
-final libraryRepositoryProvider =
-    Provider.autoDispose.family<LibraryRepository, AuthSession>((ref, session) {
+final libraryRepositoryProvider = Provider.autoDispose.family<LibraryRepository, AuthSession>((ref, session) {
   ref.keepAlive(); // released when the session ends
   final api = ref.watch(libraryApiProvider(session));
   return LibraryRepository(api: api, adminUserId: session.userId);
@@ -214,7 +200,7 @@ final libraryRepositoryProvider =
 /// One signal that refreshes the Library, and the only one (#93).
 ///
 /// The grid's page and the tagged count are two queries feeding **one
-/// sentence** — "N things Emma hasn't got yet" is `total − tagged` — and they
+/// sentence** — "N titles Emma hasn't got yet" is `total − tagged` — and they
 /// were refreshed separately. Every post-write path invalidated the grid and
 /// not the count, so a parent gave a child a title, watched the tile vanish,
 /// and watched the number beside it stand still. The count is a `FutureProvider`
@@ -240,15 +226,13 @@ class LibraryRevision extends Notifier<int> {
   void bump() => state = state + 1;
 }
 
-final libraryRevisionProvider =
-    NotifierProvider<LibraryRevision, int>(LibraryRevision.new);
+final libraryRevisionProvider = NotifierProvider<LibraryRevision, int>(LibraryRevision.new);
 
 /// Refresh the Library: the grid and the count that describes it, together.
 ///
 /// The one call every screen makes — after a write, on pull-to-refresh, on
 /// *Try again*, and when a setting changes what the grid should show.
-void refreshLibrary(WidgetRef ref) =>
-    ref.read(libraryRevisionProvider.notifier).bump();
+void refreshLibrary(WidgetRef ref) => ref.read(libraryRevisionProvider.notifier).bump();
 
 /// How many items carry the selected child's labels, under the active filters.
 ///
@@ -265,8 +249,7 @@ void refreshLibrary(WidgetRef ref) =>
 /// Zero for a child with no labels to match — [UserPolicy.shortlistTags] is
 /// empty for a conflicting account, and asking `tags=` for nothing would count
 /// the whole library.
-final taggedItemCountProvider =
-    FutureProvider.autoDispose.family<int, AuthSession>((ref, session) async {
+final taggedItemCountProvider = FutureProvider.autoDispose.family<int, AuthSession>((ref, session) async {
   ref.keepAlive(); // released when the session ends
   // Refetched with the grid, never on its own — see [libraryRevisionProvider].
   ref.watch(libraryRevisionProvider);
@@ -275,7 +258,9 @@ final taggedItemCountProvider =
   final labels = child?.policy.shortlistTags ?? const <String>[];
   if (labels.isEmpty) return 0;
 
-  return ref.watch(libraryApiProvider(session)).taggedItemCount(
+  return ref
+      .watch(libraryApiProvider(session))
+      .taggedItemCount(
         userId: session.userId,
         tags: labels,
         // The same object the grid query uses. This total is subtracted from
@@ -304,19 +289,19 @@ final taggedItemCountProvider =
 /// answers empty without asking. It does **not** fall back to an unfiltered
 /// query, which would return the whole library for a name nobody is credited
 /// under.
-final resolvedLibraryFiltersProvider =
-    FutureProvider.autoDispose.family<LibraryFilters, AuthSession>((ref, session) async {
+final resolvedLibraryFiltersProvider = FutureProvider.autoDispose.family<LibraryFilters, AuthSession>((
+  ref,
+  session,
+) async {
   ref.keepAlive(); // released when the session ends
   final filters = ref.watch(libraryFiltersProvider);
   if (filters.searchScope == SearchScope.title || !filters.hasSearch) {
     return filters;
   }
   try {
-    final name = await ref.watch(libraryApiProvider(session)).resolveSearchName(
-          userId: session.userId,
-          term: filters.searchTerm!,
-          scope: filters.searchScope,
-        );
+    final name = await ref
+        .watch(libraryApiProvider(session))
+        .resolveSearchName(userId: session.userId, term: filters.searchTerm!, scope: filters.searchScope);
     return filters.copyWith(resolvedSearchValue: name);
   } on Object catch (error) {
     log.info('search name unresolved: ${error.runtimeType}');
@@ -385,22 +370,17 @@ class LibraryFilterState extends Notifier<LibraryFilters> {
   void reset() => state = const LibraryFilters();
 }
 
-final libraryFiltersProvider =
-    NotifierProvider<LibraryFilterState, LibraryFilters>(
-        LibraryFilterState.new);
+final libraryFiltersProvider = NotifierProvider<LibraryFilterState, LibraryFilters>(LibraryFilterState.new);
 
 /// The genres this library actually has, for the chip's menu.
 ///
 /// Empty on failure **and** when the server's genre index has nothing in it —
 /// measured, those are indistinguishable from here — so the chip hides rather
 /// than offering an empty menu or claiming the library has no genres.
-final libraryGenresProvider =
-    FutureProvider.autoDispose.family<List<String>, AuthSession>((ref, session) async {
+final libraryGenresProvider = FutureProvider.autoDispose.family<List<String>, AuthSession>((ref, session) async {
   ref.keepAlive(); // released when the session ends
   try {
-    return await ref.watch(libraryApiProvider(session)).genres(
-          userId: session.userId,
-        );
+    return await ref.watch(libraryApiProvider(session)).genres(userId: session.userId);
   } on Object catch (error) {
     log.info('genres unavailable: ${error.runtimeType}');
     return const [];
@@ -408,15 +388,11 @@ final libraryGenresProvider =
 });
 
 /// The decades present, newest first, derived from the years the server lists.
-final libraryDecadesProvider =
-    FutureProvider.autoDispose.family<List<int>, AuthSession>((ref, session) async {
+final libraryDecadesProvider = FutureProvider.autoDispose.family<List<int>, AuthSession>((ref, session) async {
   ref.keepAlive(); // released when the session ends
   try {
-    final years = await ref.watch(libraryApiProvider(session)).years(
-          userId: session.userId,
-        );
-    final decades = {for (final year in years) (year ~/ 10) * 10}.toList()
-      ..sort((a, b) => b.compareTo(a));
+    final years = await ref.watch(libraryApiProvider(session)).years(userId: session.userId);
+    final decades = {for (final year in years) (year ~/ 10) * 10}.toList()..sort((a, b) => b.compareTo(a));
     return decades;
   } on Object catch (error) {
     log.info('years unavailable: ${error.runtimeType}');
@@ -474,18 +450,17 @@ class LibraryFeed {
     bool? hasMore,
     bool? loadingMore,
     bool? moreFailed,
-  }) =>
-      LibraryFeed(
-        entries: entries ?? this.entries,
-        nextStartIndex: nextStartIndex ?? this.nextStartIndex,
-        hasMore: hasMore ?? this.hasMore,
-        totalRecordCount: totalRecordCount,
-        // Never rewritten by a copy: the entries carry a classification, and
-        // whose it is is a property of them rather than of this call.
-        classifiedFor: classifiedFor,
-        loadingMore: loadingMore ?? this.loadingMore,
-        moreFailed: moreFailed ?? this.moreFailed,
-      );
+  }) => LibraryFeed(
+    entries: entries ?? this.entries,
+    nextStartIndex: nextStartIndex ?? this.nextStartIndex,
+    hasMore: hasMore ?? this.hasMore,
+    totalRecordCount: totalRecordCount,
+    // Never rewritten by a copy: the entries carry a classification, and
+    // whose it is is a property of them rather than of this call.
+    classifiedFor: classifiedFor,
+    loadingMore: loadingMore ?? this.loadingMore,
+    moreFailed: moreFailed ?? this.moreFailed,
+  );
 }
 
 /// The grid's pages.
@@ -520,12 +495,7 @@ class LibraryController extends AsyncNotifier<LibraryFeed> {
   /// deliberately so, since Riverpod uses that to decide whether to refetch.
   ///
   /// Null before the first build, which is why the first one never restores.
-  ({
-    String? childId,
-    LibraryView view,
-    LibraryFilters filters,
-    (String, String) sort,
-  })? _lastList;
+  ({String? childId, LibraryView view, LibraryFilters filters, (String, String) sort})? _lastList;
 
   /// How many entries the feed held when it was last left alone.
   ///
@@ -564,11 +534,7 @@ class LibraryController extends AsyncNotifier<LibraryFeed> {
     final same = _lastList == list;
     _lastList = list;
 
-    final slice = await _fetch(
-      watching: true,
-      startIndex: 0,
-      want: same ? _loaded : LibraryRepository.pageSize,
-    );
+    final slice = await _fetch(watching: true, startIndex: 0, want: same ? _loaded : LibraryRepository.pageSize);
     _loaded = slice.entries.length;
     return LibraryFeed(
       entries: slice.entries,
@@ -599,10 +565,10 @@ class LibraryController extends AsyncNotifier<LibraryFeed> {
     if (!filters.needsResolve) {
       return _fetchWith(filters, startIndex, want, watching: watching);
     }
-    return _get(resolvedLibraryFiltersProvider(session).future,
-            watching: watching)
-        .then((resolved) =>
-            _fetchWith(resolved, startIndex, want, watching: watching));
+    return _get(
+      resolvedLibraryFiltersProvider(session).future,
+      watching: watching,
+    ).then((resolved) => _fetchWith(resolved, startIndex, want, watching: watching));
   }
 
   /// `ref.watch` inside `build`, `ref.read` after it.
@@ -615,32 +581,22 @@ class LibraryController extends AsyncNotifier<LibraryFeed> {
   /// can never disagree about what is on screen.
   (String, String) _sort({required bool watching}) {
     final settings = _get(settingsProvider, watching: watching);
-    return (
-      librarySortBy(settings.librarySort),
-      librarySortOrder(descending: settings.librarySortDescending),
-    );
+    return (librarySortBy(settings.librarySort), librarySortOrder(descending: settings.librarySortDescending));
   }
 
-  Future<LibrarySlice> _fetchWith(
-    LibraryFilters filters,
-    int startIndex,
-    int want, {
-    required bool watching,
-  }) {
+  Future<LibrarySlice> _fetchWith(LibraryFilters filters, int startIndex, int want, {required bool watching}) {
     final sort = _sort(watching: watching);
     return _get(libraryRepositoryProvider(session), watching: watching).fetch(
-            sortBy: sort.$1,
-            sortOrder: sort.$2,
-            startIndex: startIndex,
-            // Never below one page: `_loaded` is zero before anything has
-            // been fetched, and a restore of zero would ask for nothing at all.
-            want: want < LibraryRepository.pageSize
-                ? LibraryRepository.pageSize
-                : want,
-            child: _get(pickedChildProvider(session), watching: watching),
-            view: _get(libraryViewProvider, watching: watching),
-            filters: filters,
-          );
+      sortBy: sort.$1,
+      sortOrder: sort.$2,
+      startIndex: startIndex,
+      // Never below one page: `_loaded` is zero before anything has
+      // been fetched, and a restore of zero would ask for nothing at all.
+      want: want < LibraryRepository.pageSize ? LibraryRepository.pageSize : want,
+      child: _get(pickedChildProvider(session), watching: watching),
+      view: _get(libraryViewProvider, watching: watching),
+      filters: filters,
+    );
   }
 
   /// The next page, appended.
@@ -654,8 +610,7 @@ class LibraryController extends AsyncNotifier<LibraryFeed> {
 
     state = AsyncData(feed.copyWith(loadingMore: true, moreFailed: false));
     try {
-      final slice =
-          await _fetch(watching: false, startIndex: feed.nextStartIndex);
+      final slice = await _fetch(watching: false, startIndex: feed.nextStartIndex);
       final current = state.asData?.value ?? feed;
       final grown = _appendNew(current.entries, slice.entries);
       // The window grew, so the amount a refresh has to restore grew with it.
@@ -682,18 +637,12 @@ class LibraryController extends AsyncNotifier<LibraryFeed> {
     }
   }
 
-  static List<LibraryEntry> _appendNew(
-    List<LibraryEntry> existing,
-    List<LibraryEntry> incoming,
-  ) {
+  static List<LibraryEntry> _appendNew(List<LibraryEntry> existing, List<LibraryEntry> incoming) {
     final seen = {for (final entry in existing) entry.item.id};
-    return [
-      ...existing,
-      ...incoming.where((entry) => seen.add(entry.item.id)),
-    ];
+    return [...existing, ...incoming.where((entry) => seen.add(entry.item.id))];
   }
 }
 
-final libraryControllerProvider =
-    AsyncNotifierProvider.autoDispose.family<LibraryController, LibraryFeed, AuthSession>(
-        LibraryController.new);
+final libraryControllerProvider = AsyncNotifierProvider.autoDispose.family<LibraryController, LibraryFeed, AuthSession>(
+  LibraryController.new,
+);
