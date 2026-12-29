@@ -15,7 +15,7 @@ const appClientName = 'Garfin';
 /// which fails if the two drift. Reading it at runtime instead would mean a
 /// `package_info_plus` dependency for one string, and every new dependency
 /// costs a licence review (`CONTRIBUTING.md`).
-const appVersion = '0.4.0';
+const appVersion = '0.4.1';
 
 /// The packages Garfin itself chose to depend on.
 ///

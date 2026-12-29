@@ -7,7 +7,7 @@ import 'dart:async';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show SystemNavigator, rootBundle;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
@@ -19,10 +19,12 @@ import 'l10n/gen/app_localizations.dart';
 import 'logging.dart';
 import 'providers/app_providers.dart';
 import 'providers/settings_providers.dart';
+import 'providers/unlock_providers.dart';
 import 'repositories/device_identity.dart';
 import 'repositories/token_store.dart';
 import 'screens/app_root.dart';
 import 'theme.dart';
+import 'widgets/unlock_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -94,10 +96,29 @@ class GarfinApp extends ConsumerStatefulWidget {
   ConsumerState<GarfinApp> createState() => _GarfinAppState();
 }
 
-class _GarfinAppState extends ConsumerState<GarfinApp> {
+class _GarfinAppState extends ConsumerState<GarfinApp> with WidgetsBindingObserver {
+  /// Back while the lock screen is up leaves the app.
+  ///
+  /// Here and not in the gate, because observers are asked in the order they
+  /// registered: `MaterialApp` registers before anything inside it, and would
+  /// close whatever page is behind the lock.
+  @override
+  Future<bool> didPopRoute() async {
+    if (!ref.read(gateClosedProvider)) return false;
+    await SystemNavigator.pop();
+    return true;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // **The window starts secure and is relaxed here, not the other way
     // round.** `MainActivity` sets `FLAG_SECURE` at creation because the safe
     // state is the one that should hold while the preference is still being
@@ -137,11 +158,12 @@ class _GarfinAppState extends ConsumerState<GarfinApp> {
           // Dark-first: the app is used in the evening, on a sofa. Settings
           // can move it, and the stored default is dark rather than system.
           themeMode: settings.themeMode,
-          // Ground rule 9's gate is inside `AppRoot`, on the signed-in
-          // branch, rather than here above everything (#69): before sign-in
-          // there is no token, no server address and no children, so what it
-          // guarded there was an empty app — and it demanded biometrics from
-          // someone who had not yet typed a server address.
+          // Ground rule 9's gate. Over the navigator, so it covers every page,
+          // sheet and dialog, and only once there is a session: before
+          // sign-in there is no token, no server address and no children, and
+          // it would demand biometrics from someone who had not yet typed a
+          // server address.
+          builder: unlockGateBuilder,
           home: const AppRoot(),
         );
       },

@@ -4,6 +4,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,14 +19,18 @@ import '../screens/lock_screen.dart';
 /// `docs/UI-SPEC.md` put Unlock "before anything else". Before a session there
 /// is no token, no server address and no children, so that guarded an empty app
 /// and asked for biometrics from someone who had not typed an address yet; #69
-/// moved it into `AppRoot`'s signed-in branch, where the rule's premise is
-/// actually true. What has not changed is that it was built at step 2 rather
-/// than retrofitted later (issue #18).
+/// made it start with the session, where the rule's premise is actually true.
+/// What has not changed is that it was built at step 2 rather than retrofitted
+/// later (issue #18).
 ///
 /// The app stays in the tree behind the gate rather than being swapped out, so
 /// locking on resume does not throw away the grid position or the sheet someone
 /// was halfway through. It is covered by an opaque [LockScreen] and made
-/// unreachable to both touch and screen readers while it is locked.
+/// unreachable to touch, keyboards and screen readers while it is locked.
+///
+/// **Above the navigator, through [unlockGateBuilder].** Pages, sheets and
+/// dialogs are routes of the app's one navigator, so what covers the navigator
+/// covers all of them, whichever is added next.
 class UnlockGate extends ConsumerStatefulWidget {
   const UnlockGate({super.key, required this.child});
 
@@ -46,10 +51,33 @@ class _UnlockGateState extends ConsumerState<UnlockGate> with WidgetsBindingObse
   /// each time would be harmless but pointless.
   bool _warningScheduled = false;
 
+  /// Whether the routes behind the gate would take a back gesture, as they
+  /// last said.
+  bool _routesHandleBack = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ref.listenManual(
+      lockControllerProvider.select((lock) => lock.isOpen),
+      (_, open) => _tellSystemAboutBack(open: open),
+    );
+  }
+
+  /// Leaves back to the system while the gate is up, so that it leaves the app
+  /// instead of closing a page nobody can see. Android 13 and later ask in
+  /// advance who takes the gesture, which is what this answers; before that the
+  /// gesture always arrives, and `GarfinApp` deals with it.
+  void _tellSystemAboutBack({required bool open}) {
+    unawaited(SystemNavigator.setFrameworkHandlesBack(open && _routesHandleBack));
+  }
+
+  /// Remembers what the routes say, and keeps it from the system while the gate
+  /// is up.
+  bool _onNavigation(NavigationNotification notification) {
+    _routesHandleBack = notification.canHandlePop;
+    return !ref.read(lockControllerProvider).isOpen;
   }
 
   @override
@@ -114,10 +142,23 @@ class _UnlockGateState extends ConsumerState<UnlockGate> with WidgetsBindingObse
       children: [
         ExcludeSemantics(
           excluding: !open,
-          child: IgnorePointer(ignoring: !open, child: widget.child),
+          child: ExcludeFocus(
+            excluding: !open,
+            child: IgnorePointer(
+              ignoring: !open,
+              child: NotificationListener<NavigationNotification>(onNotification: _onNavigation, child: widget.child),
+            ),
+          ),
         ),
-        if (!open) const LockScreen(),
+        // Its own messenger: the app's would show a toast, with its Undo, on
+        // every scaffold registered with it, this one included.
+        if (!open) const ScaffoldMessenger(child: LockScreen()),
       ],
     );
   }
 }
+
+/// The gate, for `MaterialApp.builder`: over the navigator, and only while
+/// there is a session to guard.
+Widget unlockGateBuilder(BuildContext context, Widget? child) =>
+    Consumer(builder: (context, ref, _) => ref.watch(gateStandsProvider) ? UnlockGate(child: child!) : child!);

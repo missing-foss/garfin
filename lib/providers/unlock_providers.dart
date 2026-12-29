@@ -8,6 +8,7 @@ import '../logging.dart';
 import '../repositories/device_unlock.dart';
 import '../repositories/unlock_settings_store.dart';
 import 'app_providers.dart';
+import 'auth_providers.dart';
 
 /// Wall clock, injectable so the idle-timeout tests do not have to wait out a
 /// real two minutes.
@@ -78,6 +79,22 @@ class LockController extends Notifier<UnlockState> {
   /// would be nagging about something the user has already been told and
   /// cannot fix from here.
   bool _cannotEnforceAcknowledged = false;
+
+  /// Whether [turnOff] is waiting for the device's answer.
+  bool _turningOff = false;
+
+  /// Whether Garfin went to the background while [turnOff] was asking. On some
+  /// phones the prompt does that by itself, so [_promptGrace] applies.
+  bool _backgroundedByPrompt = false;
+
+  /// Whether Garfin came back too late while [turnOff] was asking. The gate
+  /// waits for the answer: locking at once would put a second prompt on the
+  /// first.
+  bool _lockUnlessConfirmed = false;
+
+  /// The least time away that locks when the prompt was up on leaving, for a
+  /// shorter idle timeout.
+  static const _promptGrace = Duration(minutes: 1);
 
   UnlockSettingsStore get _settings => ref.read(unlockSettingsStoreProvider);
   DeviceUnlock get _unlock => ref.read(deviceUnlockProvider);
@@ -156,24 +173,71 @@ class LockController extends Notifier<UnlockState> {
   }
 
   /// Garfin went to the background. Starts the idle clock.
+  ///
+  /// Also while [turnOff] is asking: the prompt can stay up for hours behind
+  /// another app, and that absence counts like any other.
   void noteBackgrounded() {
     if (!state.isOpen) return;
     _backgroundedAt = _now;
+    _backgroundedByPrompt = _turningOff;
   }
 
   /// Garfin came back. Locks again if it was away for longer than the setting.
   ///
   /// A zero timeout means "every time", which is why the comparison is `>=`.
+  /// Not when [turnOff]'s prompt was up on leaving: cancelling a prompt that
+  /// backgrounded the app must not lock the screen the parent is still on.
   void noteResumed() {
     final since = _backgroundedAt;
     _backgroundedAt = null;
     if (since == null || !_settings.required || !state.isOpen) return;
 
     final away = _now.difference(since);
-    if (away >= _settings.idleTimeout) {
-      log.info('locking after ${away.inSeconds}s in the background');
-      state = const UnlockState(phase: LockPhase.locked);
+    final idle = _settings.idleTimeout;
+    final limit = _backgroundedByPrompt && idle < _promptGrace ? _promptGrace : idle;
+    if (away < limit) return;
+    if (_turningOff) {
+      _lockUnlessConfirmed = true;
+      return;
     }
+    log.info('locking after ${away.inSeconds}s in the background');
+    state = const UnlockState(phase: LockPhase.locked);
+  }
+
+  /// Switches the gate off, once the device has said who this is.
+  ///
+  /// Anyone holding the phone while Garfin is open could otherwise take the
+  /// gate down for good. Cancelled, failed or in error, the gate stays on and
+  /// the app stays open: this is a refused change, not a reason to lock. Unless
+  /// Garfin was away past the idle timeout meanwhile: then it locks.
+  ///
+  /// A phone with no credential any more has nothing to ask for, so the switch
+  /// goes off unasked. An error while finding that out is not the same answer,
+  /// exactly as in [unlock].
+  Future<void> turnOff({required String reason}) async {
+    if (_turningOff) return;
+    _turningOff = true;
+    var confirmed = false;
+    try {
+      if (await _unlock.canBeEnforced()) {
+        final outcome = await _unlock.authenticate(reason: reason);
+        if (outcome != UnlockOutcome.unlocked && outcome != UnlockOutcome.cannotEnforce) return;
+      }
+      confirmed = true;
+    } on Object catch (error, stack) {
+      log.warning('asking before switching the gate off failed: ${error.runtimeType}', error, stack);
+      return;
+    } finally {
+      _turningOff = false;
+      final lock = _lockUnlessConfirmed && !confirmed;
+      _lockUnlessConfirmed = false;
+      if (lock && ref.mounted) {
+        log.info('locking: away too long while asking to switch the gate off');
+        state = const UnlockState(phase: LockPhase.locked);
+      }
+    }
+    if (!ref.mounted) return;
+    await setRequired(false);
   }
 
   /// Applies a Settings change straight away.
@@ -242,3 +306,20 @@ class UnlockChoice extends Notifier<bool> {
 }
 
 final unlockChoiceProvider = NotifierProvider<UnlockChoice, bool>(UnlockChoice.new);
+
+/// Whether the gate stands over the app: from the moment there is a session,
+/// except while the one-time question is on screen.
+///
+/// One predicate for the gate and for `AppRoot`, which shows the question
+/// exactly when this is false for a signed-in session. Two copies could
+/// disagree, and one way of disagreeing is an app with no gate.
+final gateStandsProvider = Provider<bool>((ref) {
+  final auth = ref.watch(authControllerProvider).value;
+  if (auth is! AuthSignedIn) return false;
+  return !auth.justSignedIn || ref.watch(unlockChoiceProvider);
+});
+
+/// Whether the lock screen is what is on screen.
+final gateClosedProvider = Provider<bool>(
+  (ref) => ref.watch(gateStandsProvider) && !ref.watch(lockControllerProvider).isOpen,
+);

@@ -42,7 +42,11 @@ class _UnlockSettingsScreenState extends ConsumerState<UnlockSettingsScreen> {
             title: Text(l10n.settingsUnlockRequire),
             subtitle: Text(l10n.settingsUnlockRequireSubtitle),
             onChanged: (value) async {
-              await _controller.setRequired(value);
+              if (value) {
+                await _controller.setRequired(true);
+              } else {
+                await _controller.turnOff(reason: l10n.unlockPromptReason);
+              }
               if (mounted) setState(() {});
             },
           ),

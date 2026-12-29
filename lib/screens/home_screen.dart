@@ -145,9 +145,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         // reach them, because a route on top of this one receives the gesture
         // first.
         //
-        // **Inert while locked.** The lock screen is an overlay in a `Stack`,
-        // not a route, so back there already means *leave the app* and cannot
-        // dismiss the lock. Intercepting would consume the gesture and send a
+        // **Inert while locked.** The lock screen is an overlay, not a route,
+        // and back there means *leave the app*; `GarfinApp` sees to it. Intercepting would consume the gesture and send a
         // parent to a tab they cannot see — leaving them with a back button
         // that does nothing behind a lock, which is worse than exiting.
         return PopScope(

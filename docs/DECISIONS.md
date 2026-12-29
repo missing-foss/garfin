@@ -419,7 +419,8 @@ every child's policy readable.
 > sign-in — where Garfin holds no token, no server address and no children. It demanded biometrics
 > from someone who had not yet typed a server address, to protect an empty app. The premise of the
 > rule is "Garfin holds an admin token", and that becomes true the instant a session exists, which
-> is now where the gate starts: inside the signed-in branch of `AppRoot`, never over sign-in.
+> is now where the gate starts, never over sign-in. It sits above the app's navigator, in
+> `MaterialApp.builder`, so that every page, sheet and dialog is behind it without having to ask.
 >
 > The same change puts the choice to a new parent once, on first sign-in: keep asking, or not now.
 > **It is only ever offered to someone who has just signed in interactively.** A *restored* session

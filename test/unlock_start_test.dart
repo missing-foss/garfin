@@ -19,6 +19,7 @@ import 'package:garfin/screens/app_root.dart';
 import 'package:garfin/screens/lock_screen.dart';
 import 'package:garfin/screens/sign_in_screen.dart';
 import 'package:garfin/screens/unlock_choice_screen.dart';
+import 'package:garfin/widgets/unlock_gate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_device_unlock.dart';
@@ -84,6 +85,7 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: unlockGateBuilder,
           home: const AppRoot(),
         ),
       ),

@@ -21,10 +21,8 @@ Everything else that looks like navigation is a real route — a collection, the
 dialogs, About, Licences — so Flutter already pops those, and a route on top of the shell
 receives the gesture before the shell does.
 
-**Behind the lock the gesture is not intercepted.** The lock screen is an overlay in a
-`Stack` rather than a route, so back there already means *leave the app* and cannot dismiss
-the gate. Catching it would send a parent to a tab they cannot see and leave them with a
-back gesture that does nothing behind a lock — worse than exiting.
+**Behind the lock, back leaves the app.** It cannot dismiss the gate, and it closes nothing
+behind it: a parent who unlocks again finds the page or the sheet they had open.
 
 **The app opens on Kids, and Kids is first in the navigation.** Both moved together: a
 landing screen sitting second in its own navigation is a small lie about which screen the
@@ -85,6 +83,10 @@ creates.
 **Not over sign-in.** The gate starts where the token does. Before a session there is nothing to
 gate, and asking for biometrics before a server address has been typed protects an empty app.
 
+**Over everything else.** The lock screen covers every page, sheet, dialog and toast. What was open
+stays open behind it, out of reach of touch, keyboards and screen readers, and is there again after
+unlocking.
+
 **The question, once.** Straight after an interactive sign-in — and only then — a full-screen
 choice: *Ask every time* (recommended, and what a fresh install does anyway) or *Not now*, with the
 note that Settings can change it later. Answering "ask every time" drops straight to the lock
@@ -99,6 +101,11 @@ phone is the reason the gate exists.
 lands on the lock screen rather than back on the offer — the same treatment a restored session
 gets, because by then that is what it is. A notification shade or a system prompt does not count:
 `paused`, never `inactive`. Nothing is recorded either way, so the next sign-in asks properly.
+
+**Switching it off asks first**, with the same prompt as unlocking: the phone is often in someone
+else's hands while Garfin is open. If that is cancelled or fails, the switch stays on and the screen
+stays where it is, unless Garfin was away past the idle timeout with the prompt up (a minute at least):
+then it locks. Switching it on asks nothing.
 
 Below API 28 there is no `BiometricPrompt`, so 26–27 go straight to device credential. If the
 device has no credential set at all, say so plainly and let the user continue — a lock Garfin

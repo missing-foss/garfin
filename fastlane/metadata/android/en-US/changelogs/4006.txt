@@ -1,0 +1,2 @@
+- When Garfin locks, the lock screen covers whatever was open: a page, a sheet or a dialog used to stay on top of it.
+- Turning off "Ask when Garfin opens" asks for your fingerprint or PIN first.

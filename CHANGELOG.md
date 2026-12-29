@@ -12,6 +12,17 @@ you get.
 
 ## Unreleased
 
+## 0.4.1 — 2026-12-31
+
+### Unlock
+
+- When Garfin locks, the lock screen now covers whatever was open: a page, a
+  sheet or a dialog used to stay on top of it, and could still be used. What
+  you had open is still there once you unlock.
+- Turning off *Ask when Garfin opens* now asks for your fingerprint or PIN
+  first, so nobody holding the phone while Garfin is open can take the lock
+  off. If you cancel, it stays on.
+
 ## 0.4.0 — 2026-12-22
 
 ### Suggestions for each child

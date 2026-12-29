@@ -278,6 +278,90 @@ void main() {
     });
   });
 
+  group('switching the gate off from Settings', () {
+    for (final (outcome, required) in [(UnlockOutcome.cancelled, true), (UnlockOutcome.unlocked, false)]) {
+      test('the prompt backgrounding the app does not lock it: ${outcome.name}', () async {
+        final container = await containerWith(<String, Object>{});
+        final controller = container.read(lockControllerProvider.notifier);
+        await controller.unlock(reason: 'Unlock Garfin');
+        await controller.setIdleTimeout(Duration.zero);
+
+        device.autoAnswer = false;
+        final done = controller.turnOff(reason: 'Unlock Garfin');
+        await Future<void>.delayed(Duration.zero);
+        controller.noteBackgrounded();
+        now = now.add(const Duration(seconds: 5));
+        controller.noteResumed();
+        device.answer(outcome);
+        await done;
+
+        expect(container.read(lockControllerProvider).isOpen, isTrue);
+        expect(controller.isRequired, required);
+
+        // Leaving afterwards still counts.
+        controller.noteBackgrounded();
+        controller.noteResumed();
+        expect(container.read(lockControllerProvider).isOpen, !required);
+      });
+    }
+
+    for (final (idle, away, locks) in [
+      (Duration.zero, const Duration(seconds: 59), false),
+      (Duration.zero, const Duration(minutes: 1), true),
+      (const Duration(minutes: 2), const Duration(seconds: 119), false),
+      (const Duration(minutes: 2), const Duration(hours: 3), true),
+    ]) {
+      for (final answeredFirst in [false, true]) {
+        test('away ${away.inSeconds}s with the prompt up, limit ${idle.inSeconds}s, then cancelled'
+            '${answeredFirst ? ' before coming back' : ''}: ${locks ? 'locked' : 'open'}', () async {
+          final container = await containerWith(<String, Object>{});
+          final controller = container.read(lockControllerProvider.notifier);
+          await controller.unlock(reason: 'Unlock Garfin');
+          await controller.setIdleTimeout(idle);
+
+          device.autoAnswer = false;
+          final done = controller.turnOff(reason: 'Unlock Garfin');
+          await Future<void>.delayed(Duration.zero);
+          controller.noteBackgrounded();
+          now = now.add(away);
+          if (answeredFirst) {
+            device.answer(UnlockOutcome.cancelled);
+            await done;
+            controller.noteResumed();
+          } else {
+            controller.noteResumed();
+            expect(container.read(lockControllerProvider).isOpen, isTrue, reason: 'no second prompt on the first');
+            device.answer(UnlockOutcome.cancelled);
+            await done;
+          }
+
+          expect(container.read(lockControllerProvider).isOpen, !locks);
+          expect(controller.isRequired, isTrue);
+        });
+      }
+    }
+
+    test('away for hours with the prompt up, then through it: off, and open', () async {
+      final container = await containerWith(<String, Object>{});
+      final controller = container.read(lockControllerProvider.notifier);
+      await controller.unlock(reason: 'Unlock Garfin');
+      device.autoAnswer = false;
+      final done = controller.turnOff(reason: 'Unlock Garfin');
+      await Future<void>.delayed(Duration.zero);
+      controller.noteBackgrounded();
+      now = now.add(const Duration(hours: 3));
+      controller.noteResumed();
+      final phases = <LockPhase>[];
+      container.listen(lockControllerProvider, (_, next) => phases.add(next.phase));
+      device.answer(UnlockOutcome.unlocked);
+      await done;
+
+      expect(phases, isEmpty, reason: 'not locked for a moment either');
+      expect(container.read(lockControllerProvider).isOpen, isTrue);
+      expect(controller.isRequired, isFalse);
+    });
+  });
+
   group('plugin failure codes', () {
     test('no credential set is the one that must not lock anyone out', () {
       expect(LocalDeviceUnlock.mapExceptionCode(LocalAuthExceptionCode.noCredentialsSet), UnlockOutcome.cannotEnforce);

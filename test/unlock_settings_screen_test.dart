@@ -10,6 +10,7 @@ import 'package:garfin/l10n/app_delegates.dart';
 import 'package:garfin/l10n/gen/app_localizations.dart';
 import 'package:garfin/providers/app_providers.dart';
 import 'package:garfin/providers/unlock_providers.dart';
+import 'package:garfin/repositories/device_unlock.dart';
 import 'package:garfin/repositories/unlock_settings_store.dart';
 import 'package:garfin/repositories/window_security.dart';
 import 'package:garfin/screens/unlock_settings_screen.dart';
@@ -27,6 +28,9 @@ void main() {
 
   late SharedPreferences prefs;
   late List<bool> pushed;
+  late FakeDeviceUnlock device;
+
+  setUp(() => device = FakeDeviceUnlock());
 
   Future<void> pump(WidgetTester tester, {Map<String, Object> stored = const {}, bool? recentsCovered = true}) async {
     // A phone, not the test default's 800x600: the screen is laid out for one.
@@ -40,7 +44,7 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          deviceUnlockProvider.overrideWithValue(FakeDeviceUnlock()),
+          deviceUnlockProvider.overrideWithValue(device),
           windowSecurityProvider.overrideWithValue(_Window(pushed, covered: recentsCovered)),
         ],
         child: const MaterialApp(
@@ -97,6 +101,89 @@ void main() {
     await tester.tap(find.text('15 minutes'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(UnlockSettingsStore(prefs).idleTimeout, before);
+  });
+
+  Future<void> tapRequire(WidgetTester tester) async {
+    await tester.tap(find.text('Ask when Garfin opens'));
+    await tester.pumpAndSettle();
+  }
+
+  void expectRequired(WidgetTester tester, bool value) {
+    expect(UnlockSettingsStore(prefs).required, value);
+    expect(switchTitled(tester, 'Ask when Garfin opens').value, value);
+  }
+
+  testWidgets('turning unlocking off waits for the same prompt as unlocking', (tester) async {
+    device.autoAnswer = false;
+    await pump(tester);
+
+    await tapRequire(tester);
+    expect(device.lastReason, 'Unlock Garfin');
+    expectRequired(tester, true);
+
+    // A second tap while the prompt is up asks nothing more.
+    await tapRequire(tester);
+    expect(device.prompts, 1);
+
+    device.answer(UnlockOutcome.unlocked);
+    await tester.pumpAndSettle();
+    expectRequired(tester, false);
+  });
+
+  for (final outcome in UnlockOutcome.values) {
+    if (outcome == UnlockOutcome.unlocked || outcome == UnlockOutcome.cannotEnforce) continue;
+    testWidgets('unlocking stays on when the prompt ends in ${outcome.name}', (tester) async {
+      device.outcome = outcome;
+      await pump(tester);
+
+      await tapRequire(tester);
+
+      expect(device.prompts, 1);
+      expectRequired(tester, true);
+      expect(find.byType(UnlockSettingsScreen), findsOneWidget);
+    });
+  }
+
+  testWidgets('an error while checking for a screen lock is not the same as having none', (tester) async {
+    device.throwOnCanBeEnforced = Exception('no channel');
+    await pump(tester);
+
+    await tapRequire(tester);
+    expectRequired(tester, true);
+
+    // And the switch still works once the phone answers again.
+    device.throwOnCanBeEnforced = null;
+    await tapRequire(tester);
+    expectRequired(tester, false);
+  });
+
+  testWidgets('a phone with no screen lock turns it off without a prompt', (tester) async {
+    device.enforceable = false;
+    await pump(tester);
+
+    await tapRequire(tester);
+
+    expect(device.prompts, 0);
+    expectRequired(tester, false);
+  });
+
+  testWidgets('a prompt that finds no screen lock turns it off', (tester) async {
+    device.outcome = UnlockOutcome.cannotEnforce;
+    await pump(tester);
+
+    await tapRequire(tester);
+
+    expect(device.prompts, 1);
+    expectRequired(tester, false);
+  });
+
+  testWidgets('turning unlocking on asks nothing', (tester) async {
+    await pump(tester, stored: {'unlock_required': false});
+
+    await tapRequire(tester);
+
+    expect(device.prompts, 0);
+    expectRequired(tester, true);
   });
 
   testWidgets('the screenshot switch tells the window', (tester) async {

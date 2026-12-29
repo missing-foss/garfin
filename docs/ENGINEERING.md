@@ -336,8 +336,8 @@ table and the fragment together.
 
 Sign-in works; the app behind it is gated. `lib/main.dart` resolves `SharedPreferences` and the
 device identity, then hands off to `lib/screens/app_root.dart`, which shows the sign-in screen, the
-one-time unlock question, or `UnlockGate` around the home screen depending on whether a session
-restores and how it was reached.
+one-time unlock question or the home screen, depending on whether a session restores and how it was
+reached. `UnlockGate` covers the whole navigator from the moment there is a session to guard.
 `lib/repositories/` holds the Jellyfin client, the auth repository, the Quick Connect pairing and
 the device-unlock wrapper; `lib/providers/` wires them into Riverpod. The numbered list below
 is the build order; each step becomes its own piece of work when it comes up.
